@@ -4,3 +4,8 @@ allowBuilds:
   core-js: false
   esbuild: true
   skills: false
+permissions:
+  ai:
+    skills: false
+  posthog-js:
+    skills: false

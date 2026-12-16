@@ -45,3 +45,8 @@ next-env.d.ts
 /test-results
 /coverage
 .env*.local
+
+# eve build output
+.eve/
+agents/*/.output/
+agents/*/.eve/

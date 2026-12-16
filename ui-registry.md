@@ -28,3 +28,17 @@ Living document (constitution § How to build). Read before building any compone
 | ComingSoon                                                                    | components/common/ComingSoon.tsx        | title, description, phase                                                                       | `flex flex-col gap-6`; h1 `text-2xl font-semibold`                                                                                                                                                         |
 | StatCard                                                                      | components/dashboard/StatCard.tsx       | title, actual, planned, value, max, overPlan                                                    | Card; value `text-2xl`; note `text-xs text-muted-foreground`                                                                                                                                               |
 | ProgressBar                                                                   | components/dashboard/ProgressBar.tsx    | value, max, label, tone                                                                         | track `h-2 w-full rounded-full bg-muted`; fill `bg-primary` or `bg-warning`; role progressbar                                                                                                              |
+| StepIndicator | components/onboarding/StepIndicator.tsx | current | ol with numbered `size-6 rounded-full border` dots; current `border-primary text-primary`; done `bg-primary` |
+| ContactForm | components/profile/ContactForm.tsx | flow, defaults, timezones, mapsKey, fakeMap | form `flex flex-col gap-6`; grid `sm:grid-cols-2`; native select styled like Input; submits via transition (no reset) |
+| AddressFieldset | components/profile/AddressFieldset.tsx | kind, legend, address, onChange, onTimezone | fieldset `rounded-lg border p-4`; Pick on map / Find on map; aria-live status |
+| PinMap | components/profile/PinMap.tsx | apiKey, fake, initial, label, onPin | @vis.gl/react-google-maps `h-64 rounded-lg border`; test mode shows a Drop pin button |
+| AvatarUpload | components/profile/AvatarUpload.tsx | src, initial | Avatar `size-16` + file input + outline button |
+| ChangePasswordForm | components/profile/ChangePasswordForm.tsx | — | FormField × 2 + SubmitButton |
+| AboutMe | components/profile/AboutMe.tsx | insight | `grid sm:grid-cols-2` lists; outline link to /profile/assistant |
+| AssistantChat | components/assistant/AssistantChat.tsx | flow, initial, skip | role=log bubbles: assistant `bg-muted`, user `bg-primary text-primary-foreground`; Textarea + Send (Enter sends) |
+| InsightSummary | components/assistant/InsightSummary.tsx | flow, summary | bordered section; one Textarea per list; Confirm and save / Start over |
+| SuggestionList, ProviderIcon | components/providers/*.tsx | groups / name | label cards `rounded-lg border p-3 has-checked:border-primary has-checked:bg-accent`; initials `size-9 rounded-full bg-secondary` |
+| SettingsForm | components/settings/SettingsForm.tsx | alertsInApp, digestEmail, theme | Switch rows + RadioGroup; aria-live Saved status |
+| DeleteAccountDialog | components/settings/DeleteAccountDialog.tsx | — | Dialog; destructive button disabled until DELETE |
+| Section | components/common/Section.tsx | id, title, description | Card with h2 `text-lg font-semibold` |
+| Dialog, Switch, RadioGroup, Textarea | components/ui/*.tsx | shadcn (base-nova) | dialog backdrop uses `bg-overlay` |

@@ -1,7 +1,8 @@
 import "server-only";
 import { eq, sql } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
-import { profile, type Profile } from "@/db/schema";
+import { profile, type Address, type Profile } from "@/db/schema";
+import type { OnboardingStep } from "@/lib/domain/onboarding";
 
 export async function getProfile(db: Database, userId: string): Promise<Profile | null> {
   const rows = await db.select().from(profile).where(eq(profile.userId, userId)).limit(1);
@@ -40,4 +41,41 @@ export async function findUserIdByResetToken(db: Database, token: string): Promi
     sql`select value from neon_auth.verification where identifier = ${`reset-password:${token}`} and "expiresAt" > now() limit 1`,
   );
   return result.rows[0]?.value ?? null;
+}
+
+export type ContactInput = {
+  firstName: string;
+  lastName: string;
+  phoneCc: string | null;
+  phone: string | null;
+  homeAddress: Address | null;
+  jobAddress: Address | null;
+  timezone: string;
+};
+
+export async function updateContact(db: Database, userId: string, input: ContactInput): Promise<void> {
+  await db.update(profile).set(input).where(eq(profile.userId, userId));
+}
+
+// Onboarding only moves forward: saving an earlier step again never sends the user back.
+export async function advanceOnboarding(
+  db: Database,
+  userId: string,
+  from: OnboardingStep,
+  to: OnboardingStep,
+): Promise<void> {
+  await db
+    .update(profile)
+    .set({ onboardingStep: to })
+    .where(sql`${profile.userId} = ${userId} and ${profile.onboardingStep} = ${from}`);
+}
+
+export type SettingsInput = Partial<Pick<Profile, "alertsInApp" | "digestEmail" | "theme">>;
+
+export async function updateSettings(db: Database, userId: string, input: SettingsInput): Promise<void> {
+  await db.update(profile).set(input).where(eq(profile.userId, userId));
+}
+
+export async function setAvatar(db: Database, userId: string, avatarUrl: string | null): Promise<void> {
+  await db.update(profile).set({ avatarUrl }).where(eq(profile.userId, userId));
 }

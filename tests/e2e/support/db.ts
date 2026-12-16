@@ -55,3 +55,44 @@ export async function latestResetToken(email: string): Promise<ResetToken | null
   if (!row) return null;
   return { token: row.identifier.replace("reset-password:", ""), lifetimeSeconds: row.lifetime };
 }
+
+export type TestAddress = {
+  street: string;
+  city: string;
+  zip: string;
+  state: string;
+  country: string;
+  lat: number | null;
+  lng: number | null;
+};
+
+export const NYC: TestAddress = {
+  street: "20 W 34th St.",
+  city: "New York",
+  zip: "10001",
+  state: "NY",
+  country: "United States",
+  lat: 40.7484,
+  lng: -73.9857,
+};
+
+export async function setProfileStep(
+  email: string,
+  step: "contact" | "assistant" | "providers" | "done",
+  home: TestAddress | null = null,
+): Promise<string> {
+  const id = await userIdByEmail(email);
+  await query(
+    `update profile set onboarding_step = $2, first_name = 'Test', last_name = 'User', timezone = 'America/New_York',
+            home_address = $3 where user_id = $1`,
+    [id, step, home ? JSON.stringify(home) : null],
+  );
+  return id;
+}
+
+export async function countRows(table: string, userId: string): Promise<number> {
+  const rows = await query<{ n: number }>(`select count(*)::int as n from ${table} where user_id = $1`, [
+    userId,
+  ]);
+  return rows[0]?.n ?? 0;
+}

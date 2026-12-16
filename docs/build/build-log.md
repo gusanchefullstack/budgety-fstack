@@ -37,27 +37,27 @@
 | AC-04.6 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.6 (via Resend SMTP on ci); manual Neon test email | pass |
 | AC-04.7 | F-04 | unit tests/unit/passwordAge.test.ts › AC-04.7; integration tests/integration/profile.test.ts › AC-04.7; e2e tests/e2e/auth.spec.ts › AC-04.7 | pass |
 | AC-04.8 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.8 | pass |
-| AC-05.1 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.1 …" | pending |
-| AC-05.2 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.2 …" | pending |
-| AC-05.3 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.3 …" | pending |
-| AC-05.4 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.4 …" | pending |
-| AC-05.5 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.5 …" | pending |
-| AC-05.6 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.6 …" | pending |
-| AC-06.1 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.1 …" | pending |
-| AC-06.2 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.2 …" | pending |
-| AC-06.3 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.3 …" | pending |
-| AC-06.4 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.4 …" | pending |
-| AC-06.5 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.5 …" | pending |
-| AC-07.1 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.1 …" | pending |
-| AC-07.2 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.2 …" | pending |
-| AC-07.3 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.3 …" | pending |
-| AC-07.4 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.4 …" | pending |
-| AC-07.5 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.5 …" | pending |
-| AC-08.1 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.1 …" | pending |
-| AC-08.2 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.2 …" | pending |
-| AC-08.3 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.3 …" | pending |
-| AC-08.4 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.4 …" | pending |
-| AC-08.5 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.5 …" | pending |
+| AC-05.1 | F-05 | e2e onboarding.spec › full S-05→S-07 flow; › Skip on S-06 and S-07 | pass |
+| AC-05.2 | F-05 | e2e onboarding.spec › AC-05.2 Required on each field | pass |
+| AC-05.3 | F-05 | unit contact.test › geocode → fields; e2e full flow (test pin, fields editable); manual: real Google pin on dev | pass |
+| AC-05.4 | F-05 | e2e full flow (timezone pre-filled, then changed); manual: real Time Zone API | pass |
+| AC-05.5 | F-05 | unit contact.test › onboardingRedirect; integration p2.test › step only moves forward; e2e › log in again lands on S-06 | pass |
+| AC-05.6 | F-05 | unit contact.test › phone per country; e2e › invalid phone rejected | pass |
+| AC-06.1 | F-06 | unit assistant.test › order, follow-up limits, ≤ 12 turns; e2e full flow (fake agent); manual: real Haiku on dev | pass |
+| AC-06.2 | F-06 | e2e full flow › summary edited before saving; unit › linesToList | pass |
+| AC-06.3 | F-06 | integration p2.test › insight stored and replaced; e2e › About me on S-25 | pass |
+| AC-06.4 | F-06 | P9 (voice) | pending |
+| AC-06.5 | F-06 | e2e › fallback message + agent_logs error row | pass |
+| AC-07.1 | F-07 | unit providers.test › ≤ 10 per category, initials; e2e full flow | pass |
+| AC-07.2 | F-07 | integration p2.test › one favorite per selection; e2e full flow (DB check) | pass |
+| AC-07.3 | F-07 | e2e › no address message + link to S-05 | pass |
+| AC-07.4 | F-07 | P9 (real Places + cache) | pending |
+| AC-07.5 | F-07 | unit providers.test › same name + address; integration p2.test; e2e › no duplicate | pass |
+| AC-08.1 | F-08 | e2e profile.spec › fields, photo, assistant re-run, password change + log in | pass |
+| AC-08.2 | F-08 | e2e profile.spec › toggles and theme save immediately (reload + DB) | pass |
+| AC-08.3 | F-08 | unit › canConfirmDeletion; e2e › button disabled until DELETE | pass |
+| AC-08.4 | F-08 | integration p2.test › every FK cascades, all rows gone; e2e › rows gone; manual: Blob files gone on dev | pass |
+| AC-08.5 | F-08 | e2e › old credentials fail like an unknown account; session ended | pass |
 | AC-09.1 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.1 …" | pending |
 | AC-09.2 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.2 …" | pending |
 | AC-09.3 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.3 …" | pending |
@@ -163,6 +163,19 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
+### P2 — 2026-12-16 (CI pending)
+- **Done:** onboarding S-05 contact form (names, read-only email, phone with country code, home/job address typed or by map pin, timezone pre-filled from the home location), S-06 profile assistant (AG-08 on eve, text chat, editable summary), S-07 provider suggestions (sample data, grouped, ≤ 10 per category, initials icons) with favorites saved as Providers · Edit profile S-25 (contact, photo upload to private Blob, About me, re-run assistant, change password) · Settings S-26 (in-app alerts, weekly digest, theme; saved immediately) · account deletion (type DELETE; one cascading delete of every row, Blob prefix delete, confirmation email, session ended) · AI spend meter + $10 cap guard · migration 0001 (`profile_insight`, `assistant_chat`, `provider`) on dev and ci.
+- **Mocked vs real:** real: profile, Google map/Geocoding/Time Zone, Claude Haiku 5.5 via eve, Blob, Resend, deletion. Mocked: Places suggestions (P9), provider logos (Logo.dev in P3; initials now).
+- **Tests:** unit 67 ✓ (lib/domain lines 99.3%) · integration 15 ✓ (ci branch) · e2e 60 ✓, 2 skipped by design (desktop + mobile, axe clean on S-05, S-07, S-25, S-26) · P2 criteria 19/19 pass (AC-06.4 and AC-07.4 belong to P9).
+- **Verified in the running app (dev branch, real services):** Google map pin filled the address and timezone; Haiku asked a follow-up ("How old are your two kids, roughly?") and extracted a clean summary (~$0.0005 per onboarding); avatar stored in private Blob and served via `/api/avatar`; account deletion left no Blob files. Screenshots light, dark and mobile.
+- **Deviations / findings:**
+  - eve needs Node ≥ 24 (D-077) and its own production build before `next start` (D-078).
+  - React 19 resets a form after an action-prop submit, which cleared the controlled timezone on a rejected save; the contact form submits through a transition instead.
+  - A plain `cookies().delete` of Neon Auth's `__Secure-` cookies overrode sign-out's own deletion and kept the session alive; deletion now relies on `auth.signOut()`, and a session whose user is gone counts as signed out.
+  - Light-mode `--destructive` darkened (axe: 4.0:1 on the destructive button).
+  - `vercel blob create-store` rewrote `.env.local` and dropped the hand-added keys; restored from the editor's local history.
+- **Known issues / follow-ups:** set `EVE_SERVICE_TOKEN` in Vercel and confirm the Vercel build runs `build:agents` (deploy). PostHog person deletion on account deletion needs a personal API key (not set; the event is sent, the person isn't deleted yet).
+
 ### P1 — 2026-12-16 (done; CI green on PR #1)
 - **Done:** homepage (S-01) with Logo.dev credit · light/dark theme (next-themes, OS default, persisted) · brand, success, warning and overlay tokens in `styles/tokens.css` · app shell: top bar, sidebar, avatar menu, mobile sheet menu, active marking · placeholder screens for every section (phase noted) · dashboard on sample data · Neon Auth: email sign-up/in, Google sign-in (`/welcome` landing), forgot/reset password, 180-day renewal (`/account/new-password`), logout · `proxy.ts` wrapping Neon Auth middleware with public routes and `returnTo` · tables `profile`, `agent_logs`, `usage_counter` (NULLS NOT DISTINCT), `job_run` (migration 0000 on dev and ci; main untouched) · PostHog client (autocapture off, text masked, no recordings) and server capture of `signed_up`/`logged_in` with a strict property whitelist and `env` tag (D-076).
 - **Mocked vs real:** real auth, DB tables, theme, PostHog. Mocked: dashboard content (sample data banner); S-05 onboarding is a P1 placeholder (form in P2).

@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 17:30",
+  "updated": "2026-12-16 18:40",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -24,7 +24,7 @@
     {
       "id": "P2",
       "name": "Profile & onboarding",
-      "status": "not_started"
+      "status": "in_progress"
     },
     {
       "id": "P3",
@@ -267,44 +267,63 @@
       "id": "F-05",
       "name": "Profile and onboarding: contact form, address by text or map pin, timezone, avatar",
       "phase": "P2",
-      "status": "not_started",
+      "status": "done",
       "note": "",
       "criteria": [
         {
           "id": "AC-05.1",
           "text": "Onboarding steps, in order: Contact info (S-05) → Assistant (S-06) → Provider suggestions (S-07) → Dashboard. Assistant and Provider suggestions each have a \"Skip\" button.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e onboarding.spec › full S-05→S-07 flow",
+            "› Skip on S-06 and S-07"
+          ]
         },
         {
           "id": "AC-05.2",
           "text": "Saving S-05 with an empty first name, last name or timezone shows a field-level \"Required\" error.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e onboarding.spec › AC-05.2 Required on each field"
+          ]
         },
         {
           "id": "AC-05.3",
           "text": "Dropping a map pin fills street, city, ZIP, state and country, and the fields stay editable.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit contact.test › geocode → fields",
+            "e2e full flow (test pin, fields editable)",
+            "manual: real Google pin on dev"
+          ]
         },
         {
           "id": "AC-05.4",
           "text": "After a home address is set, the timezone pre-fills from its location, and the user can change it.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e full flow (timezone pre-filled, then changed)",
+            "manual: real Time Zone API"
+          ]
         },
         {
           "id": "AC-05.5",
           "text": "A user who closes the browser after S-05 and logs in again lands on S-06 (progress is saved).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit contact.test › onboardingRedirect",
+            "integration p2.test › step only moves forward",
+            "e2e › log in again lands on S-06"
+          ]
         },
         {
           "id": "AC-05.6",
           "text": "An invalid phone number for the chosen country code shows \"Enter a valid phone number\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit contact.test › phone per country",
+            "e2e › invalid phone rejected"
+          ]
         }
       ]
     },
@@ -312,26 +331,36 @@
       "id": "F-06",
       "name": "Profile assistant: conversational intake of family, hobbies and routines (text first, voice in P9)",
       "phase": "P2",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "Text chat done (P2); voice in P9 (AC-06.4).",
       "criteria": [
         {
           "id": "AC-06.1",
           "text": "The assistant asks about family, hobbies and routines, in that order, and the user can answer by typing.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit assistant.test › order, follow-up limits, ≤ 12 turns",
+            "e2e full flow (fake agent)",
+            "manual: real Haiku on dev"
+          ]
         },
         {
           "id": "AC-06.2",
           "text": "At the end, a summary of the extracted insights (family members, hobbies, routines) is shown for the user to confirm or edit before saving.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e full flow › summary edited before saving",
+            "unit › linesToList"
+          ]
         },
         {
           "id": "AC-06.3",
           "text": "The confirmed insights appear in Edit profile (S-25) under \"About me\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p2.test › insight stored and replaced",
+            "e2e › About me on S-25"
+          ]
         },
         {
           "id": "AC-06.4",
@@ -342,8 +371,10 @@
         {
           "id": "AC-06.5",
           "text": "If the assistant fails, the user sees \"The assistant is unavailable, you can skip and try later from your profile\", and the error is written to `agent_logs`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › fallback message + agent_logs error row"
+          ]
         }
       ]
     },
@@ -351,26 +382,34 @@
       "id": "F-07",
       "name": "Provider suggestions near home/job, and favorites",
       "phase": "P2",
-      "status": "not_started",
-      "note": "",
+      "status": "ui_mocked",
+      "note": "Favorites real; suggestions are sample data until Places in P9 (AC-07.4).",
       "criteria": [
         {
           "id": "AC-07.1",
           "text": "S-07 lists suggestions grouped by category, at most 10 per category, each with name, address and icon (initials if no logo is found).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit providers.test › ≤ 10 per category, initials",
+            "e2e full flow"
+          ]
         },
         {
           "id": "AC-07.2",
           "text": "Selecting suggestions and pressing \"Save favorites\" creates one Provider per selection, with `favorite = true`, its category and its address.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p2.test › one favorite per selection",
+            "e2e full flow (DB check)"
+          ]
         },
         {
           "id": "AC-07.3",
           "text": "With no home or job address, S-07 shows \"Add an address to get nearby suggestions\" and a link to S-05.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › no address message + link to S-05"
+          ]
         },
         {
           "id": "AC-07.4",
@@ -381,8 +420,12 @@
         {
           "id": "AC-07.5",
           "text": "Selecting a suggestion that matches an existing provider (same name and address) doesn't create a duplicate. It marks the existing one as favorite.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit providers.test › same name + address",
+            "integration p2.test",
+            "e2e › no duplicate"
+          ]
         }
       ]
     },
@@ -390,38 +433,52 @@
       "id": "F-08",
       "name": "Edit profile, Settings (notifications, theme), account deletion",
       "phase": "P2",
-      "status": "not_started",
+      "status": "done",
       "note": "",
       "criteria": [
         {
           "id": "AC-08.1",
           "text": "S-25 allows editing all F-05 fields, re-running the assistant, and (for password users) changing the password.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e profile.spec › fields, photo, assistant re-run, password change + log in"
+          ]
         },
         {
           "id": "AC-08.2",
           "text": "S-26 Settings has toggles for \"In-app alerts\" (default on) and \"Weekly email digest\" (default off), plus a theme selector (System/Light/Dark). Changes save immediately.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e profile.spec › toggles and theme save immediately (reload + DB)"
+          ]
         },
         {
           "id": "AC-08.3",
           "text": "\"Delete account\" opens a confirmation that enables the button only after the user types `DELETE`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › canConfirmDeletion",
+            "e2e › button disabled until DELETE"
+          ]
         },
         {
           "id": "AC-08.4",
           "text": "After the deletion is confirmed, every row owned by the user (profile, entities, budgets, transactions approved ones included, insights, offers, alerts, agent logs) and every st…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p2.test › every FK cascades, all rows gone",
+            "e2e › rows gone",
+            "manual: Blob files gone on dev"
+          ]
         },
         {
           "id": "AC-08.5",
           "text": "Logging in with the deleted credentials afterwards fails like an unknown account.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › old credentials fail like an unknown account",
+            "session ended"
+          ]
         }
       ]
     },
@@ -1181,26 +1238,26 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-16 17:30",
-    "where": "CI (PR #1)",
+    "last_run": "2026-12-16 18:40",
+    "where": "local",
     "suites": [
       {
         "kind": "unit",
-        "passed": 44,
+        "passed": 67,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain lines 97.4%"
+        "coverage": "lib/domain lines 99.3%"
       },
       {
         "kind": "integration",
-        "passed": 7,
+        "passed": 15,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 40,
+        "passed": 60,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1237,10 +1294,39 @@
       "id": "D-076",
       "text": "One PostHog project, events tagged with env",
       "status": "Decided"
+    },
+    {
+      "id": "D-077",
+      "text": "Node.js version for local dev and CI (the plan used Node 22)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-078",
+      "text": "How the app's server code reaches eve agents, and where agents live",
+      "status": "Decided"
+    },
+    {
+      "id": "D-079",
+      "text": "How tests treat paid or shared services",
+      "status": "Decided"
+    },
+    {
+      "id": "D-080",
+      "text": "AG-08 conversation design and storage",
+      "status": "Decided"
+    },
+    {
+      "id": "D-081",
+      "text": "Avatar storage layout in the private Blob store",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 18:40",
+      "text": "P2 built: onboarding, profile assistant (eve + Haiku), favorites, Edit profile, Settings, account deletion; 19/19 P2 criteria pass locally; CI pending"
+    },
     {
       "date": "2026-12-16 17:30",
       "text": "P1 done: CI green on PR #1 (checks + e2e). Not merged: prod setup comes with fstack-deploy"
