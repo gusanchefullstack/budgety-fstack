@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.2 · architecture-design-draft-0.1 · no Figma design (D-048)
+> Built from: specs-draft-0.2 · architecture-design-draft-0.2 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -157,16 +157,28 @@
 ## Spikes
 | Spike | Question | Result | Decision |
 |---|---|---|---|
-| R-01 | Do eve agents, schedules and the Batch API run on Vercel Hobby? | pending (P0) | |
-| R-02 | Neon Auth: reset-link expiry, Google OAuth on previews, server-side user deletion | pending (P0) | |
-| R-11 | Next.js 16 request proxy naming; Instant Rollback on Hobby; Neon Postgres version | pending (P0) | |
+| R-01 | Do eve agents, schedules and the Batch API run on Vercel Hobby? | eve embeds via `withEve` (eve/next), agent in `agent/`, Vercel Schedules on Hobby ≥ 15 min interval (daily OK), runs stored in Vercel Workflow, no batch wrapper (use Anthropic SDK), direct `anthropic()` model helper | Architecture 0.2 § 11; no user decision needed |
+| R-02 | Neon Auth: reset-link expiry, Google OAuth on previews, server-side user deletion | Auth per branch; shared Google OAuth + shared email sender by default; reset expiry = Better Auth default 1 h (test in P1); deletion API exists (in-app path in P2) | Prod email via Resend SMTP (deploy) |
+| R-11 | Next.js 16 request proxy naming; Instant Rollback on Hobby; Neon Postgres version | `proxy.ts`; Postgres 18; rollback → deploy | — |
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
+### P0 — 2026-12-16
+- **Done:** Next.js 16.5.1 (App Router, React 19.3, TS strict, Turbopack, no Cache Components so data stays uncached by default per constitution) · ESLint with rules banning hex colors/raw Tailwind palette classes in app/ and components/ (AC-02.3 groundwork), deep relative imports and `any` · Prettier · shadcn/ui (base-nova, Base UI) with tokens moved to `styles/tokens.css` · Vitest projects unit/component/integration with 80% line floor on lib/domain · Playwright (desktop + mobile) with axe · Drizzle + Neon serverless client (`lib/data/db.ts`), drizzle.config.ts · `.env.example`, `ui-registry.md` · GitHub repo (public) · Vercel project linked to the repo · Neon (Free, iad1/us-east-1, Postgres 18) with Neon Auth via Vercel Marketplace · Neon branches `dev` (local) and `ci` (tests) · GitHub Actions CI (lint, typecheck, format, unit, coverage, integration, e2e).
+- **Mocked vs real:** tooling only.
+- **Tests:** lint ✓ · typecheck ✓ · format ✓ · unit 1 ✓ · component 1 ✓ · integration 1 ✓ (Neon ci branch) · e2e 2 ✓ (desktop + mobile, axe clean) · build ✓. Criteria 0/135 (no feature criteria in P0).
+- **Verified in the running app:** placeholder home renders (e2e against `next start`).
+- **Deviations:** Next pinned to 16.5.1 and eve to a version ≥ 1 day old because pnpm's minimumReleaseAge policy rejects packages published in the last 24 h. shadcn's new style uses the `cn` package (by shadcn) instead of clsx + tailwind-merge. CI e2e runs against a local production build (D-074).
+- **Known issues / follow-ups:** CI integration job needs the `DATABASE_URL_TEST` repo secret (set by the user). Production secret `NEON_AUTH_COOKIE_SECRET` must be added to Vercel before P1 deploys. The pnpm shim on this machine lacks a shebang; shadcn CLI runs need a wrapper on PATH.
+
 
 ## Adopted versions
 | Date | Document | From → To | Impact on code |
 |---|---|---|---|
 
 ## How to run
-To be filled in P0.
+- Requirements: Node 22+, pnpm 12, Vercel CLI (for `vercel env pull`).
+- Setup: `pnpm install` · `vercel env pull .env.local` · create `.env.development.local` (DATABASE_URL, DATABASE_URL_UNPOOLED, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET for the Neon `dev` branch, APP_URL) and `.env.test.local` (DATABASE_URL_TEST for the Neon `ci` branch). Names are listed in `.env.example`.
+- Run: `pnpm dev`.
+- Tests: `pnpm lint` · `pnpm typecheck` · `pnpm test:unit` (unit + component) · `pnpm test:coverage` · `pnpm test:integration` · `pnpm test:e2e` (builds and starts the app on :3100) · e2e against a deployed URL: `PLAYWRIGHT_BASE_URL=https://… pnpm test:e2e`.
+- DB: `pnpm db:generate` · `pnpm db:migrate` (dev branch; set MIGRATION_DATABASE_URL for another branch).

@@ -10,9 +10,18 @@ const hexColor = "#[0-9a-fA-F]{3,8}\\b";
 
 const noRawColors = [
   "error",
-  { selector: `Literal[value=/${hexColor}/]`, message: "No hex colors in UI code: use a CSS variable token." },
-  { selector: `Literal[value=/${rawColorClass}/]`, message: "No raw Tailwind palette classes: use token classes (bg-primary, text-muted-foreground…)." },
-  { selector: `TemplateElement[value.raw=/${hexColor}|${rawColorClass}/]`, message: "No hex or raw palette colors in UI code." },
+  {
+    selector: `Literal[value=/${hexColor}/]`,
+    message: "No hex colors in UI code: use a CSS variable token.",
+  },
+  {
+    selector: `Literal[value=/${rawColorClass}/]`,
+    message: "No raw Tailwind palette classes: use token classes (bg-primary, text-muted-foreground…).",
+  },
+  {
+    selector: `TemplateElement[value.raw=/${hexColor}|${rawColorClass}/]`,
+    message: "No hex or raw palette colors in UI code.",
+  },
 ];
 
 export default defineConfig([
@@ -21,7 +30,10 @@ export default defineConfig([
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
-      "no-restricted-imports": ["error", { patterns: [{ group: ["../../*"], message: "Use the @/ alias instead of deep relative imports." }] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["../../*"], message: "Use the @/ alias instead of deep relative imports." }] },
+      ],
       "prefer-const": "error",
     },
   },
@@ -29,5 +41,13 @@ export default defineConfig([
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     rules: { "no-restricted-syntax": noRawColors },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**", "coverage/**"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "playwright-report/**",
+    "test-results/**",
+    "coverage/**",
+  ]),
 ]);

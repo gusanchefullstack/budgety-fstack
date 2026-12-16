@@ -1,9 +1,9 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 16:00",
+  "updated": "2026-12-16 13:45",
   "sources": {
     "specs": "specs-draft-0.2",
-    "architecture": "architecture-design-draft-0.1",
+    "architecture": "architecture-design-draft-0.2",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -14,7 +14,7 @@
     {
       "id": "P0",
       "name": "Foundations setup & spikes",
-      "status": "not_started"
+      "status": "in_progress"
     },
     {
       "id": "P1",
@@ -1127,35 +1127,60 @@
     }
   ],
   "tests": {
-    "last_run": null,
-    "where": null,
+    "last_run": "2026-12-16 13:40",
+    "where": "local",
     "suites": [
       {
         "kind": "unit",
-        "passed": 0,
+        "passed": 2,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "integration",
-        "passed": 0,
+        "passed": 1,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 0,
+        "passed": 2,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       }
     ]
   },
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "D-071",
+      "text": "Public GitHub repo",
+      "status": "Decided"
+    },
+    {
+      "id": "D-072",
+      "text": "Claude sets up Vercel + Neon with approval",
+      "status": "Decided"
+    },
+    {
+      "id": "D-073",
+      "text": "Keys supplied per phase in .env.local",
+      "status": "Decided"
+    },
+    {
+      "id": "D-074",
+      "text": "CI e2e against local production build",
+      "status": "Decided"
+    }
+  ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 13:45",
+      "text": "P0: tooling, Neon (dev/ci branches), Vercel project, CI workflow; all smoke tests green locally; CI waiting for DATABASE_URL_TEST secret"
+    },
     {
       "date": "2026-12-16 16:00",
       "text": "Build plan created from specs-draft-0.2 and architecture-design-draft-0.1"
