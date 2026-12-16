@@ -12,6 +12,8 @@ concurrency:
 env:
   DATABASE_URL_TEST: ${{ secrets.DATABASE_URL_TEST }}
   DATABASE_URL: ${{ secrets.DATABASE_URL_TEST }}
+  MIGRATION_DATABASE_URL: ${{ secrets.DATABASE_URL_TEST }}
+  NEON_AUTH_BASE_URL_TEST: ${{ secrets.NEON_AUTH_BASE_URL_TEST }}
 
 jobs:
   checks:
@@ -29,6 +31,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test:unit
       - run: pnpm test:coverage
+      - name: Migrate the Neon ci branch
+        run: pnpm db:migrate
       - run: pnpm test:integration
 
   e2e:

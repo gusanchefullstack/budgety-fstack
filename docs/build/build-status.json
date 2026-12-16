@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 21:30",
+  "updated": "2026-12-16 17:05",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -19,7 +19,7 @@
     {
       "id": "P1",
       "name": "Foundations",
-      "status": "not_started"
+      "status": "in_progress"
     },
     {
       "id": "P2",
@@ -67,26 +67,32 @@
       "id": "F-01",
       "name": "Public homepage (hero, how it works, features, footer)",
       "phase": "P1",
-      "status": "not_started",
+      "status": "done",
       "note": "",
       "criteria": [
         {
           "id": "AC-01.1",
           "text": "`/` renders the hero, How it works, Features and Footer sections without authentication. The footer includes \"Logos by Logo.dev\" (D-062).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/home.spec.ts › AC-01.1"
+          ]
         },
         {
           "id": "AC-01.2",
           "text": "\"Get started\" opens S-02 and \"Log in\" opens S-03.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/home.spec.ts › AC-01.2"
+          ]
         },
         {
           "id": "AC-01.3",
           "text": "An authenticated user who opens `/` is redirected to `/dashboard`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/home.spec.ts › AC-01.3"
+          ]
         }
       ]
     },
@@ -94,26 +100,33 @@
       "id": "F-02",
       "name": "Theming: dark/light for the whole app, centralized design tokens",
       "phase": "P1",
-      "status": "not_started",
+      "status": "done",
       "note": "",
       "criteria": [
         {
           "id": "AC-02.1",
           "text": "On a first visit, the theme matches the OS `prefers-color-scheme`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/theme.spec.ts › AC-02.1 (dark, light)"
+          ]
         },
         {
           "id": "AC-02.2",
           "text": "Clicking the theme toggle switches every screen's theme without a reload; after a reload the chosen theme persists.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/theme.spec.ts › AC-02.2 (toggle + persist; every app screen)"
+          ]
         },
         {
           "id": "AC-02.3",
           "text": "No component uses hard-coded hex values or raw Tailwind color classes; all colors come from CSS variables (checked by a lint/test that scans component files).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit tests/unit/noRawColors.test.ts › AC-02.3",
+            "eslint no-restricted-syntax rule"
+          ]
         }
       ]
     },
@@ -121,38 +134,49 @@
       "id": "F-03",
       "name": "App shell and navigation (top bar, sidebar, avatar menu)",
       "phase": "P1",
-      "status": "not_started",
+      "status": "done",
       "note": "",
       "criteria": [
         {
           "id": "AC-03.1",
           "text": "The top bar shows, in order: Dashboard, Analyzer, Forecast, Advisor, the theme toggle, and the avatar.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/shell.spec.ts › AC-03.1 / AC-03.2"
+          ]
         },
         {
           "id": "AC-03.2",
           "text": "The sidebar shows, in order: Budgets, Transactions, Accounts, Payors, Providers, Reports, and Logout at the bottom.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/shell.spec.ts › AC-03.1 / AC-03.2"
+          ]
         },
         {
           "id": "AC-03.3",
           "text": "The avatar menu shows Edit profile, Settings and Logout.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/shell.spec.ts › AC-03.3"
+          ]
         },
         {
           "id": "AC-03.4",
           "text": "The current section is visibly marked as active in its nav container.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/shell.spec.ts › AC-03.4"
+          ]
         },
         {
           "id": "AC-03.5",
           "text": "An unauthenticated request to any app route redirects to S-03 with a `returnTo` parameter, and a successful login returns to it.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/shell.spec.ts › AC-03.5",
+            "unit tests/unit/returnTo.test.ts"
+          ]
         }
       ]
     },
@@ -160,56 +184,80 @@
       "id": "F-04",
       "name": "Authentication: Google OAuth + email/password, password policy, reset, logout",
       "phase": "P1",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "Automated: button starts Google sign-in and the /welcome routing. Pending: one manual Google round-trip in the running app. Reset flow passes on the ci branch; pending D-075: Neon Auth must send through Resend SMTP (needs the Resend key).",
       "criteria": [
         {
           "id": "AC-04.1",
           "text": "Signing up with email + a valid password creates the account and opens S-05 (onboarding).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/auth.spec.ts › AC-04.1",
+            "unit tests/unit/onboarding.test.ts",
+            "integration tests/integration/profile.test.ts"
+          ]
         },
         {
           "id": "AC-04.2",
           "text": "A password shorter than 12 characters, or missing an uppercase letter, lowercase letter, digit or symbol, is rejected with a message that names the missing rule.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit tests/unit/password.test.ts › AC-04.2",
+            "e2e tests/e2e/auth.spec.ts › AC-04.2"
+          ]
         },
         {
           "id": "AC-04.3",
           "text": "Signing up with an email that already exists shows \"An account with this email already exists\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/auth.spec.ts › AC-04.3",
+            "unit tests/unit/authErrors.test.ts › AC-04.3"
+          ]
         },
         {
           "id": "AC-04.4",
           "text": "Google sign-in for a new user creates the account, uses the Google avatar and opens S-05. For an existing user it opens `/dashboard`.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "e2e tests/e2e/auth.spec.ts › AC-04.4 (starts Google sign-in, returns via /welcome)",
+            "unit tests/unit/onboarding.test.ts"
+          ]
         },
         {
           "id": "AC-04.5",
           "text": "Logging in with valid credentials opens `/dashboard`, or the first unfinished onboarding step. Invalid credentials show \"Email or password is incorrect\" and never say which one …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/auth.spec.ts › AC-04.5 (x2)",
+            "unit tests/unit/authErrors.test.ts › AC-04.5"
+          ]
         },
         {
           "id": "AC-04.6",
           "text": "\"Forgot password\" sends a reset email via Resend with a single-use link that expires in 1 hour. The response is identical whether or not the email exists.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "e2e tests/e2e/auth.spec.ts › AC-04.6 (same response, 3600 s token, single use, new password works)"
+          ]
         },
         {
           "id": "AC-04.7",
           "text": "A password user whose password is 180 or more days old is sent to \"Set a new password\" after login and can't reach other screens until it is changed. The new password can't equa…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit tests/unit/passwordAge.test.ts › AC-04.7",
+            "integration tests/integration/profile.test.ts › AC-04.7",
+            "e2e tests/e2e/auth.spec.ts › AC-04.7"
+          ]
         },
         {
           "id": "AC-04.8",
           "text": "Logout ends the session, and the next request to an app route redirects to S-03. Logout lands on `/`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e tests/e2e/auth.spec.ts › AC-04.8"
+          ]
         }
       ]
     },
@@ -907,8 +955,8 @@
       "id": "F-21",
       "name": "Dashboard: budget execution, goal progress, warnings, recent activity",
       "phase": "P5",
-      "status": "not_started",
-      "note": "",
+      "status": "ui_mocked",
+      "note": "P1 dashboard shell on sample data; live data in P5.",
       "criteria": [
         {
           "id": "AC-21.1",
@@ -1081,20 +1129,24 @@
       "id": "F-27",
       "name": "PostHog product event tracking",
       "phase": "P1",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "All 10 events whitelisted; signed_up and logged_in are captured in P1, the rest when their features ship.",
       "criteria": [
         {
           "id": "AC-27.1",
           "text": "Key events are captured: `signed_up`, `logged_in`, `onboarding_step_completed`, `entity_created` (with type), `budget_created` (with mode), `transaction_created` (with source), …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit tests/unit/analyticsEvents.test.ts › AC-27.1"
+          ]
         },
         {
           "id": "AC-27.2",
           "text": "No event property contains amounts, balances, account numbers, names of payors/providers, or free text from the user.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit tests/unit/analyticsEvents.test.ts › AC-27.2"
+          ]
         }
       ]
     },
@@ -1127,28 +1179,28 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-16 21:30",
-    "where": "CI",
+    "last_run": "2026-12-16 17:05",
+    "where": "local",
     "suites": [
       {
         "kind": "unit",
-        "passed": 2,
+        "passed": 44,
         "failed": 0,
         "skipped": 0,
-        "coverage": null
+        "coverage": "lib/domain lines 97.4%"
       },
       {
         "kind": "integration",
-        "passed": 1,
+        "passed": 7,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 2,
+        "passed": 40,
         "failed": 0,
-        "skipped": 0,
+        "skipped": 2,
         "coverage": null
       }
     ]
@@ -1173,10 +1225,24 @@
       "id": "D-074",
       "text": "CI e2e against local production build",
       "status": "Decided"
+    },
+    {
+      "id": "D-075",
+      "text": "Auth emails via Resend SMTP on dev/ci from P1",
+      "status": "Decided"
+    },
+    {
+      "id": "D-076",
+      "text": "One PostHog project, events tagged with env",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 17:05",
+      "text": "P1: homepage, theme, shell, Neon Auth (email, Google, reset, 180-day renewal), P1 tables, PostHog; unit 44, integration 7, e2e 40 green locally. Waiting: Resend key (D-075), CI secret, Google manual check"
+    },
     {
       "date": "2026-12-16 21:30",
       "text": "P0 done: CI green (checks + e2e). Next: P1"
