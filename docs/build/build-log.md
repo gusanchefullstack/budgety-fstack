@@ -163,10 +163,10 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
-### P2 — 2026-12-16 (CI pending)
+### P2 — 2026-12-16 (CI green on PR #2)
 - **Done:** onboarding S-05 contact form (names, read-only email, phone with country code, home/job address typed or by map pin, timezone pre-filled from the home location), S-06 profile assistant (AG-08 on eve, text chat, editable summary), S-07 provider suggestions (sample data, grouped, ≤ 10 per category, initials icons) with favorites saved as Providers · Edit profile S-25 (contact, photo upload to private Blob, About me, re-run assistant, change password) · Settings S-26 (in-app alerts, weekly digest, theme; saved immediately) · account deletion (type DELETE; one cascading delete of every row, Blob prefix delete, confirmation email, session ended) · AI spend meter + $10 cap guard · migration 0001 (`profile_insight`, `assistant_chat`, `provider`) on dev and ci.
 - **Mocked vs real:** real: profile, Google map/Geocoding/Time Zone, Claude Haiku 5.5 via eve, Blob, Resend, deletion. Mocked: Places suggestions (P9), provider logos (Logo.dev in P3; initials now).
-- **Tests:** unit 67 ✓ (lib/domain lines 99.3%) · integration 15 ✓ (ci branch) · e2e 60 ✓, 2 skipped by design (desktop + mobile, axe clean on S-05, S-07, S-25, S-26) · P2 criteria 19/19 pass (AC-06.4 and AC-07.4 belong to P9).
+- **Tests:** unit 68 ✓ (lib/domain lines 99.3%) · integration 15 ✓ (ci branch) · e2e 60 ✓, 2 skipped by design (desktop + mobile, axe clean on S-05, S-07, S-25, S-26) · P2 criteria 19/19 pass (AC-06.4 and AC-07.4 belong to P9).
 - **Verified in the running app (dev branch, real services):** Google map pin filled the address and timezone; Haiku asked a follow-up ("How old are your two kids, roughly?") and extracted a clean summary (~$0.0005 per onboarding); avatar stored in private Blob and served via `/api/avatar`; account deletion left no Blob files. Screenshots light, dark and mobile.
 - **Deviations / findings:**
   - eve needs Node ≥ 24 (D-077) and its own production build before `next start` (D-078).
@@ -174,7 +174,7 @@
   - A plain `cookies().delete` of Neon Auth's `__Secure-` cookies overrode sign-out's own deletion and kept the session alive; deletion now relies on `auth.signOut()`, and a session whose user is gone counts as signed out.
   - Light-mode `--destructive` darkened (axe: 4.0:1 on the destructive button).
   - `vercel blob create-store` rewrote `.env.local` and dropped the hand-added keys; restored from the editor's local history.
-- **Known issues / follow-ups:** set `EVE_SERVICE_TOKEN` in Vercel and confirm the Vercel build runs `build:agents` (deploy). PostHog person deletion on account deletion needs a personal API key (not set; the event is sent, the person isn't deleted yet).
+- **Known issues / follow-ups:** set `EVE_SERVICE_TOKEN` in Vercel and confirm the Vercel build runs `build:agents` (deploy). Account deletion also deletes the user's PostHog person, events and recordings (D-082); checked on dev: person gone, `account_deleted` arrived anonymously. Vercel deployments fail with `No Output Directory named "public"` since the project was created (framework preset likely not Next.js); fix at deploy.
 
 ### P1 — 2026-12-16 (done; CI green on PR #1)
 - **Done:** homepage (S-01) with Logo.dev credit · light/dark theme (next-themes, OS default, persisted) · brand, success, warning and overlay tokens in `styles/tokens.css` · app shell: top bar, sidebar, avatar menu, mobile sheet menu, active marking · placeholder screens for every section (phase noted) · dashboard on sample data · Neon Auth: email sign-up/in, Google sign-in (`/welcome` landing), forgot/reset password, 180-day renewal (`/account/new-password`), logout · `proxy.ts` wrapping Neon Auth middleware with public routes and `returnTo` · tables `profile`, `agent_logs`, `usage_counter` (NULLS NOT DISTINCT), `job_run` (migration 0000 on dev and ci; main untouched) · PostHog client (autocapture off, text masked, no recordings) and server capture of `signed_up`/`logged_in` with a strict property whitelist and `env` tag (D-076).

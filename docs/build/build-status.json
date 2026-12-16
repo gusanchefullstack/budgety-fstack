@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 18:40",
+  "updated": "2026-12-16 23:25",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -24,7 +24,7 @@
     {
       "id": "P2",
       "name": "Profile & onboarding",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "P3",
@@ -468,7 +468,8 @@
           "tests": [
             "integration p2.test › every FK cascades, all rows gone",
             "e2e › rows gone",
-            "manual: Blob files gone on dev"
+            "manual: Blob files gone on dev",
+            "manual: PostHog person deleted on dev (D-082)"
           ]
         },
         {
@@ -1238,12 +1239,12 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-16 18:40",
-    "where": "local",
+    "last_run": "2026-12-16 23:20",
+    "where": "CI (PR #2)",
     "suites": [
       {
         "kind": "unit",
-        "passed": 67,
+        "passed": 68,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain lines 99.3%"
@@ -1319,10 +1320,19 @@
       "id": "D-081",
       "text": "Avatar storage layout in the private Blob store",
       "status": "Decided"
+    },
+    {
+      "id": "D-082",
+      "text": "How account deletion removes analytics data (AC-08.4)",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 23:25",
+      "text": "P2 done: CI green on PR #2; account deletion also deletes the PostHog person (D-082)"
+    },
     {
       "date": "2026-12-16 18:40",
       "text": "P2 built: onboarding, profile assistant (eve + Haiku), favorites, Edit profile, Settings, account deletion; 19/19 P2 criteria pass locally; CI pending"

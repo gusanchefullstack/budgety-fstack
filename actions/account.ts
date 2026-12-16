@@ -5,7 +5,9 @@ import { auth } from "@/lib/auth/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/data/db";
 import { deleteUserAndData } from "@/lib/data/account";
+import { randomUUID } from "node:crypto";
 import { captureServerEvent } from "@/lib/analytics/server";
+import { deleteAnalyticsPerson } from "@/lib/analytics/deletePerson";
 import { blobEnv, deletePrefix } from "@/lib/integrations/blob";
 import { sendEmail } from "@/lib/integrations/email";
 import { userBlobPrefix } from "@/lib/domain/avatar";
@@ -39,6 +41,8 @@ export async function deleteAccountAction(_prev: DeleteState, formData: FormData
   }).catch((error: unknown) =>
     console.error("[actions/deleteAccountAction] email", error instanceof Error ? error.message : error),
   );
-  captureServerEvent(user.id, "account_deleted", {});
+  // Count the deletion without tying it to the user, then erase the user's analytics person and events.
+  captureServerEvent(randomUUID(), "account_deleted", {}, { anonymous: true });
+  deleteAnalyticsPerson(user.id);
   redirect("/?deleted=1");
 }
