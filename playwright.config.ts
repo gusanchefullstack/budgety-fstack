@@ -1,16 +1,30 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
+import { config as loadEnv } from "dotenv";
+
+// e2e always runs against the Neon "ci" branch: never the dev or prod database or auth instance.
+loadEnv({ path: ".env.test.local", quiet: true });
 
 const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 const port = Number(process.env.PORT ?? 3100);
+const baseURL = externalBaseUrl ?? `http://localhost:${port}`;
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`[playwright.config] ${name} is required for local e2e (see .env.example)`);
+  return value;
+}
 
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
+  // Auth rate limits are per IP, so a small worker count keeps the suite under the ci instance limit.
+  workers: 2,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: externalBaseUrl ?? `http://localhost:${port}`,
+    baseURL,
     trace: "on-first-retry",
   },
   projects: [
@@ -21,8 +35,16 @@ export default defineConfig({
     ? undefined
     : {
         command: `pnpm build && pnpm start --port ${port}`,
-        url: `http://localhost:${port}`,
+        url: baseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 240000,
+        timeout: 300000,
+        env: {
+          DATABASE_URL: requireEnv("DATABASE_URL_TEST"),
+          NEON_AUTH_BASE_URL: requireEnv("NEON_AUTH_BASE_URL_TEST"),
+          NEON_AUTH_COOKIE_SECRET: process.env.E2E_COOKIE_SECRET ?? randomBytes(32).toString("base64"),
+          APP_URL: baseURL,
+          NEXT_PUBLIC_POSTHOG_KEY: "",
+          NEXT_PUBLIC_POSTHOG_HOST: "",
+        },
       },
 });
