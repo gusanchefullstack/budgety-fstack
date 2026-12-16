@@ -32,7 +32,7 @@
 | AC-04.1 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.1; unit tests/unit/onboarding.test.ts; integration tests/integration/profile.test.ts | pass |
 | AC-04.2 | F-04 | unit tests/unit/password.test.ts › AC-04.2; e2e tests/e2e/auth.spec.ts › AC-04.2 | pass |
 | AC-04.3 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.3; unit tests/unit/authErrors.test.ts › AC-04.3 | pass |
-| AC-04.4 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.4 (starts Google sign-in, returns via /welcome); unit tests/unit/onboarding.test.ts | pending |
+| AC-04.4 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.4 (starts Google sign-in, returns via /welcome); unit tests/unit/onboarding.test.ts; manual Google round-trip | pass |
 | AC-04.5 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.5 (x2); unit tests/unit/authErrors.test.ts › AC-04.5 | pass |
 | AC-04.6 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.6 (same response, 3600 s token, single use, new password works) | pending |
 | AC-04.7 | F-04 | unit tests/unit/passwordAge.test.ts › AC-04.7; integration tests/integration/profile.test.ts › AC-04.7; e2e tests/e2e/auth.spec.ts › AC-04.7 | pass |
@@ -166,14 +166,14 @@
 ### P1 — 2026-12-16 (in progress)
 - **Done:** homepage (S-01) with Logo.dev credit · light/dark theme (next-themes, OS default, persisted) · brand, success, warning and overlay tokens in `styles/tokens.css` · app shell: top bar, sidebar, avatar menu, mobile sheet menu, active marking · placeholder screens for every section (phase noted) · dashboard on sample data · Neon Auth: email sign-up/in, Google sign-in (`/welcome` landing), forgot/reset password, 180-day renewal (`/account/new-password`), logout · `proxy.ts` wrapping Neon Auth middleware with public routes and `returnTo` · tables `profile`, `agent_logs`, `usage_counter` (NULLS NOT DISTINCT), `job_run` (migration 0000 on dev and ci; main untouched) · PostHog client (autocapture off, text masked, no recordings) and server capture of `signed_up`/`logged_in` with a strict property whitelist and `env` tag (D-076).
 - **Mocked vs real:** real auth, DB tables, theme, PostHog. Mocked: dashboard content (sample data banner); S-05 onboarding is a P1 placeholder (form in P2).
-- **Tests:** unit + component 44 ✓ (lib/domain lines 97.4%) · integration 7 ✓ (ci branch) · e2e 40 ✓, 2 skipped by design (desktop-only/mobile-only), axe clean on home, theme and shell · criteria 19/21 of P1 pass; AC-04.4 (manual Google round-trip) and AC-04.6 (Resend sender, D-075) pending.
+- **Tests:** unit + component 44 ✓ (lib/domain lines 97.4%) · integration 7 ✓ (ci branch) · e2e 40 ✓, 2 skipped by design (desktop-only/mobile-only), axe clean on home, theme and shell · criteria 20/21 of P1 pass; AC-04.6 (Resend sender, D-075) pending. AC-04.4 Google round-trip checked manually by the user on dev (onboarding, avatar saved, no password).
 - **Verified in the running app:** screenshots of home, log in, sign up (with errors), onboarding placeholder, dashboard (light, dark, mobile) and the mobile menu against the dev branch.
 - **Deviations / findings:**
   - Neon Auth's middleware protects every route outside its fixed skip list and appends the page's query to the login URL, so `proxy.ts` handles public routes and rewrites the login redirect to carry only `returnTo`.
   - The Neon Auth server SDK renames Better Auth error codes (and reports a duplicate email as `validation_failed`), so `classifyAuthError` uses code, status and message.
   - drizzle-kit emitted `CREATE SCHEMA neon_auth` despite `schemaFilter`; removed by hand from migration 0000 (only the FKs to `neon_auth.user` remain).
   - Light-mode warning/success colors darkened for WCAG AA after axe flagged 3.75:1.
-- **Known issues / follow-ups:** R-13 below. Google round-trip to be checked manually. Reset emails still go through Neon's shared sender until the Resend key is set (D-075).
+- **Known issues / follow-ups:** R-13 below. Reset emails still go through Neon's shared sender until the Resend key is set (D-075).
 - **Risk R-13 (new):** Neon Auth rate-limits per client IP (~16 sign-ups per short window on the ci branch, `x-retry-after` 1 s) and the Next.js auth proxy doesn't forward the user's IP, so all users share the app server's budget. Fine at 10–100 users; the UI shows "Too many attempts. Wait a few seconds and try again." e2e runs with 2 workers and retries sign-up on 429.
 
 ### P0 — 2026-12-16

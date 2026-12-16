@@ -185,7 +185,7 @@
       "name": "Authentication: Google OAuth + email/password, password policy, reset, logout",
       "phase": "P1",
       "status": "in_progress",
-      "note": "Automated: button starts Google sign-in and the /welcome routing. Pending: one manual Google round-trip in the running app. Reset flow passes on the ci branch; pending D-075: Neon Auth must send through Resend SMTP (needs the Resend key).",
+      "note": "Reset flow passes on the ci branch; pending D-075: Neon Auth must send through Resend SMTP (needs the Resend key).",
       "criteria": [
         {
           "id": "AC-04.1",
@@ -218,10 +218,11 @@
         {
           "id": "AC-04.4",
           "text": "Google sign-in for a new user creates the account, uses the Google avatar and opens S-05. For an existing user it opens `/dashboard`.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
             "e2e tests/e2e/auth.spec.ts › AC-04.4 (starts Google sign-in, returns via /welcome)",
-            "unit tests/unit/onboarding.test.ts"
+            "unit tests/unit/onboarding.test.ts",
+            "manual 2026-12-16: Google sign-up on dev → onboarding step 1, Google avatar saved, no password"
           ]
         },
         {
@@ -1239,6 +1240,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 17:10",
+      "text": "AC-04.4 verified manually: Google sign-up lands on onboarding with the Google avatar and no password"
+    },
     {
       "date": "2026-12-16 17:05",
       "text": "P1: homepage, theme, shell, Neon Auth (email, Google, reset, 180-day renewal), P1 tables, PostHog; unit 44, integration 7, e2e 40 green locally. Waiting: Resend key (D-075), CI secret, Google manual check"
