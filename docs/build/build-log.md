@@ -169,7 +169,8 @@
 - **Tests:** lint ✓ · typecheck ✓ · format ✓ · unit 1 ✓ · component 1 ✓ · integration 1 ✓ (Neon ci branch) · e2e 2 ✓ (desktop + mobile, axe clean) · build ✓. Criteria 0/135 (no feature criteria in P0).
 - **Verified in the running app:** placeholder home renders (e2e against `next start`).
 - **Deviations:** Next pinned to 16.5.1 and eve to a version ≥ 1 day old because pnpm's minimumReleaseAge policy rejects packages published in the last 24 h. shadcn's new style uses the `cn` package (by shadcn) instead of clsx + tailwind-merge. CI e2e runs against a local production build (D-074).
-- **Known issues / follow-ups:** CI integration job needs the `DATABASE_URL_TEST` repo secret (set by the user). Production secret `NEON_AUTH_COOKIE_SECRET` must be added to Vercel before P1 deploys. The pnpm shim on this machine lacks a shebang; shadcn CLI runs need a wrapper on PATH.
+- **CI:** green on GitHub Actions (checks + e2e jobs) after the user added the `DATABASE_URL_TEST` repo secret. `NEON_AUTH_COOKIE_SECRET` set in Vercel (Production, Preview; sensitive).
+- **Known issues / follow-ups:** GitHub warns that actions/checkout, setup-node and pnpm/action-setup v4 target Node 20 (deprecated); bump them when v5 is available. The pnpm shim on this machine lacks a shebang; shadcn CLI runs need a wrapper on PATH.
 
 
 ## Adopted versions

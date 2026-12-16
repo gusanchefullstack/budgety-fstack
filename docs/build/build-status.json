@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 13:45",
+  "updated": "2026-12-16 21:30",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -14,7 +14,7 @@
     {
       "id": "P0",
       "name": "Foundations setup & spikes",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "P1",
@@ -1127,8 +1127,8 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-16 13:40",
-    "where": "local",
+    "last_run": "2026-12-16 21:30",
+    "where": "CI",
     "suites": [
       {
         "kind": "unit",
@@ -1177,6 +1177,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 21:30",
+      "text": "P0 done: CI green (checks + e2e). Next: P1"
+    },
     {
       "date": "2026-12-16 13:45",
       "text": "P0: tooling, Neon (dev/ci branches), Vercel project, CI workflow; all smoke tests green locally; CI waiting for DATABASE_URL_TEST secret"
