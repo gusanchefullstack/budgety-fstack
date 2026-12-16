@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 17:05",
+  "updated": "2026-12-16 17:30",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -19,7 +19,7 @@
     {
       "id": "P1",
       "name": "Foundations",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "P2",
@@ -1181,8 +1181,8 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-16 17:05",
-    "where": "local",
+    "last_run": "2026-12-16 17:30",
+    "where": "CI (PR #1)",
     "suites": [
       {
         "kind": "unit",
@@ -1241,6 +1241,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 17:30",
+      "text": "P1 done: CI green on PR #1 (checks + e2e). Not merged: prod setup comes with fstack-deploy"
+    },
     {
       "date": "2026-12-16 17:20",
       "text": "D-075 applied: Neon Auth dev + ci send via Resend SMTP; AC-04.6 passes; e2e users use delivered+…@resend.dev"

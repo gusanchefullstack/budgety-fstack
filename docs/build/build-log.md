@@ -163,7 +163,7 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
-### P1 — 2026-12-16 (in progress)
+### P1 — 2026-12-16 (done; CI green on PR #1)
 - **Done:** homepage (S-01) with Logo.dev credit · light/dark theme (next-themes, OS default, persisted) · brand, success, warning and overlay tokens in `styles/tokens.css` · app shell: top bar, sidebar, avatar menu, mobile sheet menu, active marking · placeholder screens for every section (phase noted) · dashboard on sample data · Neon Auth: email sign-up/in, Google sign-in (`/welcome` landing), forgot/reset password, 180-day renewal (`/account/new-password`), logout · `proxy.ts` wrapping Neon Auth middleware with public routes and `returnTo` · tables `profile`, `agent_logs`, `usage_counter` (NULLS NOT DISTINCT), `job_run` (migration 0000 on dev and ci; main untouched) · PostHog client (autocapture off, text masked, no recordings) and server capture of `signed_up`/`logged_in` with a strict property whitelist and `env` tag (D-076).
 - **Mocked vs real:** real auth, DB tables, theme, PostHog. Mocked: dashboard content (sample data banner); S-05 onboarding is a P1 placeholder (form in P2).
 - **Tests:** unit + component 44 ✓ (lib/domain lines 97.4%) · integration 7 ✓ (ci branch) · e2e 40 ✓, 2 skipped by design (desktop-only/mobile-only), axe clean on home, theme and shell · criteria 21/21 of P1 pass (AC-04.6 re-run with Neon Auth sending through Resend SMTP on the ci branch). AC-04.4 Google round-trip checked manually by the user on dev (onboarding, avatar saved, no password).
