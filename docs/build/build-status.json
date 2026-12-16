@@ -184,8 +184,8 @@
       "id": "F-04",
       "name": "Authentication: Google OAuth + email/password, password policy, reset, logout",
       "phase": "P1",
-      "status": "in_progress",
-      "note": "Reset flow passes on the ci branch; pending D-075: Neon Auth must send through Resend SMTP (needs the Resend key).",
+      "status": "done",
+      "note": "Neon Auth on dev and ci sends through Resend SMTP (D-075); prod is configured at deploy.",
       "criteria": [
         {
           "id": "AC-04.1",
@@ -237,9 +237,10 @@
         {
           "id": "AC-04.6",
           "text": "\"Forgot password\" sends a reset email via Resend with a single-use link that expires in 1 hour. The response is identical whether or not the email exists.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
-            "e2e tests/e2e/auth.spec.ts › AC-04.6 (same response, 3600 s token, single use, new password works)"
+            "e2e tests/e2e/auth.spec.ts › AC-04.6 (same response, 3600 s token, single use, new password works; sent via Resend SMTP on the ci branch)",
+            "manual: Neon test email via Resend delivered"
           ]
         },
         {
@@ -1240,6 +1241,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-16 17:20",
+      "text": "D-075 applied: Neon Auth dev + ci send via Resend SMTP; AC-04.6 passes; e2e users use delivered+…@resend.dev"
+    },
     {
       "date": "2026-12-16 17:10",
       "text": "AC-04.4 verified manually: Google sign-up lands on onboarding with the Google avatar and no password"

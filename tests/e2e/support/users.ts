@@ -7,8 +7,9 @@ export const TEST_PASSWORD = "Budgety#2027ok";
 
 export type TestUser = { email: string; password: string };
 
+// Resend test inbox: auth emails (password reset) go through real SMTP, and resend.dev addresses never bounce.
 export function uniqueEmail(label: string): string {
-  return `e2e-${label}-${randomUUID().slice(0, 8)}@example.com`;
+  return `delivered+e2e-${label}-${randomUUID().slice(0, 8)}@resend.dev`;
 }
 
 // Creates the user through the app's auth route (same path as the UI) and leaves the page signed in.
