@@ -1,0 +1,172 @@
+# Budgety — Build log
+> Built from: specs-draft-0.2 · architecture-design-draft-0.1 · no Figma design (D-048)
+
+## Plan
+| Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
+|---|---|---|---|---|---|---|
+| P0 | Foundations setup & spikes | git + GitHub repo; Next.js 16 + TS strict + ESLint (no raw colors, `@/` imports) + Prettier; shadcn/ui + `styles/tokens.css`; Vitest (unit, component, integration) + Playwright + axe; Neon project via Vercel Marketplace + Drizzle + first migration; `.env.example`; GitHub Actions CI; `ui-registry.md`; spikes R-01, R-02, R-11 | — | tooling | One trivial passing test per level locally and in CI; `pnpm build` green | not started |
+| P1 | Shell, theme, real auth | F-01, F-02, F-03, F-04, F-27 setup; tables `profile`, `agent_logs`, `usage_counter`, `job_run` | dashboard content | Neon Auth, theme, PostHog | e2e: sign up/in (email; Google manual check), reset, theme on every page, nav | not started |
+| P2 | Profile & onboarding | F-05, F-06 (text), F-07 UI, F-08; minimal Provider table | Places suggestions | profile, AG-08 on Haiku, Blob avatars, Maps pin/geocode/timezone, settings, deletion | e2e: S-05→S-06→S-07→dashboard; deletion purges | not started |
+| P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | not started |
+| P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | not started |
+| P5 | Transactions | F-16, F-17, F-18 (rule), F-21 | — | transactions, FX (Frankfurter), receipts (AG-07), allocation rule, dashboard | e2e: manual expense auto-allocates, reversal nets 0, Needs review | not started |
+| P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | not started |
+| P7 | Reports | F-22, F-21 charts | — | 6 reports, @react-pdf | unit report totals; e2e PDF export | not started |
+| P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | not started |
+| P9 | External integrations | F-07 Places, F-06 voice, F-26, F-20 | — | Places, ElevenLabs, Offer Scout + digest, Plaid Sandbox | real suggestions; voice; offers + digest; Plaid import | not started |
+
+## Test traceability
+| Criterion | Feature | Test(s) (level: file › name) | Status (pass / fail / pending) |
+|---|---|---|---|
+| AC-01.1 | F-01 | planned — e2e: tests/e2e/homepage.spec.ts › "AC-01.1 …" | pending |
+| AC-01.2 | F-01 | planned — e2e: tests/e2e/homepage.spec.ts › "AC-01.2 …" | pending |
+| AC-01.3 | F-01 | planned — e2e: tests/e2e/homepage.spec.ts › "AC-01.3 …" | pending |
+| AC-02.1 | F-02 | planned — e2e: tests/e2e/theme.spec.ts › "AC-02.1 …" | pending |
+| AC-02.2 | F-02 | planned — e2e: tests/e2e/theme.spec.ts › "AC-02.2 …" | pending |
+| AC-02.3 | F-02 | planned — unit (lint rule): tests/unit/no-raw-colors.test.ts › "AC-02.3 …" | pending |
+| AC-03.1 | F-03 | planned — e2e: tests/e2e/navigation.spec.ts › "AC-03.1 …" | pending |
+| AC-03.2 | F-03 | planned — e2e: tests/e2e/navigation.spec.ts › "AC-03.2 …" | pending |
+| AC-03.3 | F-03 | planned — e2e: tests/e2e/navigation.spec.ts › "AC-03.3 …" | pending |
+| AC-03.4 | F-03 | planned — e2e: tests/e2e/navigation.spec.ts › "AC-03.4 …" | pending |
+| AC-03.5 | F-03 | planned — e2e: tests/e2e/navigation.spec.ts › "AC-03.5 …" | pending |
+| AC-04.1 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.1 …" | pending |
+| AC-04.2 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.2 …" | pending |
+| AC-04.3 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.3 …" | pending |
+| AC-04.4 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.4 …" | pending |
+| AC-04.5 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.5 …" | pending |
+| AC-04.6 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.6 …" | pending |
+| AC-04.7 | F-04 | planned — integration + e2e: tests/integration/password-age.test.ts, tests/e2e/auth.spec.ts › "AC-04.7 …" | pending |
+| AC-04.8 | F-04 | planned — integration + e2e: tests/integration/auth.test.ts, tests/e2e/auth.spec.ts › "AC-04.8 …" | pending |
+| AC-05.1 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.1 …" | pending |
+| AC-05.2 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.2 …" | pending |
+| AC-05.3 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.3 …" | pending |
+| AC-05.4 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.4 …" | pending |
+| AC-05.5 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.5 …" | pending |
+| AC-05.6 | F-05 | planned — e2e: tests/e2e/onboarding.spec.ts › "AC-05.6 …" | pending |
+| AC-06.1 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.1 …" | pending |
+| AC-06.2 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.2 …" | pending |
+| AC-06.3 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.3 …" | pending |
+| AC-06.4 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.4 …" | pending |
+| AC-06.5 | F-06 | planned — unit (agent fixtures) + e2e: agents/profile-assistant/evals, tests/e2e/assistant.spec.ts › "AC-06.5 …" | pending |
+| AC-07.1 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.1 …" | pending |
+| AC-07.2 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.2 …" | pending |
+| AC-07.3 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.3 …" | pending |
+| AC-07.4 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.4 …" | pending |
+| AC-07.5 | F-07 | planned — integration: tests/integration/provider-suggestions.test.ts › "AC-07.5 …" | pending |
+| AC-08.1 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.1 …" | pending |
+| AC-08.2 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.2 …" | pending |
+| AC-08.3 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.3 …" | pending |
+| AC-08.4 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.4 …" | pending |
+| AC-08.5 | F-08 | planned — integration + e2e: tests/integration/account-deletion.test.ts, tests/e2e/settings.spec.ts › "AC-08.5 …" | pending |
+| AC-09.1 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.1 …" | pending |
+| AC-09.2 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.2 …" | pending |
+| AC-09.3 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.3 …" | pending |
+| AC-09.4 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.4 …" | pending |
+| AC-09.5 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.5 …" | pending |
+| AC-10.1 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.1 …" | pending |
+| AC-10.2 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.2 …" | pending |
+| AC-10.3 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.3 …" | pending |
+| AC-10.4 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.4 …" | pending |
+| AC-11.1 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.1 …" | pending |
+| AC-11.2 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.2 …" | pending |
+| AC-11.3 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.3 …" | pending |
+| AC-11.4 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.4 …" | pending |
+| AC-11.5 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.5 …" | pending |
+| AC-12.1 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.1 …" | pending |
+| AC-12.2 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.2 …" | pending |
+| AC-12.3 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.3 …" | pending |
+| AC-12.4 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.4 …" | pending |
+| AC-12.5 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.5 …" | pending |
+| AC-12.6 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.6 …" | pending |
+| AC-13.1 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.1 …" | pending |
+| AC-13.2 | F-13 | planned — unit: tests/unit/domain/periods.test.ts › "AC-13.2 …" | pending |
+| AC-13.3 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.3 …" | pending |
+| AC-13.4 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.4 …" | pending |
+| AC-13.5 | F-13 | planned — integration: tests/integration/budgets.test.ts › "AC-13.5 …" | pending |
+| AC-13.6 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.6 …" | pending |
+| AC-13.7 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.7 …" | pending |
+| AC-13.8 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.8 …" | pending |
+| AC-13.9 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.9 …" | pending |
+| AC-13.10 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.10 …" | pending |
+| AC-13.11 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.11 …" | pending |
+| AC-13.12 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.12 …" | pending |
+| AC-13.13 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.13 …" | pending |
+| AC-13.14 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.14 …" | pending |
+| AC-13.15 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.15 …" | pending |
+| AC-13.16 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.16 …" | pending |
+| AC-14.1 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.1 …" | pending |
+| AC-14.2 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.2 …" | pending |
+| AC-14.3 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.3 …" | pending |
+| AC-15.1 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.1 …" | pending |
+| AC-15.2 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.2 …" | pending |
+| AC-15.3 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.3 …" | pending |
+| AC-16.1 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.1 …" | pending |
+| AC-16.2 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.2 …" | pending |
+| AC-16.3 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.3 …" | pending |
+| AC-16.4 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.4 …" | pending |
+| AC-16.5 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.5 …" | pending |
+| AC-16.6 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.6 …" | pending |
+| AC-16.7 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.7 …" | pending |
+| AC-16.8 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.8 …" | pending |
+| AC-17.1 | F-17 | planned — integration (fixtures): tests/integration/receipts.test.ts › "AC-17.1 …" | pending |
+| AC-17.2 | F-17 | planned — integration (fixtures): tests/integration/receipts.test.ts › "AC-17.2 …" | pending |
+| AC-17.3 | F-17 | planned — integration (fixtures): tests/integration/receipts.test.ts › "AC-17.3 …" | pending |
+| AC-18.1 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.1 …" | pending |
+| AC-18.2 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.2 …" | pending |
+| AC-18.3 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.3 …" | pending |
+| AC-18.4 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.4 …" | pending |
+| AC-18.5 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.5 …" | pending |
+| AC-19.1 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.1 …" | pending |
+| AC-19.2 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.2 …" | pending |
+| AC-19.3 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.3 …" | pending |
+| AC-19.4 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.4 …" | pending |
+| AC-19.5 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.5 …" | pending |
+| AC-19.6 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.6 …" | pending |
+| AC-19.7 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.7 …" | pending |
+| AC-19.8 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.8 …" | pending |
+| AC-20.1 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.1 …" | pending |
+| AC-20.2 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.2 …" | pending |
+| AC-20.3 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.3 …" | pending |
+| AC-20.4 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.4 …" | pending |
+| AC-21.1 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.1 …" | pending |
+| AC-21.2 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.2 …" | pending |
+| AC-21.3 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.3 …" | pending |
+| AC-21.4 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.4 …" | pending |
+| AC-22.1 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.1 …" | pending |
+| AC-22.2 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.2 …" | pending |
+| AC-22.3 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.3 …" | pending |
+| AC-22.4 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.4 …" | pending |
+| AC-23.1 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.1 …" | pending |
+| AC-23.2 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.2 …" | pending |
+| AC-23.3 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.3 …" | pending |
+| AC-23.4 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.4 …" | pending |
+| AC-24.1 | F-24 | planned — unit + integration: tests/unit/domain/forecast.test.ts, tests/integration/analysts.test.ts › "AC-24.1 …" | pending |
+| AC-24.2 | F-24 | planned — unit + integration: tests/unit/domain/forecast.test.ts, tests/integration/analysts.test.ts › "AC-24.2 …" | pending |
+| AC-25.1 | F-25 | planned — unit + integration: tests/integration/analysts.test.ts › "AC-25.1 …" | pending |
+| AC-25.2 | F-25 | planned — unit + integration: tests/integration/analysts.test.ts › "AC-25.2 …" | pending |
+| AC-26.1 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.1 …" | pending |
+| AC-26.2 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.2 …" | pending |
+| AC-26.3 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.3 …" | pending |
+| AC-26.4 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.4 …" | pending |
+| AC-27.1 | F-27 | planned — unit: tests/unit/telemetry.test.ts › "AC-27.1 …" | pending |
+| AC-27.2 | F-27 | planned — unit: tests/unit/telemetry.test.ts › "AC-27.2 …" | pending |
+| AC-28.1 | F-28 | planned — integration + e2e: tests/integration/alerts.test.ts, tests/e2e/alerts.spec.ts › "AC-28.1 …" | pending |
+| AC-28.2 | F-28 | planned — integration + e2e: tests/integration/alerts.test.ts, tests/e2e/alerts.spec.ts › "AC-28.2 …" | pending |
+| AC-28.3 | F-28 | planned — integration + e2e: tests/integration/alerts.test.ts, tests/e2e/alerts.spec.ts › "AC-28.3 …" | pending |
+
+## Spikes
+| Spike | Question | Result | Decision |
+|---|---|---|---|
+| R-01 | Do eve agents, schedules and the Batch API run on Vercel Hobby? | pending (P0) | |
+| R-02 | Neon Auth: reset-link expiry, Google OAuth on previews, server-side user deletion | pending (P0) | |
+| R-11 | Next.js 16 request proxy naming; Instant Rollback on Hobby; Neon Postgres version | pending (P0) | |
+| R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
+
+## Phase log
+
+## Adopted versions
+| Date | Document | From → To | Impact on code |
+|---|---|---|---|
+
+## How to run
+To be filled in P0.
