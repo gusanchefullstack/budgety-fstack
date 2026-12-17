@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-17",
+  "updated": "2026-12-17T17:47:59-05:00",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -47,7 +47,7 @@
     {
       "id": "P6",
       "name": "Statement import",
-      "status": "not_started"
+      "status": "in_progress"
     },
     {
       "id": "P7",
@@ -851,7 +851,7 @@
       "id": "F-14",
       "name": "Assisted budget creation (pre-filled from history)",
       "phase": "P6",
-      "status": "not_started",
+      "status": "in_progress",
       "note": "",
       "criteria": [
         {
@@ -1082,7 +1082,7 @@
       "id": "F-19",
       "name": "Statement import (pdf/csv/xlsx) with review of candidate entities",
       "phase": "P6",
-      "status": "not_started",
+      "status": "in_progress",
       "note": "",
       "criteria": [
         {
@@ -1587,10 +1587,29 @@
       "id": "D-100",
       "text": "Light-mode secondary text slightly darker (contrast on hovered rows)",
       "status": "Assumed"
+    },
+    {
+      "id": "D-101",
+      "text": "R-03 spike on synthetic statements now; re-run on real ones later",
+      "status": "Decided"
+    },
+    {
+      "id": "D-102",
+      "text": "An import keeps its review until Confirm; S-20 lists unfinished imports",
+      "status": "Decided"
+    },
+    {
+      "id": "D-103",
+      "text": "Assisted budgets: categories from entity category; once-only payments listed apart",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17",
+      "text": "P6 started. Spike R-03 (synthetic, D-101): Haiku read 3 PDF statement layouts with every date, amount and sign right (134/134), and mapped 3/3 CSV layouts; ≈ $0.002–0.005 per PDF. Plan written."
+    },
     {
       "date": "2026-12-17 21:50",
       "text": "P5 done: CI green on PR #5 (checks + e2e); the Vercel check fails on the framework preset (deploy)"

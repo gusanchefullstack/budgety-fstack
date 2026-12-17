@@ -10,7 +10,7 @@
 | P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | not started |
 | P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | done |
 | P5 | Transactions | F-16, F-17, F-18 (rule + manual Allocate, D-095), F-21 (live, no charts); carried in: transaction-form part of AC-10.4/11.4, transactions list for AC-12.x | screens first on sample data (D-037 check), then wired | transactions + immutability trigger, account balances (D-094), FX (Frankfurter, cached), rule allocation, reversal, Pending confirm (AC-18.5 via DB-inserted pending rows), bucket → its transactions (D-092), receipts (AG-07 on eve, direct Blob upload, HEIC, D-096), live dashboard | e2e: manual expense auto-allocates and updates bucket + dashboard; reversal nets 0; non-matching → Needs review → Allocate; receipt pre-fills (fake AG-07) | done |
-| P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | not started |
+| P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | in progress |
 | P7 | Reports | F-22, F-21 charts | — | 6 reports, @react-pdf | unit report totals; e2e PDF export | not started |
 | P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | not started |
 | P9 | External integrations | F-07 Places, F-06 voice, F-26, F-20 | — | Places, ElevenLabs, Offer Scout + digest, Plaid Sandbox | real suggestions; voice; offers + digest; Plaid import | not started |
@@ -160,9 +160,40 @@
 | R-01 | Do eve agents, schedules and the Batch API run on Vercel Hobby? | eve embeds via `withEve` (eve/next), agent in `agent/`, Vercel Schedules on Hobby ≥ 15 min interval (daily OK), runs stored in Vercel Workflow, no batch wrapper (use Anthropic SDK), direct `anthropic()` model helper | Architecture 0.2 § 11; no user decision needed |
 | R-02 | Neon Auth: reset-link expiry, Google OAuth on previews, server-side user deletion | Auth per branch; shared Google OAuth + shared email sender by default; reset expiry = Better Auth default 1 h (test in P1); deletion API exists (in-app path in P2) | Prod email via Resend SMTP (deploy) |
 | R-11 | Next.js 16 request proxy naming; Instant Rollback on Hobby; Neon Postgres version | `proxy.ts`; Postgres 18; rollback → deploy | — |
-| R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
+| R-03 | PDF statement extraction accuracy on Haiku 5.5 | Synthetic run 2026-12-17 (D-101), through AG-07 on the dev server, run twice: 3 PDF layouts (US checking with withdrawal/deposit columns; card statement with no-year dates across New Year and "CR" credits; 3-page EUR statement with comma decimals and carry-over lines) and their CSVs. PDFs: 134/134 transactions with the right date, amount and sign, none missed or extra, account, period and both balances right on all 3, 133/134 descriptions exact, counterparties 134/134. CSV column mapping (header + 8 rows, code parses the rest): 3/3 right, 134/134 rows. Cost: PDF ≈ 3.5k input tokens per page, $0.002–0.005 per statement, 10–22 s; CSV ≈ $0.0006, 2–4 s. Re-run: `node spikes/r03/run.mjs [folder]` (real statements in the git-ignored spikes/r03/real/) | PDFs go in chunks of ≤ 5 pages, sent in parallel (well under the 100k guardrail, keeps a 12-month PDF under a minute); keep "CSV/XLSX recommended" (AC-19.8). Real statements still to run (D-101) |
 
 ## Phase log
+### P6 — plan (2026-12-17, in progress)
+Branch `p6-import` from `p5-transactions`. Spike R-03 done first (Spikes). Screens first on sample data for the user's check (D-037), then wired.
+
+**Tasks**
+1. **Data:** `import_job` (id, user_id, source, file_name, status extracting/review/done/failed, counts, error, created_at) and `import_row` (kind account/transaction/payor/provider, payload, duplicate, include) as in architecture § 4; owner-scoped access like the other tables.
+2. **Upload (S-20 step 1):** pdf/csv/xlsx ≤ 10 MB checked in the browser and again on the server (extension + magic bytes); 20 uploads/hour; private Blob client upload (the receipt route's pattern); "CSV or XLSX: faster and more accurate" (AC-19.8).
+3. **Extraction (AG-07):** runs after the response (`after()`); the job page refreshes until it is ready. CSV/XLSX parsed in code (XLSX with a read-only parser picked via Context7, published > 1 day), the model maps columns from the header + 8 rows. PDF split into ≤ 5-page chunks sent in parallel, then merged. The file is deleted from Blob right after extraction, also when it fails (AC-19.5). One `agent_logs` row per request, counted in the AI meter.
+4. **Staging and matching:** rows older than 12 months before the upload are dropped (AC-19.4); the account is matched to an existing one (last 4 + institution + currency) or proposed as new; counterparties matched to existing payors (money in) / providers (money out) by normalized name, otherwise proposed with a category the model suggests; duplicates (account + date + amount + description, D-019) against existing transactions and within the file are flagged and excluded (AC-19.3).
+5. **Review (S-20 steps 2–4):** stepper Upload → Extracting → Review → Done; panels Account, Transactions (duplicates flagged), New payors/providers, each with include checkboxes (AC-19.1); partial results show "Some rows couldn't be read" (AC-19.7); unfinished imports listed on S-20 to resume or discard (D-102).
+6. **Confirm:** one DB transaction creates the selected account, payors, providers and transactions (source statement, dedupe hash; the unique index stops a double submit), confirms them and runs the allocation rule (AC-19.2, AC-18.5); the staging rows are deleted.
+7. **Entry points:** "Import" on S-14 Accounts, S-16 Payors, S-18 Providers and S-12 Transactions.
+8. **Assisted budgets (F-14):** the Assisted card is enabled when there is history, otherwise disabled with "Import or record transactions first" (AC-14.3). From the last ≤ 12 months of confirmed income/expenses: one item per payor/provider, frequency from the date pattern, median amount, categories from the entity's category, once-only payments listed apart (D-103). The form is pre-filled and editable; nothing is saved until "Create budget" (AC-14.2).
+9. **Orphan sweep:** a function that deletes statement files older than 1 h; its daily schedule is wired with the other schedules in P8.
+
+**Tests (named after the criterion)**
+| Criterion | Unit | Integration | e2e |
+|---|---|---|---|
+| AC-19.1 | — | staging builds account, transactions, candidates; existing account and entities matched | review shows the 3 panels with checkboxes |
+| AC-19.2 | — | confirm creates only what is included; Confirmed then rule-allocated; double confirm creates once | CSV import end to end |
+| AC-19.3 | dedupe key normalization | duplicates flagged, excluded, never created | re-importing the same file flags every row |
+| AC-19.4 | 12-month cutoff | old rows dropped | — |
+| AC-19.5 | — | file deleted after extraction, success and failure | — |
+| AC-19.6 | type/size/magic-byte check | server rejects a renamed file | error shown before upload |
+| AC-19.7 | — | partial and failed extraction create nothing and keep what was read | message on the review |
+| AC-19.8 | — | — | recommendation shown on the upload step |
+| AC-14.1 | grouping, frequency inference, median, categories | built from DB history | Assisted pre-fills a budget |
+| AC-14.2 | — | — | edit/remove a line; nothing saved before "Create budget" |
+| AC-14.3 | — | — | Assisted disabled with the tooltip with no history |
+
+Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapping uses a header heuristic; a test PDF carries `STATEMENT:{json}`; `[simulate-failure]` / `[simulate-partial]` markers as for receipts.
+
 ### P5 — 2026-12-17 (CI green on PR #5)
 - **Done:** Transactions list (S-12: All / Needs review / Pending tabs, F-12 controls plus a date range), form (S-13: income, expense, transfer), detail with Edit, Delete, Reverse and Allocate · allocation rule and manual Allocate (D-095) · reversals that net to 0 · account balances (D-094) · Pending confirm, one or many (AC-18.5) · FX from Frankfurter v2, cached · receipt scanning: AG-07 on eve + Haiku, upload straight to private Blob, HEIC → JPEG, file deleted after reading (D-096) · bucket → its transactions (D-092) · live dashboard · migration 0004 on dev and ci: `fx_rate`, stored account amounts, immutability trigger for allocated rows.
 - **Mocked vs real:** all real. Screens were checked by the user on sample data first (D-037); the sample data is gone. Statement imports (P6) and Plaid (P9) will create the Pending rows; tests insert them in the DB. Dashboard charts are P7; alerts and agent activity P8.
