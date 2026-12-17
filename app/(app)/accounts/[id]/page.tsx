@@ -35,7 +35,14 @@ export default async function AccountPage({
         backHref="/accounts"
         backLabel="Accounts"
         title={row.name}
-        icon={<BrandIcon name={row.institution} brand={row.institution} domain={row.domain} size="lg" />}
+        icon={
+          <BrandIcon
+            name={row.institution}
+            brand={row.type === "cash" ? null : row.institution}
+            domain={row.domain}
+            size="lg"
+          />
+        }
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             {row.institution} · {ACCOUNT_TYPE_LABELS[row.type]} ·{" "}

@@ -163,17 +163,17 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
-### P3 — 2026-12-17 (CI pending)
+### P3 — 2026-12-17 (CI green on PR #3)
 - **Done:** Accounts (S-14, S-15), Payors (S-16, S-17) and Providers (S-18, S-19): create, edit, archive/restore, delete (blocked with "… has transactions. Archive it instead"), brand icons (Logo.dev by website or brand name, initials fallback), ★ favorites · shared list controls: debounced search, filters, sort, 10/20/50 pagination with totals, all in the URL; "No matches" + Clear filters; empty state with "Add manually" and a disabled "Import · Coming soon"; skeleton loading and retry error states · migration 0002: `account`, `payor`, `transaction` (minimal, D-083) on dev and ci · `entity_created` analytics.
 - **Mocked vs real:** all real. Import (S-20) is P6; account transactions list is P5.
 - **Tests:** unit 87 ✓ (lib/domain lines 98.3%) · integration 27 ✓ (ownership for every call, FK blocks, cascade with transactions) · e2e 78 ✓, 2 skipped by design (desktop + mobile, axe clean, no horizontal scroll) · P3 criteria 12/20 pass; 8 pending only for lists or forms that later phases build (AC-10.4/11.4 transaction forms → P5; AC-12.1–12.6 also cover the transactions list → P5 and budgets list → P4).
-- **Verified in the running app (dev):** lists, form errors, detail and edit, empty state, No matches, dark and mobile, with seeded data. Logos showed initials: no Logo.dev token in `.env.local` yet, so F-09 stays in progress until real logos are checked. Name lookups are limited to accounts (D-084); payors and providers use their website only.
+- **Verified in the running app (dev):** lists, form errors, detail and edit, empty state, No matches, dark and mobile, with seeded data. Real Logo.dev logos checked with the publishable token (desktop and mobile); a cash account named "Cash" matched an unrelated brand, so cash accounts skip the name lookup. Name lookups are limited to accounts (D-084); payors and providers use their website only.
 - **Deviations / findings:**
   - Server actions now reject malformed ids with the not-found message (before, a tampered id caused a 500).
   - Node's currency list lacks ISO 4217 metal and fund codes; added explicitly (D-085).
   - The app shell's `<main>` lacked `min-w-0`, so long rows widened the page on mobile; fixed and guarded by an e2e check.
   - Field errors used `role="alert"` on a `<ul>` (invalid ARIA, also in P1/P2 forms); one shared FieldErrors component now wraps the list.
-- **Known issues / follow-ups:** add `NEXT_PUBLIC_LOGO_DEV_TOKEN` (publishable `pk_…`) locally and in Vercel, then check real logos. Spec drafts need D-084 and D-086.
+- **Known issues / follow-ups:** add `NEXT_PUBLIC_LOGO_DEV_TOKEN` to Vercel at deploy. Vercel previews fail until the framework preset is set to Next.js. Spec drafts need D-084 and D-086.
 
 ### P2 — 2026-12-16 (CI green on PR #2)
 - **Done:** onboarding S-05 contact form (names, read-only email, phone with country code, home/job address typed or by map pin, timezone pre-filled from the home location), S-06 profile assistant (AG-08 on eve, text chat, editable summary), S-07 provider suggestions (sample data, grouped, ≤ 10 per category, initials icons) with favorites saved as Providers · Edit profile S-25 (contact, photo upload to private Blob, About me, re-run assistant, change password) · Settings S-26 (in-app alerts, weekly digest, theme; saved immediately) · account deletion (type DELETE; one cascading delete of every row, Blob prefix delete, confirmation email, session ended) · AI spend meter + $10 cap guard · migration 0001 (`profile_insight`, `assistant_chat`, `provider`) on dev and ci.

@@ -85,7 +85,11 @@ export default async function AccountsPage({
               href={`/accounts/${row.id}`}
               className="flex items-center gap-3 rounded-lg border p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <BrandIcon name={row.institution} brand={row.institution} domain={row.domain} />
+              <BrandIcon
+                name={row.institution}
+                brand={row.type === "cash" ? null : row.institution}
+                domain={row.domain}
+              />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-2 font-medium">
                   <span className="truncate">{row.name}</span>

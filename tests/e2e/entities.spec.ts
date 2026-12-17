@@ -298,7 +298,15 @@ test.describe("Brand icons", () => {
       [userId],
     );
 
+    await query(
+      `insert into account (user_id, name, institution, type, currency, balance) values ($1, 'Wallet', 'Cash', 'cash', 'USD', 5)`,
+      [userId],
+    );
     await page.goto("/accounts");
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Wallet" }).getByTestId("brand-initials"),
+    ).toBeVisible();
+    expect(requested.some((url) => url.includes("/name/Cash"))).toBe(false);
     const account = page.getByRole("listitem").filter({ hasText: "Unknown bank account" });
     await expect(account.getByTestId("brand-initials")).toHaveText("CH");
     expect(requested.some((url) => url.includes("/name/Chase"))).toBe(true);

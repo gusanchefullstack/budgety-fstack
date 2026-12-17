@@ -29,7 +29,8 @@
     {
       "id": "P3",
       "name": "Entities",
-      "status": "in_progress"
+      "status": "done",
+      "note": "F-10/F-11/F-12 carry criteria that later phases finish (transaction forms P5, transactions list P5, budgets list P4)."
     },
     {
       "id": "P4",
@@ -487,8 +488,7 @@
       "id": "F-09",
       "name": "Accounts CRUD",
       "phase": "P3",
-      "status": "in_progress",
-      "note": "All criteria pass; waiting for a real-logo check in the running app (needs the Logo.dev publishable token).",
+      "status": "done",
       "criteria": [
         {
           "id": "AC-09.1",
@@ -1414,6 +1414,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17",
+      "text": "P3 done: CI green on PR #3; real Logo.dev logos checked in the dev app (desktop and mobile)"
+    },
     {
       "date": "2026-12-17",
       "text": "P3 built: accounts, payors, providers with list controls; 12/20 criteria pass, 8 wait on P4/P5 lists and forms; CI pending"
