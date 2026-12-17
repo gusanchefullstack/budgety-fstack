@@ -15,15 +15,53 @@ type ListToolbarProps = {
   params: Record<string, string>;
   searchLabel: string;
   filters: ToolbarFilter[];
+  dateFilters?: { key: string; label: string }[];
   sortOptions: SelectOption[];
   sortValue: string;
 };
+
+// A date that filters the list. The year arrives digit by digit (0002, 0020, …) while it's typed, so only a
+// complete date, or clearing it, changes the URL.
+function DateFilter({
+  id,
+  label,
+  value,
+  onCommit,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onCommit: (value: string) => void;
+}): ReactNode {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setText(value);
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 sm:w-40">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="date"
+        value={text}
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          if (next === "" || next >= "1900") onCommit(next);
+        }}
+      />
+    </div>
+  );
+}
 
 // F-12: search (debounced, AC-12.1), filters (AC-12.2) and sort (AC-12.3), all kept in the URL (AC-12.5).
 export function ListToolbar({
   params,
   searchLabel,
   filters,
+  dateFilters = [],
   sortOptions,
   sortValue,
 }: ListToolbarProps): ReactNode {
@@ -105,6 +143,15 @@ export function ListToolbar({
             onChange={(event) => navigate({ [filter.key]: event.target.value || null })}
           />
         </div>
+      ))}
+      {dateFilters.map((filter) => (
+        <DateFilter
+          key={filter.key}
+          id={`filter-${filter.key}`}
+          label={filter.label}
+          value={params[filter.key] ?? ""}
+          onCommit={(value) => navigate({ [filter.key]: value || null })}
+        />
       ))}
       <div className="flex min-w-0 flex-col gap-1.5 sm:w-44">
         <Label htmlFor="list-sort">Sort by</Label>

@@ -20,8 +20,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Transactions reference accounts with NO ACTION, so they go before the user cascade.
-  if (created.length) await db.delete(transaction).where(inArray(transaction.userId, created));
+  // Deleting the user cascades through transactions, allocated ones included (AC-08.4, migration 0004).
   for (const id of created) await deleteAuthUser(db, id);
 });
 
@@ -106,6 +105,7 @@ async function allocatedExpense(owner: string, bucketId: string, date: string, a
       type: "expense",
       date,
       amount,
+      accountAmount: amount,
       currency: "USD",
       accountId: acct!.id,
       providerId: prov!.id,
@@ -319,6 +319,7 @@ describe("F-13 budgets against Postgres", () => {
         type: "expense",
         date: "2027-01-02",
         amount: "5",
+        accountAmount: "5",
         currency: "USD",
         accountId: acct!.id,
         providerId: prov!.id,

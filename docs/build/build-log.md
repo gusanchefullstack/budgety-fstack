@@ -9,7 +9,7 @@
 | P2 | Profile & onboarding | F-05, F-06 (text), F-07 UI, F-08; minimal Provider table | Places suggestions | profile, AG-08 on Haiku, Blob avatars, Maps pin/geocode/timezone, settings, deletion | e2e: S-05→S-06→S-07→dashboard; deletion purges | not started |
 | P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | not started |
 | P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | done |
-| P5 | Transactions | F-16, F-17, F-18 (rule), F-21 | — | transactions, FX (Frankfurter), clicking a bucket opens its transactions (D-092), receipts (AG-07), allocation rule, dashboard | e2e: manual expense auto-allocates, reversal nets 0, Needs review | not started |
+| P5 | Transactions | F-16, F-17, F-18 (rule + manual Allocate, D-095), F-21 (live, no charts); carried in: transaction-form part of AC-10.4/11.4, transactions list for AC-12.x | screens first on sample data (D-037 check), then wired | transactions + immutability trigger, account balances (D-094), FX (Frankfurter, cached), rule allocation, reversal, Pending confirm (AC-18.5 via DB-inserted pending rows), bucket → its transactions (D-092), receipts (AG-07 on eve, direct Blob upload, HEIC, D-096), live dashboard | e2e: manual expense auto-allocates and updates bucket + dashboard; reversal nets 0; non-matching → Needs review → Allocate; receipt pre-fills (fake AG-07) | built, CI pending |
 | P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | not started |
 | P7 | Reports | F-22, F-21 charts | — | 6 reports, @react-pdf | unit report totals; e2e PDF export | not started |
 | P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | not started |
@@ -66,18 +66,18 @@
 | AC-10.1 | F-10 | e2e entities.spec › F-10; integration p3 › create/edit | pass |
 | AC-10.2 | F-10 | unit › payor Currency/Category required; e2e › F-10 | pass |
 | AC-10.3 | F-10 | integration p3 › delete only without transactions; e2e › F-10 | pass |
-| AC-10.4 | F-10 | integration p3 › hidden by default, Archived filter, listSelectablePayors excludes archived; e2e › F-10. Transaction-form part: P5 | pending |
+| AC-10.4 | F-10 | integration p3 › hidden by default, Archived filter; integration p5 › AC-10.4 / AC-11.4 refused on a new transaction; e2e entities.spec › F-10 | pass |
 | AC-11.1 | F-11 | e2e entities.spec › F-11; integration p3 | pass |
 | AC-11.2 | F-11 | unit › provider Currency/Category required; e2e › F-11 | pass |
 | AC-11.3 | F-11 | integration p3 › delete blocked by transactions; e2e › F-11 | pass |
-| AC-11.4 | F-11 | integration p3 › archived leaves pickers; e2e › F-11. Transaction-form part: P5 | pending |
+| AC-11.4 | F-11 | integration p3 › archived leaves pickers; integration p5 › AC-10.4 / AC-11.4 refused on a new transaction; e2e entities.spec › F-11 | pass |
 | AC-11.5 | F-11 | integration p3 › toggle + Favorites filter; e2e › ★ and Favorites filter | pass |
-| AC-12.1 | F-12 | e2e entities.spec › F-12 ×3 lists (debounced search); integration p3 › search incl. % and _; unit › escapeLike. Transactions (P5), budgets (P4) pending | pending |
-| AC-12.2 | F-12 | integration p3 › type/currency/category/favorite filters; e2e › Status, Favorites filters. Transactions, budgets pending | pending |
-| AC-12.3 | F-12 | unit › sort whitelist; integration p3 › name/created/balance; e2e › Newest first ×3. Transactions, budgets pending | pending |
-| AC-12.4 | F-12 | unit › sizes 10/20/50; integration p3 › 20 per page + total, clamped page; e2e › 10 per page, page 3, total ×3. Transactions, budgets pending | pending |
-| AC-12.5 | F-12 | unit › URL round-trip; e2e › reload keeps search and page ×3. Transactions, budgets pending | pending |
-| AC-12.6 | F-12 | unit › clearFilters; e2e › No matches + Clear filters ×3. Transactions, budgets pending | pending |
+| AC-12.1 | F-12 | e2e entities.spec › F-12 ×5 lists (debounced search); integration p3 › search incl. % and _; unit › escapeLike | pass |
+| AC-12.2 | F-12 | integration p3 › type/currency/category/favorite; integration p5 › AC-12.2 / AC-12.3 type, account, inclusive date range; e2e transactions.spec › date range (status: tabs + Allocation filter) | pass |
+| AC-12.3 | F-12 | unit › sort whitelist; integration p3 › name/created/balance; integration p5 › sort by shown name; e2e › Newest first ×5 | pass |
+| AC-12.4 | F-12 | unit › sizes 10/20/50; integration p3 › 20 per page + total, clamped page; e2e › 10 per page, page 3, total ×5 | pass |
+| AC-12.5 | F-12 | unit › URL round-trip; e2e › reload keeps search and page ×5 | pass |
+| AC-12.6 | F-12 | unit › clearFilters; e2e › No matches + Clear filters ×5 | pass |
 | AC-13.1 | F-13 | e2e budgets.spec › AC-13.1 – AC-13.8 (Manual checked, Assisted/Automatic disabled) | pass |
 | AC-13.2 | F-13 | unit buckets.test › AC-13.2 default dates | pass |
 | AC-13.3 | F-13 | unit › AC-13.3 · e2e › past start error | pass |
@@ -100,22 +100,22 @@
 | AC-15.1 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.1 …" | pending |
 | AC-15.2 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.2 …" | pending |
 | AC-15.3 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.3 …" | pending |
-| AC-16.1 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.1 …" | pending |
-| AC-16.2 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.2 …" | pending |
-| AC-16.3 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.3 …" | pending |
-| AC-16.4 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.4 …" | pending |
-| AC-16.5 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.5 …" | pending |
-| AC-16.6 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.6 …" | pending |
-| AC-16.7 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.7 …" | pending |
-| AC-16.8 | F-16 | planned — unit + integration: tests/unit/domain/transactions.test.ts, fx.test.ts, tests/integration/transactions.test.ts › "AC-16.8 …" | pending |
-| AC-17.1 | F-17 | planned — integration (fixtures): tests/integration/receipts.test.ts › "AC-17.1 …" | pending |
-| AC-17.2 | F-17 | planned — integration (fixtures): tests/integration/receipts.test.ts › "AC-17.2 …" | pending |
-| AC-17.3 | F-17 | planned — integration (fixtures): tests/integration/receipts.test.ts › "AC-17.3 …" | pending |
-| AC-18.1 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.1 …" | pending |
-| AC-18.2 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.2 …" | pending |
-| AC-18.3 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.3 …" | pending |
-| AC-18.4 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.4 …" | pending |
-| AC-18.5 | F-18 | planned — unit + integration: tests/unit/domain/allocation.test.ts, tests/integration/allocation.test.ts › "AC-18.5 …" | pending |
+| AC-16.1 | F-16 | integration p5 › AC-16.1 / AC-16.7; e2e transactions.spec › AC-16.1 … | pass |
+| AC-16.2 | F-16 | unit transactions.test › AC-16.2 ×3; e2e › AC-16.2 … | pass |
+| AC-16.3 | F-16 | unit › AC-16.3; integration p5 › AC-16.3 (data layer and raw SQL trigger); e2e › no Edit or Delete on Allocated; edit and delete unallocated | pass |
+| AC-16.4 | F-16 | unit › AC-16.4; integration p5 › AC-16.4 ×3 (nets to 0, dated outside every budget, unallocated pair); e2e › Reverse nets the bucket to 0 | pass |
+| AC-16.5 | F-16 | unit › FX; integration p5 › AC-16.5 ×2 (stored rate and base amount, kept on regeneration, cleared on unallocation); checked live with Frankfurter | pass |
+| AC-16.6 | F-16 | unit › AC-16.6; integration p5 › AC-16.6, D-094 cross-currency; e2e › a transfer | pass |
+| AC-16.7 | F-16 | unit › labels; integration p5 › AC-16.1 / AC-16.7; e2e › unallocated expense and filter | pass |
+| AC-16.8 | F-16 | unit › AC-16.8; integration p5 › edit/delete, same write submitted twice at once; e2e › balances | pass |
+| AC-17.1 | F-17 | unit › AC-17.1; e2e › receipt pre-fills; e2e › real HEIC file converted to JPEG; checked live with Haiku (PNG and HEIC) | pass |
+| AC-17.2 | F-17 | unit › AC-17.2 matchProvider; e2e › matched provider, Create provider | pass |
+| AC-17.3 | F-17 | unit › AC-17.3; e2e › nothing saved until Save, unreadable message | pass |
+| AC-18.1 | F-18 | unit › AC-18.1; integration p5 › AC-18.1; e2e › Saved and allocated to Rent | pass |
+| AC-18.2 | F-18 | unit › AC-18.2; integration p5 › AC-18.2; e2e › Needs review + dashboard count | pass |
+| AC-18.3 | F-18 | P8 (AG-02 suggestions). P5 adds the manual Allocate part (D-095): integration + e2e transactions.spec › "AC-18.3 (manual)" | pending (P8) |
+| AC-18.4 | F-18 | P8 (AG-02 never allocates without Approve) | pending (P8) |
+| AC-18.5 | F-18 | unit › AC-18.5; integration p5 › AC-18.5; e2e › AC-18.5 (Pending rows inserted in the DB until P6) | pass |
 | AC-19.1 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.1 …" | pending |
 | AC-19.2 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.2 …" | pending |
 | AC-19.3 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.3 …" | pending |
@@ -128,10 +128,10 @@
 | AC-20.2 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.2 …" | pending |
 | AC-20.3 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.3 …" | pending |
 | AC-20.4 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.4 …" | pending |
-| AC-21.1 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.1 …" | pending |
-| AC-21.2 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.2 …" | pending |
-| AC-21.3 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.3 …" | pending |
-| AC-21.4 | F-21 | planned — e2e: tests/e2e/dashboard.spec.ts › "AC-21.4 …" | pending |
+| AC-21.1 | F-21 | unit dashboard › AC-21.1; e2e › dashboard shows goal, actuals, Needs-review count, recent transactions. Pending: alerts and agent results (P8), imports in the feed (P6) | pending (P6, P8) |
+| AC-21.2 | F-21 | unit › AC-21.2 ×2; e2e › dashboard in USD | pass |
+| AC-21.3 | F-21 | e2e › AC-21.3 welcome state | pass |
+| AC-21.4 | F-21 | P7 (charts) | pending (P7) |
 | AC-22.1 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.1 …" | pending |
 | AC-22.2 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.2 …" | pending |
 | AC-22.3 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.3 …" | pending |
@@ -163,6 +163,19 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
+### P5 — 2026-12-17 (local suites green; CI pending)
+- **Done:** Transactions list (S-12: All / Needs review / Pending tabs, F-12 controls plus a date range), form (S-13: income, expense, transfer), detail with Edit, Delete, Reverse and Allocate · allocation rule and manual Allocate (D-095) · reversals that net to 0 · account balances (D-094) · Pending confirm, one or many (AC-18.5) · FX from Frankfurter v2, cached · receipt scanning: AG-07 on eve + Haiku, upload straight to private Blob, HEIC → JPEG, file deleted after reading (D-096) · bucket → its transactions (D-092) · live dashboard · migration 0004 on dev and ci: `fx_rate`, stored account amounts, immutability trigger for allocated rows.
+- **Mocked vs real:** all real. Screens were checked by the user on sample data first (D-037); the sample data is gone. Statement imports (P6) and Plaid (P9) will create the Pending rows; tests insert them in the DB. Dashboard charts are P7; alerts and agent activity P8.
+- **Tests:** unit 149 ✓ (lib/domain lines 98.5%) · component 1 ✓ · integration 63 ✓ · e2e 104 ✓, 2 skipped by design (desktop + mobile, axe clean, no horizontal scroll) · F-16 8/8, F-17 3/3, F-10, F-11 and F-12 now complete; F-18 3/5 (AG-02 in P8); F-21 2/4 (AC-21.1 finishes in P6/P8, charts P7).
+- **Verified in the running app (dev, real services):** a PNG and a HEIC receipt read by Haiku (right date, total, currency and merchant; $0.0003 for the HEIC one), no file left in Blob; Create provider, Save → Needs review → Allocate → Reverse; a EUR expense converted with Frankfurter; dashboard.
+- **Deviations / findings:**
+  - Review before closing found that the same confirm, delete or edit sent twice at once (double click, two tabs) could move a balance twice. Every write now locks the row and re-checks it first; tests run each write twice in parallel.
+  - A reversal pair unallocated by a budget change showed up in Needs review, where allocating one half would have broken the pair. It is now listed as Unallocated and can't be allocated (D-099).
+  - The transactions list lacked the date-range filter and name sort that AC-12.2/12.3 name; added.
+  - A future bucket with money already allocated showed "—" as its real amount; it now shows the amount.
+  - axe found secondary text too faint on a hovered row (4.34:1); the light-mode token is slightly darker (D-100).
+- **Known issues / follow-ups:** spec and architecture drafts still need D-084, D-086, D-091 and D-094 – D-099 (see decisions.md). Vercel previews fail until the framework preset is set to Next.js (deploy).
+
 ### P4 — 2026-12-17 (CI green on PR #4)
 - **Done:** Budgets list (S-09) with F-12 controls, new budget (S-10, Manual; Assisted/Automatic "Coming soon"), budget editor (S-11): totals vs goal, income/expense categories, items (6 frequencies, payor/provider), bucket bar timeline with table view (D-091), details and goal, delete with confirmation · bucket engine (monthly, weekly, biweekly, yearly, one-time, custom) · migration 0003: `budget`, `goal`, `category`, `budget_item`, `bucket`, `transaction.bucket_id` with allocated ⇔ bucket CHECK (D-089), one-year CHECK (D-087), `budget_no_overlap` EXCLUDE (btree_gist) on dev and ci · regeneration keeps allocations that still fit and reports the rest (AC-13.14) · `budget_created` analytics.
 - **Mocked vs real:** D-037 restored: screens built on sample data, checked and approved by the user (they asked for the graphic timeline), then wired to Postgres; the sample data is gone. Clicking a bucket opens its transactions in P5 (D-092).

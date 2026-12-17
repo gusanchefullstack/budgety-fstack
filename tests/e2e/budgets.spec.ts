@@ -173,8 +173,8 @@ test.describe("F-13 Budgets", () => {
       [userId],
     );
     await query(
-      `insert into "transaction" (user_id, type, date, amount, currency, account_id, provider_id, status, bucket_id)
-       values ($1, 'expense', $2, 1500, 'USD', $3, $4, 'allocated', $5)`,
+      `insert into "transaction" (user_id, type, date, amount, account_amount, currency, account_id, provider_id, status, bucket_id)
+       values ($1, 'expense', $2, 1500, 1500, 'USD', $3, $4, 'allocated', $5)`,
       [userId, START, account!.id, provider!.id, bucket!.id],
     );
 

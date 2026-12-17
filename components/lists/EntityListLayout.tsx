@@ -19,6 +19,7 @@ type EntityListLayoutProps = {
     params: Record<string, string>;
     searchLabel: string;
     filters: ToolbarFilter[];
+    dateFilters?: { key: string; label: string }[];
     sortOptions: SelectOption[];
     sortValue: string;
   };
@@ -29,6 +30,10 @@ type EntityListLayoutProps = {
   clearHref: string;
   // Lists that can't be imported (budgets) show only the add link.
   importable?: boolean;
+  // Shown between the header and the toolbar (the S-12 tabs).
+  beforeToolbar?: ReactNode;
+  // Replaces "No matches" when the current view is empty without any filter (an empty S-12 tab).
+  emptyView?: ReactNode;
   children: ReactNode;
 };
 
@@ -71,9 +76,10 @@ export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
         />
       ) : (
         <>
+          {props.beforeToolbar}
           <ListToolbar {...toolbar} />
           {total === 0 ? (
-            <NoMatches clearHref={props.clearHref} />
+            (props.emptyView ?? <NoMatches clearHref={props.clearHref} />)
           ) : (
             <>
               {props.children}

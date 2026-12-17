@@ -29,6 +29,13 @@
       "when": 1797524417801,
       "tag": "0003_p4_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797535705606,
+      "tag": "0004_p5_transactions",
+      "breakpoints": true
     }
   ]
 }

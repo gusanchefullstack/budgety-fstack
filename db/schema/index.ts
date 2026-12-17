@@ -10,3 +10,4 @@ export * from "@/db/schema/account";
 export * from "@/db/schema/payor";
 export * from "@/db/schema/budget";
 export * from "@/db/schema/transaction";
+export * from "@/db/schema/fx";

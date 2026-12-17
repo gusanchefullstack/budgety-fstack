@@ -30,7 +30,7 @@
       "id": "P3",
       "name": "Entities",
       "status": "done",
-      "note": "F-10/F-11/F-12 carry criteria that later phases finish (transaction forms P5, transactions list P5, budgets list P4)."
+      "note": ""
     },
     {
       "id": "P4",
@@ -41,7 +41,8 @@
     {
       "id": "P5",
       "name": "Transactions",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "Built and tested locally; CI pending."
     },
     {
       "id": "P6",
@@ -544,8 +545,8 @@
       "id": "F-10",
       "name": "Payors CRUD",
       "phase": "P3",
-      "status": "in_progress",
-      "note": "CRUD, archive and favorites done; \"not offered in transaction forms\" proven at data level, UI check with the P5 forms.",
+      "status": "done",
+      "note": "",
       "criteria": [
         {
           "id": "AC-10.1",
@@ -577,10 +578,11 @@
         {
           "id": "AC-10.4",
           "text": "An archived payor is hidden by default, shown with the \"Archived\" filter, and not offered in transaction forms.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
-            "integration p3 › hidden by default, Archived filter, listSelectablePayors excludes archived",
-            "e2e › F-10. Transaction-form part: P5"
+            "integration p3 › hidden by default, Archived filter",
+            "integration p5 › AC-10.4 / AC-11.4 refused on a new transaction",
+            "e2e entities.spec › F-10"
           ]
         }
       ]
@@ -589,8 +591,8 @@
       "id": "F-11",
       "name": "Providers CRUD, with favorite flag",
       "phase": "P3",
-      "status": "in_progress",
-      "note": "CRUD, archive and favorites done; \"not offered in transaction forms\" proven at data level, UI check with the P5 forms.",
+      "status": "done",
+      "note": "",
       "criteria": [
         {
           "id": "AC-11.1",
@@ -622,10 +624,11 @@
         {
           "id": "AC-11.4",
           "text": "An archived provider is hidden by default, shown with the \"Archived\" filter, and not offered in transaction forms.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
             "integration p3 › archived leaves pickers",
-            "e2e › F-11. Transaction-form part: P5"
+            "integration p5 › AC-10.4 / AC-11.4 refused on a new transaction",
+            "e2e entities.spec › F-11"
           ]
         },
         {
@@ -643,64 +646,66 @@
       "id": "F-12",
       "name": "List controls: search, filter, sort, pagination for accounts, payors, providers, transactions, budgets",
       "phase": "P3",
-      "status": "in_progress",
-      "note": "Done and tested on accounts, payors, providers and budgets; the transactions list (P5) is pending.",
+      "status": "done",
+      "note": "All five lists.",
       "criteria": [
         {
           "id": "AC-12.1",
           "text": "Every list (accounts, payors, providers, transactions, budgets) has a text search on name/description that filters as the user types (debounced at 300 ms).",
-          "status": "pending",
+          "status": "pass",
           "tests": [
-            "e2e entities.spec › F-12 ×3 lists (debounced search)",
+            "e2e entities.spec › F-12 ×5 lists (debounced search)",
             "integration p3 › search incl. % and _",
-            "unit › escapeLike. Transactions (P5) pending"
+            "unit › escapeLike"
           ]
         },
         {
           "id": "AC-12.2",
           "text": "Each list has filters for its key fields (for example, transactions: type, status, account, date range; providers: category, favorite).",
-          "status": "pending",
+          "status": "pass",
           "tests": [
-            "integration p3 › type/currency/category/favorite filters",
-            "e2e › Status, Favorites filters. ×4 incl. budgets. Transactions pending"
+            "integration p3 › type/currency/category/favorite",
+            "integration p5 › AC-12.2 / AC-12.3 type, account, inclusive date range",
+            "e2e transactions.spec › date range (status: tabs + Allocation filter)"
           ]
         },
         {
           "id": "AC-12.3",
           "text": "A sort dropdown offers at least name and date created (and amount and date for transactions), ascending or descending.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
             "unit › sort whitelist",
             "integration p3 › name/created/balance",
-            "e2e › Newest first ×3. ×4 incl. budgets. Transactions pending"
+            "integration p5 › sort by shown name",
+            "e2e › Newest first ×5"
           ]
         },
         {
           "id": "AC-12.4",
           "text": "Pagination shows 20 rows per page by default (options 10/20/50), with the total count.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
             "unit › sizes 10/20/50",
             "integration p3 › 20 per page + total, clamped page",
-            "e2e › 10 per page, page 3, total ×3. ×4 incl. budgets. Transactions pending"
+            "e2e › 10 per page, page 3, total ×5"
           ]
         },
         {
           "id": "AC-12.5",
           "text": "Search, filter, sort and page are stored in the URL query, so reloading keeps the view.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
             "unit › URL round-trip",
-            "e2e › reload keeps search and page ×3. ×4 incl. budgets. Transactions pending"
+            "e2e › reload keeps search and page ×5"
           ]
         },
         {
           "id": "AC-12.6",
           "text": "No results shows \"No matches\" with a \"Clear filters\" action.",
-          "status": "pending",
+          "status": "pass",
           "tests": [
             "unit › clearFilters",
-            "e2e › No matches + Clear filters ×3. ×4 incl. budgets. Transactions pending"
+            "e2e › No matches + Clear filters ×5"
           ]
         }
       ]
@@ -900,56 +905,87 @@
       "id": "F-16",
       "name": "Transactions: manual entry, types, lifecycle, reversals, currency conversion",
       "phase": "P5",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "8/8 criteria pass.",
       "criteria": [
         {
           "id": "AC-16.1",
           "text": "A manual entry saves as `Confirmed`. An imported or Plaid transaction saves as `Pending`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p5 › AC-16.1 / AC-16.7",
+            "e2e transactions.spec › AC-16.1 …"
+          ]
         },
         {
           "id": "AC-16.2",
           "text": "An Income without a payor, or an Expense without a provider, can't be saved (\"Choose a payor\" / \"Choose a provider\"). A Transfer requires two different accounts.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit transactions.test › AC-16.2 ×3",
+            "e2e › AC-16.2 …"
+          ]
         },
         {
           "id": "AC-16.3",
           "text": "`Pending` and `Confirmed` transactions can be edited and deleted. `Allocated` transactions show no Edit or Delete, and the API rejects those operations.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-16.3",
+            "integration p5 › AC-16.3 (data layer and raw SQL trigger)",
+            "e2e › no Edit or Delete on Allocated",
+            "edit and delete unallocated"
+          ]
         },
         {
           "id": "AC-16.4",
           "text": "\"Reverse\" on an Allocated transaction creates a new transaction of opposite sign, linked by `reversal-of`, allocated to the same bucket, so the bucket's net amount for the pair …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-16.4",
+            "integration p5 › AC-16.4 ×3 (nets to 0, dated outside every budget, unallocated pair)",
+            "e2e › Reverse nets the bucket to 0"
+          ]
         },
         {
           "id": "AC-16.5",
           "text": "When a transaction in a currency other than its budget's base currency is allocated, the FX rate on the transaction date and the converted base amount are stored with it. Later …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › FX",
+            "integration p5 › AC-16.5 ×2 (stored rate and base amount, kept on regeneration, cleared on unallocation)",
+            "checked live with Frankfurter"
+          ]
         },
         {
           "id": "AC-16.6",
           "text": "A Transfer changes both account balances and never appears in any bucket or budget total.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-16.6",
+            "integration p5 › AC-16.6, D-094 cross-currency",
+            "e2e › a transfer"
+          ]
         },
         {
           "id": "AC-16.7",
           "text": "A transaction whose date is outside every budget stays `Confirmed` (unallocated) and is listed under the \"Unallocated\" filter.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › labels",
+            "integration p5 › AC-16.1 / AC-16.7",
+            "e2e › unallocated expense and filter"
+          ]
         },
         {
           "id": "AC-16.8",
           "text": "Account balances update when a transaction is Confirmed, edited, deleted or reversed.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-16.8",
+            "integration p5 › edit/delete, same write submitted twice at once",
+            "e2e › balances"
+          ]
         }
       ]
     },
@@ -957,26 +993,37 @@
       "id": "F-17",
       "name": "Receipt scanning",
       "phase": "P5",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Receipts read by AG-07 (Haiku); files deleted after reading.",
       "criteria": [
         {
           "id": "AC-17.1",
           "text": "The user uploads or takes a photo (jpg/png/heic, ≤ 10 MB). AG-07 extracts the date, total, currency and merchant, and pre-fills the Expense form.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-17.1",
+            "e2e › receipt pre-fills",
+            "e2e › real HEIC file converted to JPEG",
+            "checked live with Haiku (PNG and HEIC)"
+          ]
         },
         {
           "id": "AC-17.2",
           "text": "The merchant is matched to an existing provider by name, or the user is offered \"Create provider <name>\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-17.2 matchProvider",
+            "e2e › matched provider, Create provider"
+          ]
         },
         {
           "id": "AC-17.3",
           "text": "Nothing is saved until the user presses Save. Unreadable images show \"We couldn't read this receipt. Enter it manually\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-17.3",
+            "e2e › nothing saved until Save, unreadable message"
+          ]
         }
       ]
     },
@@ -984,20 +1031,28 @@
       "id": "F-18",
       "name": "Transaction allocation: rule-based, plus the Transaction Allocator agent AG-02",
       "phase": "P5",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "Rule and manual Allocate done; AG-02 suggestions in P8.",
       "criteria": [
         {
           "id": "AC-18.1",
           "text": "Rule (D-012): when a Confirmed Income/Expense's payor/provider is linked to exactly one item of the active budget, and its date falls in one of that item's buckets, it is alloca…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-18.1",
+            "integration p5 › AC-18.1",
+            "e2e › Saved and allocated to Rent"
+          ]
         },
         {
           "id": "AC-18.2",
           "text": "Otherwise (no linked item, more than one candidate, or no bucket), the transaction goes to Transactions → \"Needs review\" (D-030). The dashboard shows the count.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-18.2",
+            "integration p5 › AC-18.2",
+            "e2e › Needs review + dashboard count"
+          ]
         },
         {
           "id": "AC-18.3",
@@ -1014,8 +1069,12 @@
         {
           "id": "AC-18.5",
           "text": "Plaid and imported transactions are allocated only after the user confirms them (`Pending` → `Confirmed`).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-18.5",
+            "integration p5 › AC-18.5",
+            "e2e › AC-18.5 (Pending rows inserted in the DB until P6)"
+          ]
         }
       ]
     },
@@ -1113,26 +1172,34 @@
       "id": "F-21",
       "name": "Dashboard: budget execution, goal progress, warnings, recent activity",
       "phase": "P5",
-      "status": "ui_mocked",
-      "note": "P1 dashboard shell on sample data; live data in P5.",
+      "status": "in_progress",
+      "note": "Live data. Charts in P7; alerts and agent activity in P8.",
       "criteria": [
         {
           "id": "AC-21.1",
           "text": "It shows, for the active budget: goal progress (savings to date vs target, and the optional caps), budget vs actual for income and expense to date, the top 5 over-budget items, …",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "unit dashboard › AC-21.1",
+            "e2e › dashboard shows goal, actuals, Needs-review count, recent transactions. Pending: alerts and agent results (P8), imports in the feed (P6)"
+          ]
         },
         {
           "id": "AC-21.2",
           "text": "Amounts appear in the budget's base currency.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-21.2 ×2",
+            "e2e › dashboard in USD"
+          ]
         },
         {
           "id": "AC-21.3",
           "text": "With no budget, the dashboard shows an empty state with \"Create your first budget\" → S-10.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › AC-21.3 welcome state"
+          ]
         },
         {
           "id": "AC-21.4",
@@ -1338,14 +1405,14 @@
   ],
   "tests": {
     "last_run": "2026-12-17",
-    "where": "local + CI",
+    "where": "local",
     "suites": [
       {
         "kind": "unit",
-        "passed": 122,
+        "passed": 149,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain lines 98.7%"
+        "coverage": "lib/domain lines 98.5%"
       },
       {
         "kind": "component",
@@ -1356,14 +1423,14 @@
       },
       {
         "kind": "integration",
-        "passed": 41,
+        "passed": 63,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 88,
+        "passed": 104,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1485,10 +1552,49 @@
       "id": "D-093",
       "text": "Default button hover darkens (contrast)",
       "status": "Decided"
+    },
+    {
+      "id": "D-094",
+      "text": "Balances convert at the day's rate",
+      "status": "Decided"
+    },
+    {
+      "id": "D-095",
+      "text": "Manual Allocate for Needs review",
+      "status": "Decided"
+    },
+    {
+      "id": "D-096",
+      "text": "HEIC receipts and direct Blob upload",
+      "status": "Decided"
+    },
+    {
+      "id": "D-097",
+      "text": "Late entries allocate into closed budgets; how reversals are dated and priced",
+      "status": "Decided"
+    },
+    {
+      "id": "D-098",
+      "text": "Base currency locked once transactions are allocated",
+      "status": "Decided"
+    },
+    {
+      "id": "D-099",
+      "text": "An unallocated reversal pair isn't \"Needs review\"",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-100",
+      "text": "Light-mode secondary text slightly darker (contrast on hovered rows)",
+      "status": "Assumed"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17",
+      "text": "P5 built: transactions, FX, allocation, reversals, receipts (AG-07), live dashboard; unit 149, integration 63, e2e 104 (2 skipped) pass locally; CI pending"
+    },
     {
       "date": "2026-12-17 19:20",
       "text": "P4 done: CI green on PR #4 after adding unit tests for the coverage gate"
