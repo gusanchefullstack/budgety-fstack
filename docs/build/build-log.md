@@ -58,26 +58,26 @@
 | AC-08.3 | F-08 | unit › canConfirmDeletion; e2e › button disabled until DELETE | pass |
 | AC-08.4 | F-08 | integration p2.test › every FK cascades, all rows gone; e2e › rows gone; manual: Blob files gone on dev | pass |
 | AC-08.5 | F-08 | e2e › old credentials fail like an unknown account; session ended | pass |
-| AC-09.1 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.1 …" | pending |
-| AC-09.2 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.2 …" | pending |
-| AC-09.3 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.3 …" | pending |
-| AC-09.4 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.4 …" | pending |
-| AC-09.5 | F-09 | planned — integration + e2e: tests/integration/accounts.test.ts, tests/e2e/accounts.spec.ts › "AC-09.5 …" | pending |
-| AC-10.1 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.1 …" | pending |
-| AC-10.2 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.2 …" | pending |
-| AC-10.3 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.3 …" | pending |
-| AC-10.4 | F-10 | planned — integration + e2e: tests/integration/payors.test.ts, tests/e2e/payors.spec.ts › "AC-10.4 …" | pending |
-| AC-11.1 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.1 …" | pending |
-| AC-11.2 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.2 …" | pending |
-| AC-11.3 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.3 …" | pending |
-| AC-11.4 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.4 …" | pending |
-| AC-11.5 | F-11 | planned — integration + e2e: tests/integration/providers.test.ts, tests/e2e/providers.spec.ts › "AC-11.5 …" | pending |
-| AC-12.1 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.1 …" | pending |
-| AC-12.2 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.2 …" | pending |
-| AC-12.3 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.3 …" | pending |
-| AC-12.4 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.4 …" | pending |
-| AC-12.5 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.5 …" | pending |
-| AC-12.6 | F-12 | planned — e2e: tests/e2e/list-controls.spec.ts › "AC-12.6 …" | pending |
+| AC-09.1 | F-09 | e2e entities.spec › AC-09.1 AC-09.2 AC-09.5 (icon src from Logo.dev, intercepted); e2e › Brand icons (404 → initials; no name lookup for providers); unit › logoUrl; integration p3 › create | pass |
+| AC-09.2 | F-09 | unit entities.test › any ISO 4217 code, Currency is required; e2e › Currency is required | pass |
+| AC-09.3 | F-09 | integration p3 › delete blocked by transactions, FK blocks raw delete; e2e › AC-09.3 AC-09.4 | pass |
+| AC-09.4 | F-09 | integration p3 › archived hidden, Archived filter, not in pickers; e2e › AC-09.3 AC-09.4 | pass |
+| AC-09.5 | F-09 | unit › formatMoney de-DE/en-US/ja-JP; e2e › German browser shows 1.234,56 € | pass |
+| AC-10.1 | F-10 | e2e entities.spec › F-10; integration p3 › create/edit | pass |
+| AC-10.2 | F-10 | unit › payor Currency/Category required; e2e › F-10 | pass |
+| AC-10.3 | F-10 | integration p3 › delete only without transactions; e2e › F-10 | pass |
+| AC-10.4 | F-10 | integration p3 › hidden by default, Archived filter, listSelectablePayors excludes archived; e2e › F-10. Transaction-form part: P5 | pending |
+| AC-11.1 | F-11 | e2e entities.spec › F-11; integration p3 | pass |
+| AC-11.2 | F-11 | unit › provider Currency/Category required; e2e › F-11 | pass |
+| AC-11.3 | F-11 | integration p3 › delete blocked by transactions; e2e › F-11 | pass |
+| AC-11.4 | F-11 | integration p3 › archived leaves pickers; e2e › F-11. Transaction-form part: P5 | pending |
+| AC-11.5 | F-11 | integration p3 › toggle + Favorites filter; e2e › ★ and Favorites filter | pass |
+| AC-12.1 | F-12 | e2e entities.spec › F-12 ×3 lists (debounced search); integration p3 › search incl. % and _; unit › escapeLike. Transactions (P5), budgets (P4) pending | pending |
+| AC-12.2 | F-12 | integration p3 › type/currency/category/favorite filters; e2e › Status, Favorites filters. Transactions, budgets pending | pending |
+| AC-12.3 | F-12 | unit › sort whitelist; integration p3 › name/created/balance; e2e › Newest first ×3. Transactions, budgets pending | pending |
+| AC-12.4 | F-12 | unit › sizes 10/20/50; integration p3 › 20 per page + total, clamped page; e2e › 10 per page, page 3, total ×3. Transactions, budgets pending | pending |
+| AC-12.5 | F-12 | unit › URL round-trip; e2e › reload keeps search and page ×3. Transactions, budgets pending | pending |
+| AC-12.6 | F-12 | unit › clearFilters; e2e › No matches + Clear filters ×3. Transactions, budgets pending | pending |
 | AC-13.1 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.1 …" | pending |
 | AC-13.2 | F-13 | planned — unit: tests/unit/domain/periods.test.ts › "AC-13.2 …" | pending |
 | AC-13.3 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.3 …" | pending |
@@ -163,6 +163,18 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
+### P3 — 2026-12-17 (CI pending)
+- **Done:** Accounts (S-14, S-15), Payors (S-16, S-17) and Providers (S-18, S-19): create, edit, archive/restore, delete (blocked with "… has transactions. Archive it instead"), brand icons (Logo.dev by website or brand name, initials fallback), ★ favorites · shared list controls: debounced search, filters, sort, 10/20/50 pagination with totals, all in the URL; "No matches" + Clear filters; empty state with "Add manually" and a disabled "Import · Coming soon"; skeleton loading and retry error states · migration 0002: `account`, `payor`, `transaction` (minimal, D-083) on dev and ci · `entity_created` analytics.
+- **Mocked vs real:** all real. Import (S-20) is P6; account transactions list is P5.
+- **Tests:** unit 87 ✓ (lib/domain lines 98.3%) · integration 27 ✓ (ownership for every call, FK blocks, cascade with transactions) · e2e 78 ✓, 2 skipped by design (desktop + mobile, axe clean, no horizontal scroll) · P3 criteria 12/20 pass; 8 pending only for lists or forms that later phases build (AC-10.4/11.4 transaction forms → P5; AC-12.1–12.6 also cover the transactions list → P5 and budgets list → P4).
+- **Verified in the running app (dev):** lists, form errors, detail and edit, empty state, No matches, dark and mobile, with seeded data. Logos showed initials: no Logo.dev token in `.env.local` yet, so F-09 stays in progress until real logos are checked. Name lookups are limited to accounts (D-084); payors and providers use their website only.
+- **Deviations / findings:**
+  - Server actions now reject malformed ids with the not-found message (before, a tampered id caused a 500).
+  - Node's currency list lacks ISO 4217 metal and fund codes; added explicitly (D-085).
+  - The app shell's `<main>` lacked `min-w-0`, so long rows widened the page on mobile; fixed and guarded by an e2e check.
+  - Field errors used `role="alert"` on a `<ul>` (invalid ARIA, also in P1/P2 forms); one shared FieldErrors component now wraps the list.
+- **Known issues / follow-ups:** add `NEXT_PUBLIC_LOGO_DEV_TOKEN` (publishable `pk_…`) locally and in Vercel, then check real logos. Spec drafts need D-084 and D-086.
+
 ### P2 — 2026-12-16 (CI green on PR #2)
 - **Done:** onboarding S-05 contact form (names, read-only email, phone with country code, home/job address typed or by map pin, timezone pre-filled from the home location), S-06 profile assistant (AG-08 on eve, text chat, editable summary), S-07 provider suggestions (sample data, grouped, ≤ 10 per category, initials icons) with favorites saved as Providers · Edit profile S-25 (contact, photo upload to private Blob, About me, re-run assistant, change password) · Settings S-26 (in-app alerts, weekly digest, theme; saved immediately) · account deletion (type DELETE; one cascading delete of every row, Blob prefix delete, confirmation email, session ended) · AI spend meter + $10 cap guard · migration 0001 (`profile_insight`, `assistant_chat`, `provider`) on dev and ci.
 - **Mocked vs real:** real: profile, Google map/Geocoding/Time Zone, Claude Haiku 5.5 via eve, Blob, Resend, deletion. Mocked: Places suggestions (P9), provider logos (Logo.dev in P3; initials now).

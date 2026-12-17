@@ -29,7 +29,7 @@ export function SuggestionList({ groups }: { groups: SuggestionGroup[] }): React
                     value={suggestion.placeId}
                     className="size-4 shrink-0 accent-primary"
                   />
-                  <ProviderIcon name={suggestion.name} />
+                  <ProviderIcon name={suggestion.name} domain={suggestion.domain} />
                   <span className="flex min-w-0 flex-col">
                     <span className="font-medium">{suggestion.name}</span>
                     <span className="truncate text-sm text-muted-foreground">

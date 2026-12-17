@@ -1,0 +1,86 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { SearchXIcon, type LucideIcon } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+
+// Spec §5.4 empty state: an illustration, one sentence, "Add manually" and "Import" (S-20 arrives in P6).
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  addHref,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  addHref: string;
+}): ReactNode {
+  return (
+    <section
+      aria-labelledby="empty-title"
+      className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center"
+    >
+      <span className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Icon aria-hidden className="size-7" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <h2 id="empty-title" className="text-lg font-semibold">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Link href={addHref} className={buttonVariants({ variant: "default" })}>
+          Add manually
+        </Link>
+        <ImportButton />
+      </div>
+    </section>
+  );
+}
+
+export function ImportButton(): ReactNode {
+  return (
+    <Button variant="outline" disabled aria-describedby="import-soon">
+      Import
+      <span id="import-soon" className="text-xs text-muted-foreground">
+        Coming soon
+      </span>
+    </Button>
+  );
+}
+
+// AC-12.6
+export function NoMatches({ clearHref }: { clearHref: string }): ReactNode {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-10 text-center"
+    >
+      <SearchXIcon aria-hidden className="size-6 text-muted-foreground" />
+      <p className="font-medium">No matches</p>
+      <Link href={clearHref} className={buttonVariants({ variant: "outline" })}>
+        Clear filters
+      </Link>
+    </div>
+  );
+}
+
+// Spec §5.4 loading: skeleton rows.
+export function ListSkeleton({ rows = 6 }: { rows?: number }): ReactNode {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-2">
+      <span className="sr-only">Loading…</span>
+      <div className="h-9 w-full animate-pulse rounded-lg bg-muted" />
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-3 rounded-lg border p-3">
+          <div className="size-9 animate-pulse rounded-full bg-muted" />
+          <div className="flex flex-1 flex-col gap-2">
+            <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

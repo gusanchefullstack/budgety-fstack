@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldErrors } from "@/components/common/FieldErrors";
 
 type FormFieldProps = {
   name: string;
@@ -44,13 +45,7 @@ export function FormField({
           {hint}
         </p>
       ) : null}
-      {errors?.length ? (
-        <ul id={errorId} role="alert" className="flex flex-col gap-1 text-sm text-destructive">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
-      ) : null}
+      <FieldErrors id={errorId} errors={errors} />
     </div>
   );
 }

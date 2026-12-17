@@ -15,6 +15,13 @@
       "when": 1797461200171,
       "tag": "0001_p2_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797518350907,
+      "tag": "0002_p3_entities",
+      "breakpoints": true
     }
   ]
 }
