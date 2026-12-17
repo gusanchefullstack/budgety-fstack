@@ -8,4 +8,5 @@ export * from "@/db/schema/assistantChat";
 export * from "@/db/schema/provider";
 export * from "@/db/schema/account";
 export * from "@/db/schema/payor";
+export * from "@/db/schema/budget";
 export * from "@/db/schema/transaction";

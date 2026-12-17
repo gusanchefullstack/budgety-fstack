@@ -35,7 +35,8 @@
     {
       "id": "P4",
       "name": "Budgets",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "Local suites green; waiting for CI on PR #4. Sample-data screens approved by the user (D-037)."
     },
     {
       "id": "P5",
@@ -643,7 +644,7 @@
       "name": "List controls: search, filter, sort, pagination for accounts, payors, providers, transactions, budgets",
       "phase": "P3",
       "status": "in_progress",
-      "note": "Done and tested on accounts, payors and providers; transactions (P5) and budgets (P4) lists pending.",
+      "note": "Done and tested on accounts, payors, providers and budgets; the transactions list (P5) is pending.",
       "criteria": [
         {
           "id": "AC-12.1",
@@ -652,7 +653,7 @@
           "tests": [
             "e2e entities.spec › F-12 ×3 lists (debounced search)",
             "integration p3 › search incl. % and _",
-            "unit › escapeLike. Transactions (P5), budgets (P4) pending"
+            "unit › escapeLike. Transactions (P5) pending"
           ]
         },
         {
@@ -661,7 +662,7 @@
           "status": "pending",
           "tests": [
             "integration p3 › type/currency/category/favorite filters",
-            "e2e › Status, Favorites filters. Transactions, budgets pending"
+            "e2e › Status, Favorites filters. ×4 incl. budgets. Transactions pending"
           ]
         },
         {
@@ -671,7 +672,7 @@
           "tests": [
             "unit › sort whitelist",
             "integration p3 › name/created/balance",
-            "e2e › Newest first ×3. Transactions, budgets pending"
+            "e2e › Newest first ×3. ×4 incl. budgets. Transactions pending"
           ]
         },
         {
@@ -681,7 +682,7 @@
           "tests": [
             "unit › sizes 10/20/50",
             "integration p3 › 20 per page + total, clamped page",
-            "e2e › 10 per page, page 3, total ×3. Transactions, budgets pending"
+            "e2e › 10 per page, page 3, total ×3. ×4 incl. budgets. Transactions pending"
           ]
         },
         {
@@ -690,7 +691,7 @@
           "status": "pending",
           "tests": [
             "unit › URL round-trip",
-            "e2e › reload keeps search and page ×3. Transactions, budgets pending"
+            "e2e › reload keeps search and page ×3. ×4 incl. budgets. Transactions pending"
           ]
         },
         {
@@ -699,7 +700,7 @@
           "status": "pending",
           "tests": [
             "unit › clearFilters",
-            "e2e › No matches + Clear filters ×3. Transactions, budgets pending"
+            "e2e › No matches + Clear filters ×3. ×4 incl. budgets. Transactions pending"
           ]
         }
       ]
@@ -708,104 +709,136 @@
       "id": "F-13",
       "name": "Budgets: CRUD, Manual creation, goal, categories, items, bucket generation",
       "phase": "P4",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "All 16 criteria pass locally; closes when CI is green.",
       "criteria": [
         {
           "id": "AC-13.1",
           "text": "The new-budget wizard (S-10) offers three ways: Manual, Assisted (enabled only if there are imported or recorded transactions) and Automatic (D-002). Until their phases ship (As…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e budgets.spec › AC-13.1 – AC-13.8 (Manual checked, Assisted/Automatic disabled)"
+          ]
         },
         {
           "id": "AC-13.2",
           "text": "Default dates: created before Oct 1 → today to Dec 31 of this year. Created on or after Oct 1 → Jan 1 to Dec 31 of next year (D-010).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit buckets.test › AC-13.2 default dates"
+          ]
         },
         {
           "id": "AC-13.3",
           "text": "When creating a budget, or when moving the start date of an existing budget, a start date before today is rejected with \"Start date can't be in the past\". Editing other fields o…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.3 · e2e › past start error"
+          ]
         },
         {
           "id": "AC-13.4",
           "text": "End date − start date > 1 year is rejected with \"A budget can't be longer than one year\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.4 (D-087, Feb 29) · integration p4 › DB CHECK · e2e › too-long error"
+          ]
         },
         {
           "id": "AC-13.5",
           "text": "Dates that overlap another budget of the user are rejected with \"This period overlaps budget <name>\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.5 · integration p4 › overlap name, adjacent OK, other user, EXCLUDE 23P01 · e2e › AC-13.5"
+          ]
         },
         {
           "id": "AC-13.6",
           "text": "The goal requires a savings target. A minimum income and a maximum expense are optional. A missing savings target shows \"Savings target is required\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › savings target required · integration p4 › goal stored"
+          ]
         },
         {
           "id": "AC-13.7",
           "text": "An item with no category can't be saved (\"Choose a category\").",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Choose a category"
+          ]
         },
         {
           "id": "AC-13.8",
           "text": "Monthly bucket generation, budget 2027-01-15 → 2027-12-31, item $2,000 due on day 1: 12 buckets (Jan 15–31, then Feb … Dec). Jan 15–31 expects $0, each other bucket expects $2,0…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.8 · integration p4 › 12 stored buckets, $22,000 · e2e › 12 columns + table · checked in running app"
+          ]
         },
         {
           "id": "AC-13.9",
           "text": "Weekly bucket generation, budget 2027-01-01 (Fri) → 2027-01-31 (Sun), item due Monday: 5 buckets (Jan 1–3, 4–10, 11–17, 18–24, 25–31). The first expects 0, the others the full a…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.9 · checked in running app (5 buckets)"
+          ]
         },
         {
           "id": "AC-13.10",
           "text": "A monthly item due on day 31 expects its February bucket on Feb 28 (Feb 29 in leap years) (D-033).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.10"
+          ]
         },
         {
           "id": "AC-13.11",
           "text": "A biweekly or custom (every N days/weeks/months) item gets one bucket per occurrence, from that occurrence until the day before the next. If the item's range starts before its f…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.11 ×5 (biweekly, anchor, custom, yearly/one-time)"
+          ]
         },
         {
           "id": "AC-13.12",
           "text": "An item whose start/end dates are narrower than the budget's only generates buckets inside its own range.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.12"
+          ]
         },
         {
           "id": "AC-13.13",
           "text": "Each bucket stores the expected amount, expected date, real amount (the sum of allocated transactions in the base currency) and real date (the latest allocated transaction).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p4 › real amount/date follow allocations"
+          ]
         },
         {
           "id": "AC-13.14",
           "text": "Editing the budget dates or an item recomputes its buckets. Allocations that fall outside every new bucket become unallocated, and a notice reports how many (D-032).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › AC-13.14 bucketFor · integration p4 › item edit moves/unallocates, budget dates (D-090)"
+          ]
         },
         {
           "id": "AC-13.15",
           "text": "Deleting a budget asks for confirmation. Afterwards its transactions still exist and are unallocated (specs.md § Budget Management).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p4 › AC-13.15 · e2e › confirm dialog, transactions confirmed + notice"
+          ]
         },
         {
           "id": "AC-13.16",
           "text": "The frequency picker offers: one-time, weekly, biweekly, monthly, yearly, custom (for both incomes and expenses).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › frequency options"
+          ]
         }
       ]
     },
@@ -1309,21 +1342,28 @@
     "suites": [
       {
         "kind": "unit",
-        "passed": 87,
+        "passed": 107,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain lines 98.3%"
+        "coverage": null
+      },
+      {
+        "kind": "component",
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "coverage": null
       },
       {
         "kind": "integration",
-        "passed": 27,
+        "passed": 41,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 78,
+        "passed": 88,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1410,10 +1450,49 @@
       "id": "D-086",
       "text": "Which locale formats money and dates (AC-09.5); the profile has no locale field",
       "status": "Decided"
+    },
+    {
+      "id": "D-087",
+      "text": "How long a budget may be",
+      "status": "Decided"
+    },
+    {
+      "id": "D-088",
+      "text": "Where biweekly and custom items count their repeats from",
+      "status": "Decided"
+    },
+    {
+      "id": "D-089",
+      "text": "When transaction.bucket_id arrives",
+      "status": "Decided"
+    },
+    {
+      "id": "D-090",
+      "text": "What happens to items when the budget dates change",
+      "status": "Decided"
+    },
+    {
+      "id": "D-091",
+      "text": "How an item's buckets look in the budget editor (bar timeline)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-092",
+      "text": "What clicking a bucket does (P5 opens its transactions)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-093",
+      "text": "Default button hover darkens (contrast)",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17 18:30",
+      "text": "P4: budgets wired to Postgres (migration 0003 on dev and ci); F-13 16/16 pass locally; unit 107, integration 41, e2e 88 (2 skipped)"
+    },
     {
       "date": "2026-12-17",
       "text": "P3 done: CI green on PR #3; real Logo.dev logos checked in the dev app (desktop and mobile)"

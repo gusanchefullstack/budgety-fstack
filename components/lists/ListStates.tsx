@@ -9,11 +9,14 @@ export function EmptyState({
   title,
   description,
   addHref,
+  addLabel,
 }: {
   icon: LucideIcon;
   title: string;
   description: string;
   addHref: string;
+  // Set for lists that can't be imported: one link with this label, and no Import button.
+  addLabel?: string;
 }): ReactNode {
   return (
     <section
@@ -31,9 +34,9 @@ export function EmptyState({
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <Link href={addHref} className={buttonVariants({ variant: "default" })}>
-          Add manually
+          {addLabel ?? "Add manually"}
         </Link>
-        <ImportButton />
+        {addLabel ? null : <ImportButton />}
       </div>
     </section>
   );

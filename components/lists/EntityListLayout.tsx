@@ -27,12 +27,24 @@ type EntityListLayoutProps = {
   total: number;
   noun: { one: string; other: string };
   clearHref: string;
+  // Lists that can't be imported (budgets) show only the add link.
+  importable?: boolean;
   children: ReactNode;
 };
 
 // S-14 / S-16 / S-18 (spec §5.4 lists).
 export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
-  const { title, description, addHref, addLabel, totalOwned, empty, toolbar, total } = props;
+  const {
+    title,
+    description,
+    addHref,
+    addLabel,
+    totalOwned,
+    empty,
+    toolbar,
+    total,
+    importable = true,
+  } = props;
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -42,7 +54,7 @@ export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
         </div>
         {totalOwned > 0 ? (
           <div className="flex gap-2">
-            <ImportButton />
+            {importable ? <ImportButton /> : null}
             <Link href={addHref} className={buttonVariants({ variant: "default" })}>
               {addLabel}
             </Link>
@@ -50,7 +62,13 @@ export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
         ) : null}
       </header>
       {totalOwned === 0 ? (
-        <EmptyState icon={empty.icon} title={empty.title} description={empty.description} addHref={addHref} />
+        <EmptyState
+          icon={empty.icon}
+          title={empty.title}
+          description={empty.description}
+          addHref={addHref}
+          addLabel={importable ? undefined : addLabel}
+        />
       ) : (
         <>
           <ListToolbar {...toolbar} />

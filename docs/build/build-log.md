@@ -8,8 +8,8 @@
 | P1 | Shell, theme, real auth | F-01, F-02, F-03, F-04, F-27 setup; tables `profile`, `agent_logs`, `usage_counter`, `job_run` | dashboard content | Neon Auth, theme, PostHog | e2e: sign up/in (email; Google manual check), reset, theme on every page, nav | not started |
 | P2 | Profile & onboarding | F-05, F-06 (text), F-07 UI, F-08; minimal Provider table | Places suggestions | profile, AG-08 on Haiku, Blob avatars, Maps pin/geocode/timezone, settings, deletion | e2e: S-05→S-06→S-07→dashboard; deletion purges | not started |
 | P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | not started |
-| P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | not started |
-| P5 | Transactions | F-16, F-17, F-18 (rule), F-21 | — | transactions, FX (Frankfurter), receipts (AG-07), allocation rule, dashboard | e2e: manual expense auto-allocates, reversal nets 0, Needs review | not started |
+| P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | in progress (CI pending) |
+| P5 | Transactions | F-16, F-17, F-18 (rule), F-21 | — | transactions, FX (Frankfurter), clicking a bucket opens its transactions (D-092), receipts (AG-07), allocation rule, dashboard | e2e: manual expense auto-allocates, reversal nets 0, Needs review | not started |
 | P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | not started |
 | P7 | Reports | F-22, F-21 charts | — | 6 reports, @react-pdf | unit report totals; e2e PDF export | not started |
 | P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | not started |
@@ -78,22 +78,22 @@
 | AC-12.4 | F-12 | unit › sizes 10/20/50; integration p3 › 20 per page + total, clamped page; e2e › 10 per page, page 3, total ×3. Transactions, budgets pending | pending |
 | AC-12.5 | F-12 | unit › URL round-trip; e2e › reload keeps search and page ×3. Transactions, budgets pending | pending |
 | AC-12.6 | F-12 | unit › clearFilters; e2e › No matches + Clear filters ×3. Transactions, budgets pending | pending |
-| AC-13.1 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.1 …" | pending |
-| AC-13.2 | F-13 | planned — unit: tests/unit/domain/periods.test.ts › "AC-13.2 …" | pending |
-| AC-13.3 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.3 …" | pending |
-| AC-13.4 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.4 …" | pending |
-| AC-13.5 | F-13 | planned — integration: tests/integration/budgets.test.ts › "AC-13.5 …" | pending |
-| AC-13.6 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.6 …" | pending |
-| AC-13.7 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.7 …" | pending |
-| AC-13.8 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.8 …" | pending |
-| AC-13.9 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.9 …" | pending |
-| AC-13.10 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.10 …" | pending |
-| AC-13.11 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.11 …" | pending |
-| AC-13.12 | F-13 | planned — unit: tests/unit/domain/buckets.test.ts › "AC-13.12 …" | pending |
-| AC-13.13 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.13 …" | pending |
-| AC-13.14 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.14 …" | pending |
-| AC-13.15 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.15 …" | pending |
-| AC-13.16 | F-13 | planned — unit + integration + e2e: tests/unit/domain/buckets.test.ts, periods.test.ts, tests/integration/budgets.test.ts, tests/e2e/budgets.spec.ts › "AC-13.16 …" | pending |
+| AC-13.1 | F-13 | e2e budgets.spec › AC-13.1 – AC-13.8 (Manual checked, Assisted/Automatic disabled) | pass |
+| AC-13.2 | F-13 | unit buckets.test › AC-13.2 default dates | pass |
+| AC-13.3 | F-13 | unit › AC-13.3 · e2e › past start error | pass |
+| AC-13.4 | F-13 | unit › AC-13.4 (D-087, Feb 29) · integration p4 › DB CHECK · e2e › too-long error | pass |
+| AC-13.5 | F-13 | unit › AC-13.5 · integration p4 › overlap name, adjacent OK, other user, EXCLUDE 23P01 · e2e › AC-13.5 | pass |
+| AC-13.6 | F-13 | e2e › savings target required · integration p4 › goal stored | pass |
+| AC-13.7 | F-13 | e2e › Choose a category | pass |
+| AC-13.8 | F-13 | unit › AC-13.8 · integration p4 › 12 stored buckets, $22,000 · e2e › 12 columns + table · checked in running app | pass |
+| AC-13.9 | F-13 | unit › AC-13.9 · checked in running app (5 buckets) | pass |
+| AC-13.10 | F-13 | unit › AC-13.10 | pass |
+| AC-13.11 | F-13 | unit › AC-13.11 ×5 (biweekly, anchor, custom, yearly/one-time) | pass |
+| AC-13.12 | F-13 | unit › AC-13.12 | pass |
+| AC-13.13 | F-13 | integration p4 › real amount/date follow allocations | pass |
+| AC-13.14 | F-13 | unit › AC-13.14 bucketFor · integration p4 › item edit moves/unallocates, budget dates (D-090) | pass |
+| AC-13.15 | F-13 | integration p4 › AC-13.15 · e2e › confirm dialog, transactions confirmed + notice | pass |
+| AC-13.16 | F-13 | e2e › frequency options | pass |
 | AC-14.1 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.1 …" | pending |
 | AC-14.2 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.2 …" | pending |
 | AC-14.3 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.3 …" | pending |
@@ -163,12 +163,26 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
+### P4 — 2026-12-17 (local green; CI pending)
+- **Done:** Budgets list (S-09) with F-12 controls, new budget (S-10, Manual; Assisted/Automatic "Coming soon"), budget editor (S-11): totals vs goal, income/expense categories, items (6 frequencies, payor/provider), bucket bar timeline with table view (D-091), details and goal, delete with confirmation · bucket engine (monthly, weekly, biweekly, yearly, one-time, custom) · migration 0003: `budget`, `goal`, `category`, `budget_item`, `bucket`, `transaction.bucket_id` with allocated ⇔ bucket CHECK (D-089), one-year CHECK (D-087), `budget_no_overlap` EXCLUDE (btree_gist) on dev and ci · regeneration keeps allocations that still fit and reports the rest (AC-13.14) · `budget_created` analytics.
+- **Mocked vs real:** D-037 restored: screens built on sample data, checked and approved by the user (they asked for the graphic timeline), then wired to Postgres; the sample data is gone. Clicking a bucket opens its transactions in P5 (D-092).
+- **Tests:** unit 107 ✓ · component 1 ✓ · integration 41 ✓ (14 new: user deletion cascades through allocated buckets (AC-08.4), ownership, overlap incl. the DB constraint, one-year CHECK, allocation moves, delete unallocates, closed read-only, list filters) · e2e 88 ✓, 2 skipped by design (4 new budget flows ×2 devices; budgets added to the F-12 list loop) · F-13 16/16 pass.
+- **Verified in the running app (dev):** the AC-13.9 budget (5 weekly buckets, first expects 0) and the AC-13.8 budget (12 buckets, Jan 15–31 expects 0, $22,000 planned); overlap error names the other budget; list, editor, no console errors.
+- **Deviations / findings:**
+  - axe found the default button's hover too faint (3.7:1) and the selected mode card's tint lowering muted text to 4.41:1; hover now darkens (D-093) and the card uses a ring.
+  - The bucket table's sideways-scrolling area on phones wasn't reachable by keyboard; it is now a focusable region.
+  - A not-found budget streams behind loading.tsx, so the HTTP status is 200 with the not-found screen; the test checks the screen.
+  - Budgets have no import, so their list shows only "New budget".
+- **Known issues / follow-ups:** spec drafts need D-087, D-088, D-090, D-091 (bucket view), D-093. Saving an item rebuilds its buckets in ~10 database round trips (a few seconds from a laptop to Neon); fine for now, batch if it shows in production timings.
+
 ### P3 — 2026-12-17 (CI green on PR #3)
 - **Done:** Accounts (S-14, S-15), Payors (S-16, S-17) and Providers (S-18, S-19): create, edit, archive/restore, delete (blocked with "… has transactions. Archive it instead"), brand icons (Logo.dev by website or brand name, initials fallback), ★ favorites · shared list controls: debounced search, filters, sort, 10/20/50 pagination with totals, all in the URL; "No matches" + Clear filters; empty state with "Add manually" and a disabled "Import · Coming soon"; skeleton loading and retry error states · migration 0002: `account`, `payor`, `transaction` (minimal, D-083) on dev and ci · `entity_created` analytics.
 - **Mocked vs real:** all real. Import (S-20) is P6; account transactions list is P5.
 - **Tests:** unit 87 ✓ (lib/domain lines 98.3%) · integration 27 ✓ (ownership for every call, FK blocks, cascade with transactions) · e2e 78 ✓, 2 skipped by design (desktop + mobile, axe clean, no horizontal scroll) · P3 criteria 12/20 pass; 8 pending only for lists or forms that later phases build (AC-10.4/11.4 transaction forms → P5; AC-12.1–12.6 also cover the transactions list → P5 and budgets list → P4).
 - **Verified in the running app (dev):** lists, form errors, detail and edit, empty state, No matches, dark and mobile, with seeded data. Real Logo.dev logos checked with the publishable token (desktop and mobile); a cash account named "Cash" matched an unrelated brand, so cash accounts skip the name lookup. Name lookups are limited to accounts (D-084); payors and providers use their website only.
 - **Deviations / findings:**
+  - A server-rendered logo that 404s before hydration never fired React's onError, so CI showed a broken image instead of initials; the icon now checks the image when it attaches.
+  - P3 skipped the mock-data visual check that D-037 asks for (UI went straight to real data). P4 restores it.
   - Server actions now reject malformed ids with the not-found message (before, a tampered id caused a 500).
   - Node's currency list lacks ISO 4217 metal and fund codes; added explicitly (D-085).
   - The app shell's `<main>` lacked `min-w-0`, so long rows widened the page on mobile; fixed and guarded by an e2e check.
