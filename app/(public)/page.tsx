@@ -4,14 +4,23 @@ import type { ReactNode } from "react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth/session";
+import { FormMessage } from "@/components/auth/FormMessage";
 import { features, howItWorksSteps } from "@/lib/mock/homepage";
 
-export default async function HomePage(): Promise<ReactNode> {
+type HomePageProps = { searchParams: Promise<{ deleted?: string }> };
+
+export default async function HomePage({ searchParams }: HomePageProps): Promise<ReactNode> {
   const user = await getSessionUser();
   if (user) redirect("/dashboard");
+  const { deleted } = await searchParams;
 
   return (
     <>
+      {deleted === "1" ? (
+        <div className="mx-auto w-full max-w-2xl px-4 pt-6">
+          <FormMessage message="Your account and all of its data were deleted." tone="success" />
+        </div>
+      ) : null}
       <section aria-labelledby="hero-title" className="mx-auto w-full max-w-6xl px-4 py-20 text-center">
         <h1 id="hero-title" className="text-4xl font-bold tracking-tight sm:text-5xl">
           Budgety

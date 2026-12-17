@@ -3,8 +3,10 @@ import { auth } from "@/lib/auth/server";
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password"]);
 
+// eve's agent routes have their own auth (a service token, agents/*/agent/channels/eve.ts): server-to-agent
+// calls carry no user cookie, so the login redirect must not intercept them.
 function isPublic(pathname: string): boolean {
-  return PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/auth/");
+  return PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/eve/");
 }
 
 // Neon Auth's middleware protects everything outside its own skip list and drops the requested path,
