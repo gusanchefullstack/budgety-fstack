@@ -44,6 +44,11 @@ export function BrandIcon({ name, domain, brand, size = "sm" }: BrandIconProps):
       loading="lazy"
       className={cn("shrink-0 rounded-full border bg-background object-contain", box)}
       onError={() => setFailed(true)}
+      // A server-rendered image can fail before hydration, when React isn't listening for onError
+      // yet: check once it is attached.
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0) setFailed(true);
+      }}
     />
   );
 }
