@@ -1342,10 +1342,10 @@
     "suites": [
       {
         "kind": "unit",
-        "passed": 107,
+        "passed": 122,
         "failed": 0,
         "skipped": 0,
-        "coverage": null
+        "coverage": "lib/domain lines 98.7%"
       },
       {
         "kind": "component",
@@ -1491,7 +1491,7 @@
   "log": [
     {
       "date": "2026-12-17 18:30",
-      "text": "P4: budgets wired to Postgres (migration 0003 on dev and ci); F-13 16/16 pass locally; unit 107, integration 41, e2e 88 (2 skipped)"
+      "text": "P4: budgets wired to Postgres (migration 0003 on dev and ci); F-13 16/16 pass locally; unit 122, integration 41, e2e 88 (2 skipped)"
     },
     {
       "date": "2026-12-17",

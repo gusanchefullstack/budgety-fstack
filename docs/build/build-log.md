@@ -166,13 +166,14 @@
 ### P4 — 2026-12-17 (local green; CI pending)
 - **Done:** Budgets list (S-09) with F-12 controls, new budget (S-10, Manual; Assisted/Automatic "Coming soon"), budget editor (S-11): totals vs goal, income/expense categories, items (6 frequencies, payor/provider), bucket bar timeline with table view (D-091), details and goal, delete with confirmation · bucket engine (monthly, weekly, biweekly, yearly, one-time, custom) · migration 0003: `budget`, `goal`, `category`, `budget_item`, `bucket`, `transaction.bucket_id` with allocated ⇔ bucket CHECK (D-089), one-year CHECK (D-087), `budget_no_overlap` EXCLUDE (btree_gist) on dev and ci · regeneration keeps allocations that still fit and reports the rest (AC-13.14) · `budget_created` analytics.
 - **Mocked vs real:** D-037 restored: screens built on sample data, checked and approved by the user (they asked for the graphic timeline), then wired to Postgres; the sample data is gone. Clicking a bucket opens its transactions in P5 (D-092).
-- **Tests:** unit 107 ✓ · component 1 ✓ · integration 41 ✓ (14 new: user deletion cascades through allocated buckets (AC-08.4), ownership, overlap incl. the DB constraint, one-year CHECK, allocation moves, delete unallocates, closed read-only, list filters) · e2e 88 ✓, 2 skipped by design (4 new budget flows ×2 devices; budgets added to the F-12 list loop) · F-13 16/16 pass.
+- **Tests:** unit 122 ✓ (lib/domain lines 98.7%) · component 1 ✓ · integration 41 ✓ (14 new: user deletion cascades through allocated buckets (AC-08.4), ownership, overlap incl. the DB constraint, one-year CHECK, allocation moves, delete unallocates, closed read-only, list filters) · e2e 88 ✓, 2 skipped by design (4 new budget flows ×2 devices; budgets added to the F-12 list loop) · F-13 16/16 pass.
 - **Verified in the running app (dev):** the AC-13.9 budget (5 weekly buckets, first expects 0) and the AC-13.8 budget (12 buckets, Jan 15–31 expects 0, $22,000 planned); overlap error names the other budget; list, editor, no console errors.
 - **Deviations / findings:**
   - axe found the default button's hover too faint (3.7:1) and the selected mode card's tint lowering muted text to 4.41:1; hover now darkens (D-093) and the card uses a ring.
   - The bucket table's sideways-scrolling area on phones wasn't reachable by keyboard; it is now a focusable region.
   - A not-found budget streams behind loading.tsx, so the HTTP status is 200 with the not-found screen; the test checks the screen.
   - Budgets have no import, so their list shows only "New budget".
+  - The first CI run failed the 80% `lib/domain` coverage gate (74.7%): the form parsers and display helpers only had e2e tests. Added unit tests; run `pnpm test:coverage` (not `vitest run`) before pushing.
 - **Known issues / follow-ups:** spec drafts need D-087, D-088, D-090, D-091 (bucket view), D-093. Saving an item rebuilds its buckets in ~10 database round trips (a few seconds from a laptop to Neon); fine for now, batch if it shows in production timings.
 
 ### P3 — 2026-12-17 (CI green on PR #3)
