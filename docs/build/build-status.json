@@ -41,8 +41,8 @@
     {
       "id": "P5",
       "name": "Transactions",
-      "status": "in_progress",
-      "note": "Built and tested locally; CI pending."
+      "status": "done",
+      "note": "CI green on PR #5 (checks + e2e). Screens checked by the user on sample data first (D-037)."
     },
     {
       "id": "P6",
@@ -1405,7 +1405,7 @@
   ],
   "tests": {
     "last_run": "2026-12-17",
-    "where": "local",
+    "where": "local + CI",
     "suites": [
       {
         "kind": "unit",
@@ -1591,6 +1591,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17 21:50",
+      "text": "P5 done: CI green on PR #5 (checks + e2e); the Vercel check fails on the framework preset (deploy)"
+    },
     {
       "date": "2026-12-17",
       "text": "P5 built: transactions, FX, allocation, reversals, receipts (AG-07), live dashboard; unit 149, integration 63, e2e 104 (2 skipped) pass locally; CI pending"
