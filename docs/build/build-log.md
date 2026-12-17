@@ -8,7 +8,7 @@
 | P1 | Shell, theme, real auth | F-01, F-02, F-03, F-04, F-27 setup; tables `profile`, `agent_logs`, `usage_counter`, `job_run` | dashboard content | Neon Auth, theme, PostHog | e2e: sign up/in (email; Google manual check), reset, theme on every page, nav | not started |
 | P2 | Profile & onboarding | F-05, F-06 (text), F-07 UI, F-08; minimal Provider table | Places suggestions | profile, AG-08 on Haiku, Blob avatars, Maps pin/geocode/timezone, settings, deletion | e2e: S-05→S-06→S-07→dashboard; deletion purges | not started |
 | P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | not started |
-| P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | in progress (CI pending) |
+| P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | done |
 | P5 | Transactions | F-16, F-17, F-18 (rule), F-21 | — | transactions, FX (Frankfurter), clicking a bucket opens its transactions (D-092), receipts (AG-07), allocation rule, dashboard | e2e: manual expense auto-allocates, reversal nets 0, Needs review | not started |
 | P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | not started |
 | P7 | Reports | F-22, F-21 charts | — | 6 reports, @react-pdf | unit report totals; e2e PDF export | not started |
@@ -163,7 +163,7 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | pending (before P6) | |
 
 ## Phase log
-### P4 — 2026-12-17 (local green; CI pending)
+### P4 — 2026-12-17 (CI green on PR #4)
 - **Done:** Budgets list (S-09) with F-12 controls, new budget (S-10, Manual; Assisted/Automatic "Coming soon"), budget editor (S-11): totals vs goal, income/expense categories, items (6 frequencies, payor/provider), bucket bar timeline with table view (D-091), details and goal, delete with confirmation · bucket engine (monthly, weekly, biweekly, yearly, one-time, custom) · migration 0003: `budget`, `goal`, `category`, `budget_item`, `bucket`, `transaction.bucket_id` with allocated ⇔ bucket CHECK (D-089), one-year CHECK (D-087), `budget_no_overlap` EXCLUDE (btree_gist) on dev and ci · regeneration keeps allocations that still fit and reports the rest (AC-13.14) · `budget_created` analytics.
 - **Mocked vs real:** D-037 restored: screens built on sample data, checked and approved by the user (they asked for the graphic timeline), then wired to Postgres; the sample data is gone. Clicking a bucket opens its transactions in P5 (D-092).
 - **Tests:** unit 122 ✓ (lib/domain lines 98.7%) · component 1 ✓ · integration 41 ✓ (14 new: user deletion cascades through allocated buckets (AC-08.4), ownership, overlap incl. the DB constraint, one-year CHECK, allocation moves, delete unallocates, closed read-only, list filters) · e2e 88 ✓, 2 skipped by design (4 new budget flows ×2 devices; budgets added to the F-12 list loop) · F-13 16/16 pass.

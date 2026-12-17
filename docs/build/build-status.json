@@ -35,8 +35,8 @@
     {
       "id": "P4",
       "name": "Budgets",
-      "status": "in_progress",
-      "note": "Local suites green; waiting for CI on PR #4. Sample-data screens approved by the user (D-037)."
+      "status": "done",
+      "note": "CI green on PR #4 (checks + e2e). Sample-data screens approved by the user (D-037)."
     },
     {
       "id": "P5",
@@ -709,8 +709,8 @@
       "id": "F-13",
       "name": "Budgets: CRUD, Manual creation, goal, categories, items, bucket generation",
       "phase": "P4",
-      "status": "in_progress",
-      "note": "All 16 criteria pass locally; closes when CI is green.",
+      "status": "done",
+      "note": "16/16 criteria pass; CI green.",
       "criteria": [
         {
           "id": "AC-13.1",
@@ -1338,7 +1338,7 @@
   ],
   "tests": {
     "last_run": "2026-12-17",
-    "where": "local",
+    "where": "local + CI",
     "suites": [
       {
         "kind": "unit",
@@ -1489,6 +1489,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17 19:20",
+      "text": "P4 done: CI green on PR #4 after adding unit tests for the coverage gate"
+    },
     {
       "date": "2026-12-17 18:30",
       "text": "P4: budgets wired to Postgres (migration 0003 on dev and ci); F-13 16/16 pass locally; unit 122, integration 41, e2e 88 (2 skipped)"
