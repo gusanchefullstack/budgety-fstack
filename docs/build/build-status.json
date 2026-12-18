@@ -1195,8 +1195,8 @@
       "id": "F-20",
       "name": "Plaid import (Sandbox only)",
       "phase": "P9",
-      "status": "in_progress",
-      "note": "Plaid Sandbox wired; live Sandbox check passed (link, sync, revoke); CI pending",
+      "status": "done",
+      "note": "Plaid Sandbox, up to 5 banks; CI green on PR #10; live Sandbox check passed",
       "criteria": [
         {
           "id": "AC-20.1",
@@ -1864,6 +1864,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-18 17:30",
+      "text": "PR #10 opened (P2–P9 roll-up into main); CI green (checks + e2e)"
+    },
     {
       "date": "2026-12-18 17:00",
       "text": "D-126 decided: up to 5 banks per user; star shows up to 8 accounts"
