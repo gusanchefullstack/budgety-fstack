@@ -278,6 +278,13 @@ const lists = [
     table: "provider",
     insert: `insert into provider (user_id, name, category, currency, created_at) values ($1, $2, 'other', 'USD', now() - ($3 || ' minutes')::interval)`,
   },
+  {
+    // One-day budgets on separate future days, so none overlap (AC-13.5).
+    path: "/budgets",
+    name: "Budgets",
+    table: "budget",
+    insert: `insert into budget (user_id, name, base_currency, start_date, end_date, created_at) values ($1, $2, 'USD', current_date + 400 + $3::int, current_date + 400 + $3::int, now() - ($3 || ' minutes')::interval)`,
+  },
 ] as const;
 
 test.describe("Brand icons", () => {

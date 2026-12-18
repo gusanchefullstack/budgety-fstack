@@ -1,0 +1,668 @@
+import "server-only";
+import { and, asc, count, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import type { Database } from "@/lib/data/db";
+import {
+  bucket,
+  budget,
+  budgetItem,
+  category,
+  goal,
+  payor,
+  provider,
+  transaction,
+  type Budget,
+} from "@/db/schema";
+import { bucketFor, generateBuckets, type GeneratedBucket } from "@/lib/domain/buckets";
+import {
+  budgetListSpec,
+  plannedTotals,
+  type BudgetDetail,
+  type BudgetListSpec,
+  type BudgetSummary,
+  type CategoryView,
+  type ItemView,
+} from "@/lib/domain/budgetModel";
+import { effectiveStatus, moveItemRange, type CategoryKind } from "@/lib/domain/budgets";
+import type { BudgetInput, CategoryInput, ItemInput } from "@/lib/domain/budgetForms";
+import type { IsoDate } from "@/lib/domain/dates";
+import { clampPage, type ListQuery } from "@/lib/domain/listQuery";
+import { isExclusionViolation } from "@/lib/data/errors";
+import { lowerOf, orderFor, textSearch, type Page } from "@/lib/data/listing";
+
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+type Db = Database | Tx;
+type BudgetQuery = ListQuery<BudgetListSpec["sorts"][number], keyof BudgetListSpec["filters"]>;
+
+export { budgetListSpec };
+
+// ── Reading ──────────────────────────────────────────────────────────────────────────────────────────
+
+const plannedIncome = sql<string>`coalesce(sum(${bucket.expectedAmount}) filter (where ${category.kind} = 'income'), 0)::text`;
+const plannedExpense = sql<string>`coalesce(sum(${bucket.expectedAmount}) filter (where ${category.kind} = 'expense'), 0)::text`;
+const itemCount = sql<number>`count(distinct ${budgetItem.id})::int`;
+
+function listConditions(userId: string, query: BudgetQuery, today: IsoDate): SQL | undefined {
+  const { status, currency } = query.filters;
+  // "Closed" includes active budgets past their end date (spec § 6.1); "Active" excludes them.
+  const statusCondition =
+    status === "active"
+      ? and(eq(budget.status, "active"), gte(budget.endDate, today))
+      : status === "closed"
+        ? or(eq(budget.status, "closed"), and(eq(budget.status, "active"), lt(budget.endDate, today)))
+        : status === "draft"
+          ? eq(budget.status, "draft")
+          : undefined;
+  return and(
+    eq(budget.userId, userId),
+    statusCondition,
+    textSearch(query.q, [budget.name]),
+    currency ? eq(budget.baseCurrency, currency) : undefined,
+  );
+}
+
+const sortColumns = { start: budget.startDate, name: lowerOf(budget.name), created: budget.createdAt };
+
+function summary(
+  row: Budget,
+  savingsTarget: string | null,
+  totals: { income: string; expense: string; items: number },
+): BudgetSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    baseCurrency: row.baseCurrency,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    status: row.status,
+    mode: row.mode,
+    savingsTarget: savingsTarget ?? "0",
+    plannedIncome: totals.income,
+    plannedExpense: totals.expense,
+    itemCount: totals.items,
+    createdAt: row.createdAt,
+  };
+}
+
+// S-09 + F-12: one page of the user's budgets with their planned totals.
+export async function listBudgets(
+  db: Database,
+  userId: string,
+  query: BudgetQuery,
+  today: IsoDate,
+): Promise<Page<BudgetSummary>> {
+  const where = listConditions(userId, query, today);
+  const [counted] = await db.select({ total: count() }).from(budget).where(where);
+  const total = counted?.total ?? 0;
+  const page = clampPage(query.page, total, query.size);
+  const rows = await db
+    .select({
+      budget,
+      savingsTarget: goal.savingsTarget,
+      income: plannedIncome,
+      expense: plannedExpense,
+      items: itemCount,
+    })
+    .from(budget)
+    .leftJoin(goal, eq(goal.budgetId, budget.id))
+    .leftJoin(category, eq(category.budgetId, budget.id))
+    .leftJoin(budgetItem, eq(budgetItem.categoryId, category.id))
+    .leftJoin(bucket, eq(bucket.itemId, budgetItem.id))
+    .where(where)
+    .groupBy(budget.id, goal.budgetId)
+    .orderBy(...orderFor(sortColumns[query.sort], query.dir, budget.id))
+    .limit(query.size)
+    .offset((page - 1) * query.size);
+  return {
+    rows: rows.map((r) =>
+      summary(r.budget, r.savingsTarget, { income: r.income, expense: r.expense, items: r.items }),
+    ),
+    total,
+    page,
+  };
+}
+
+export async function countBudgets(db: Database, userId: string): Promise<number> {
+  const [counted] = await db.select({ total: count() }).from(budget).where(eq(budget.userId, userId));
+  return counted?.total ?? 0;
+}
+
+async function ownedBudget(db: Db, userId: string, id: string): Promise<Budget | null> {
+  const [row] = await db
+    .select()
+    .from(budget)
+    .where(and(eq(budget.id, id), eq(budget.userId, userId)));
+  return row ?? null;
+}
+
+// S-11: the budget with its goal, categories, items (with their payor/provider) and buckets.
+export async function getBudget(db: Database, userId: string, id: string): Promise<BudgetDetail | null> {
+  const row = await ownedBudget(db, userId, id);
+  if (!row) return null;
+  const [goalRow] = await db.select().from(goal).where(eq(goal.budgetId, id));
+  const categories = await db
+    .select()
+    .from(category)
+    .where(eq(category.budgetId, id))
+    .orderBy(asc(category.createdAt), asc(category.id));
+  const categoryIds = categories.map((c) => c.id);
+  const items = categoryIds.length
+    ? await db
+        .select({
+          item: budgetItem,
+          payorName: payor.name,
+          payorDomain: payor.domain,
+          providerName: provider.name,
+          providerDomain: provider.domain,
+        })
+        .from(budgetItem)
+        .leftJoin(payor, eq(payor.id, budgetItem.payorId))
+        .leftJoin(provider, eq(provider.id, budgetItem.providerId))
+        .where(inArray(budgetItem.categoryId, categoryIds))
+        .orderBy(asc(budgetItem.createdAt), asc(budgetItem.id))
+    : [];
+  const itemIds = items.map((i) => i.item.id);
+  const buckets = itemIds.length
+    ? await db.select().from(bucket).where(inArray(bucket.itemId, itemIds)).orderBy(asc(bucket.periodStart))
+    : [];
+
+  const views: CategoryView[] = categories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    needsWantsSavings: c.needsWantsSavings,
+    items: items
+      .filter((i) => i.item.categoryId === c.id)
+      .map(({ item, payorName, payorDomain, providerName, providerDomain }): ItemView => {
+        const name = payorName ?? providerName;
+        return {
+          id: item.id,
+          categoryId: item.categoryId,
+          name: item.name,
+          frequency: item.frequency,
+          amount: item.amount,
+          expectedDate: item.expectedDate,
+          weekday: item.weekday,
+          dayOfMonth: item.dayOfMonth,
+          month: item.month,
+          intervalN: item.intervalN,
+          intervalUnit: item.intervalUnit,
+          startDate: item.startDate,
+          endDate: item.endDate,
+          payorId: item.payorId,
+          providerId: item.providerId,
+          counterparty: name ? { name, domain: payorDomain ?? providerDomain ?? null } : null,
+          buckets: buckets
+            .filter((b) => b.itemId === item.id)
+            .map((b) => ({
+              id: b.id,
+              periodStart: b.periodStart,
+              periodEnd: b.periodEnd,
+              expectedAmount: b.expectedAmount,
+              expectedDate: b.expectedDate,
+              realAmount: b.realAmount,
+              realDate: b.realDate,
+            })),
+        };
+      }),
+  }));
+  const totals = plannedTotals(views);
+  return {
+    ...summary(row, goalRow?.savingsTarget ?? null, {
+      income: totals.income,
+      expense: totals.expense,
+      items: items.length,
+    }),
+    minIncome: goalRow?.minIncome ?? null,
+    maxExpense: goalRow?.maxExpense ?? null,
+    categories: views,
+  };
+}
+
+// ── Buckets and allocations ──────────────────────────────────────────────────────────────────────────
+
+// Spec rule 14 / AC-13.15: transactions in these buckets go back to Confirmed, unallocated.
+async function unallocate(db: Db, bucketIds: string[]): Promise<number> {
+  if (bucketIds.length === 0) return 0;
+  const rows = await db
+    .update(transaction)
+    .set({ status: "confirmed", bucketId: null })
+    .where(inArray(transaction.bucketId, bucketIds))
+    .returning({ id: transaction.id });
+  return rows.length;
+}
+
+async function bucketIdsWhere(db: Db, where: SQL): Promise<string[]> {
+  const rows = await db
+    .select({ id: bucket.id })
+    .from(bucket)
+    .innerJoin(budgetItem, eq(budgetItem.id, bucket.itemId))
+    .innerJoin(category, eq(category.id, budgetItem.categoryId))
+    .where(where);
+  return rows.map((r) => r.id);
+}
+
+// AC-13.13 / rule 13: real amount = sum of allocated base amounts (reversals count negative); real date
+// = the latest allocated transaction.
+async function refreshReal(db: Db, bucketIds: string[]): Promise<void> {
+  if (bucketIds.length === 0) return;
+  await db.execute(sql`
+    update ${bucket} b set
+      real_amount = coalesce(t.total, 0),
+      real_date = t.latest
+    from (
+      select bk.id,
+        sum(case when tx.reversal_of_id is null then 1 else -1 end * coalesce(tx.base_amount, tx.amount)) as total,
+        max(tx.date) as latest
+      from ${bucket} bk
+      left join ${transaction} tx on tx.bucket_id = bk.id and tx.status = 'allocated'
+      where bk.id in (${sql.join(
+        bucketIds.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
+      group by bk.id
+    ) t
+    where b.id = t.id`);
+}
+
+type ScheduleRow = Pick<
+  ItemInput,
+  | "frequency"
+  | "amount"
+  | "startDate"
+  | "endDate"
+  | "expectedDate"
+  | "weekday"
+  | "dayOfMonth"
+  | "month"
+  | "intervalN"
+  | "intervalUnit"
+>;
+
+// AC-13.14: rebuild an item's buckets; each allocated transaction moves to the new bucket holding its
+// date, and the ones outside every new bucket become unallocated. Returns how many did.
+async function regenerate(tx: Tx, itemId: string, schedule: ScheduleRow): Promise<number> {
+  const old = await tx.select({ id: bucket.id }).from(bucket).where(eq(bucket.itemId, itemId));
+  const oldIds = old.map((b) => b.id);
+  const moved = oldIds.length
+    ? await tx
+        .select({ id: transaction.id, date: transaction.date })
+        .from(transaction)
+        .where(inArray(transaction.bucketId, oldIds))
+    : [];
+  await unallocate(tx, oldIds);
+  if (oldIds.length) await tx.delete(bucket).where(inArray(bucket.id, oldIds));
+
+  const generated: GeneratedBucket[] = generateBuckets(schedule);
+  const inserted = generated.length
+    ? await tx
+        .insert(bucket)
+        .values(generated.map((b) => ({ itemId, ...b })))
+        .returning({ id: bucket.id, periodStart: bucket.periodStart, periodEnd: bucket.periodEnd })
+    : [];
+  let dropped = 0;
+  for (const t of moved) {
+    const target = bucketFor(inserted, t.date);
+    if (!target) {
+      dropped += 1;
+      continue;
+    }
+    await tx
+      .update(transaction)
+      .set({ status: "allocated", bucketId: target.id })
+      .where(eq(transaction.id, t.id));
+  }
+  await refreshReal(
+    tx,
+    inserted.map((b) => b.id),
+  );
+  return dropped;
+}
+
+// ── Budgets ──────────────────────────────────────────────────────────────────────────────────────────
+
+export type SaveBudgetResult =
+  | { kind: "saved"; id: string; unallocated: number }
+  | { kind: "overlap"; name: string }
+  | { kind: "item_outside"; name: string }
+  | { kind: "closed" }
+  | { kind: "not_found" };
+
+// AC-13.5: the user's other non-draft budget sharing at least one day with this period.
+async function overlapping(
+  db: Db,
+  userId: string,
+  start: IsoDate,
+  end: IsoDate,
+  exceptId?: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ name: budget.name })
+    .from(budget)
+    .where(
+      and(
+        eq(budget.userId, userId),
+        ne(budget.status, "draft"),
+        sql`${budget.startDate} <= ${end} and ${budget.endDate} >= ${start}`,
+        exceptId ? ne(budget.id, exceptId) : undefined,
+      ),
+    )
+    .limit(1);
+  return row?.name ?? null;
+}
+
+async function withOverlapGuard(
+  db: Database,
+  userId: string,
+  input: BudgetInput,
+  exceptId: string | undefined,
+  write: () => Promise<SaveBudgetResult>,
+): Promise<SaveBudgetResult> {
+  const clash = await overlapping(db, userId, input.startDate, input.endDate, exceptId);
+  if (clash) return { kind: "overlap", name: clash };
+  try {
+    return await write();
+  } catch (error) {
+    // Two saves racing: the EXCLUDE constraint still refuses; name the budget it clashed with.
+    if (!isExclusionViolation(error)) throw error;
+    return {
+      kind: "overlap",
+      name: (await overlapping(db, userId, input.startDate, input.endDate, exceptId)) ?? "another budget",
+    };
+  }
+}
+
+export async function createBudget(
+  db: Database,
+  userId: string,
+  input: BudgetInput,
+): Promise<SaveBudgetResult> {
+  return withOverlapGuard(db, userId, input, undefined, () =>
+    db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(budget)
+        .values({
+          userId,
+          name: input.name,
+          baseCurrency: input.baseCurrency,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          mode: "manual",
+          status: "active",
+        })
+        .returning({ id: budget.id });
+      if (!row) throw new Error("[data/createBudget] insert returned no row");
+      await tx.insert(goal).values({
+        budgetId: row.id,
+        savingsTarget: input.savingsTarget,
+        minIncome: input.minIncome,
+        maxExpense: input.maxExpense,
+      });
+      return { kind: "saved" as const, id: row.id, unallocated: 0 };
+    }),
+  );
+}
+
+// AC-13.14 / D-032 / D-090: new dates move or clip the items and rebuild their buckets.
+export async function updateBudget(
+  db: Database,
+  userId: string,
+  id: string,
+  input: BudgetInput,
+  today: IsoDate,
+): Promise<SaveBudgetResult> {
+  const existing = await ownedBudget(db, userId, id);
+  if (!existing) return { kind: "not_found" };
+  if (effectiveStatus(existing.status, existing.endDate, today) === "closed") return { kind: "closed" };
+  const datesChanged = existing.startDate !== input.startDate || existing.endDate !== input.endDate;
+  const items = datesChanged
+    ? await db
+        .select({ item: budgetItem })
+        .from(budgetItem)
+        .innerJoin(category, eq(category.id, budgetItem.categoryId))
+        .where(eq(category.budgetId, id))
+    : [];
+  const moves = items.map(({ item }) => ({
+    item,
+    range: moveItemRange(
+      { start: item.startDate, end: item.endDate },
+      { start: existing.startDate, end: existing.endDate },
+      { start: input.startDate, end: input.endDate },
+    ),
+  }));
+  const outside = moves.find((m) => m.range === null);
+  if (outside) return { kind: "item_outside", name: outside.item.name };
+
+  return withOverlapGuard(db, userId, input, id, () =>
+    db.transaction(async (tx) => {
+      await tx
+        .update(budget)
+        .set({
+          name: input.name,
+          baseCurrency: input.baseCurrency,
+          startDate: input.startDate,
+          endDate: input.endDate,
+        })
+        .where(and(eq(budget.id, id), eq(budget.userId, userId)));
+      await tx
+        .insert(goal)
+        .values({
+          budgetId: id,
+          savingsTarget: input.savingsTarget,
+          minIncome: input.minIncome,
+          maxExpense: input.maxExpense,
+        })
+        .onConflictDoUpdate({
+          target: goal.budgetId,
+          set: {
+            savingsTarget: input.savingsTarget,
+            minIncome: input.minIncome,
+            maxExpense: input.maxExpense,
+          },
+        });
+      let unallocated = 0;
+      for (const { item, range } of moves) {
+        if (!range) continue;
+        const changed = range.start !== item.startDate || range.end !== item.endDate;
+        if (!changed) continue;
+        await tx
+          .update(budgetItem)
+          .set({ startDate: range.start, endDate: range.end })
+          .where(eq(budgetItem.id, item.id));
+        unallocated += await regenerate(tx, item.id, { ...item, startDate: range.start, endDate: range.end });
+      }
+      return { kind: "saved" as const, id, unallocated };
+    }),
+  );
+}
+
+// AC-13.15: the budget goes; its transactions stay, Confirmed and unallocated. Returns how many.
+export async function deleteBudget(db: Database, userId: string, id: string): Promise<number | null> {
+  const existing = await ownedBudget(db, userId, id);
+  if (!existing) return null;
+  return db.transaction(async (tx) => {
+    const unallocated = await unallocate(tx, await bucketIdsWhere(tx, eq(category.budgetId, id)));
+    await tx.delete(budget).where(and(eq(budget.id, id), eq(budget.userId, userId)));
+    return unallocated;
+  });
+}
+
+// ── Categories ───────────────────────────────────────────────────────────────────────────────────────
+
+export type EditResult<T = undefined> =
+  | { kind: "ok"; value: T; unallocated: number }
+  | { kind: "closed" }
+  | { kind: "not_found" }
+  | { kind: "invalid"; field: string; message: string };
+
+async function editableBudget(
+  db: Db,
+  userId: string,
+  id: string,
+  today: IsoDate,
+): Promise<Budget | "closed" | null> {
+  const row = await ownedBudget(db, userId, id);
+  if (!row) return null;
+  return effectiveStatus(row.status, row.endDate, today) === "closed" ? "closed" : row;
+}
+
+export async function addCategory(
+  db: Database,
+  userId: string,
+  budgetId: string,
+  input: CategoryInput,
+  today: IsoDate,
+): Promise<EditResult<string>> {
+  const owner = await editableBudget(db, userId, budgetId, today);
+  if (!owner) return { kind: "not_found" };
+  if (owner === "closed") return { kind: "closed" };
+  const [row] = await db
+    .insert(category)
+    .values({ budgetId, ...input })
+    .returning({ id: category.id });
+  if (!row) throw new Error("[data/addCategory] insert returned no row");
+  return { kind: "ok", value: row.id, unallocated: 0 };
+}
+
+// The category with its budget, if both belong to the user.
+async function ownedCategory(db: Db, userId: string, id: string) {
+  const [row] = await db
+    .select({ category, budget })
+    .from(category)
+    .innerJoin(budget, eq(budget.id, category.budgetId))
+    .where(and(eq(category.id, id), eq(budget.userId, userId)));
+  return row ?? null;
+}
+
+export async function deleteCategory(
+  db: Database,
+  userId: string,
+  id: string,
+  today: IsoDate,
+): Promise<EditResult> {
+  const owned = await ownedCategory(db, userId, id);
+  if (!owned) return { kind: "not_found" };
+  if (effectiveStatus(owned.budget.status, owned.budget.endDate, today) === "closed")
+    return { kind: "closed" };
+  return db.transaction(async (tx) => {
+    const unallocated = await unallocate(tx, await bucketIdsWhere(tx, eq(category.id, id)));
+    await tx.delete(category).where(eq(category.id, id));
+    return { kind: "ok" as const, value: undefined, unallocated };
+  });
+}
+
+// ── Items ────────────────────────────────────────────────────────────────────────────────────────────
+
+// The item's payor (income) or provider (expense) must be the user's own.
+async function counterpartyLinks(
+  db: Db,
+  userId: string,
+  kind: CategoryKind,
+  counterpartyId: string | null,
+): Promise<{ payorId: string | null; providerId: string | null } | "invalid"> {
+  if (!counterpartyId) return { payorId: null, providerId: null };
+  const table = kind === "income" ? payor : provider;
+  const [row] = await db
+    .select({ id: table.id })
+    .from(table)
+    .where(and(eq(table.id, counterpartyId), eq(table.userId, userId)));
+  if (!row) return "invalid";
+  return kind === "income" ? { payorId: row.id, providerId: null } : { payorId: null, providerId: row.id };
+}
+
+// The schedule fields only (what generateBuckets reads), without name, category or counterparty.
+function scheduleOf(input: ItemInput) {
+  const {
+    frequency,
+    amount,
+    startDate,
+    endDate,
+    expectedDate,
+    weekday,
+    dayOfMonth,
+    month,
+    intervalN,
+    intervalUnit,
+  } = input;
+  return {
+    frequency,
+    amount,
+    startDate,
+    endDate,
+    expectedDate,
+    weekday,
+    dayOfMonth,
+    month,
+    intervalN,
+    intervalUnit,
+  };
+}
+
+export async function saveItem(
+  db: Database,
+  userId: string,
+  budgetId: string,
+  itemId: string | null,
+  input: ItemInput,
+  today: IsoDate,
+): Promise<EditResult<string>> {
+  const owner = await editableBudget(db, userId, budgetId, today);
+  if (!owner) return { kind: "not_found" };
+  if (owner === "closed") return { kind: "closed" };
+  const target = await ownedCategory(db, userId, input.categoryId);
+  if (!target || target.budget.id !== budgetId) {
+    return { kind: "invalid", field: "categoryId", message: "Choose a category" };
+  }
+  const links = await counterpartyLinks(db, userId, target.category.kind, input.counterpartyId);
+  if (links === "invalid") {
+    return {
+      kind: "invalid",
+      field: "counterpartyId",
+      message:
+        target.category.kind === "income" ? "Choose one of your payors" : "Choose one of your providers",
+    };
+  }
+  if (itemId) {
+    const [existing] = await db
+      .select({ id: budgetItem.id })
+      .from(budgetItem)
+      .innerJoin(category, eq(category.id, budgetItem.categoryId))
+      .where(and(eq(budgetItem.id, itemId), eq(category.budgetId, budgetId)));
+    if (!existing) return { kind: "not_found" };
+  }
+  const values = { name: input.name, categoryId: input.categoryId, ...scheduleOf(input), ...links };
+  return db.transaction(async (tx) => {
+    let id = itemId;
+    if (id) {
+      await tx.update(budgetItem).set(values).where(eq(budgetItem.id, id));
+    } else {
+      const [row] = await tx.insert(budgetItem).values(values).returning({ id: budgetItem.id });
+      if (!row) throw new Error("[data/saveItem] insert returned no row");
+      id = row.id;
+    }
+    const unallocated = await regenerate(tx, id, scheduleOf(input));
+    return { kind: "ok" as const, value: id, unallocated };
+  });
+}
+
+export async function deleteItem(
+  db: Database,
+  userId: string,
+  budgetId: string,
+  itemId: string,
+  today: IsoDate,
+): Promise<EditResult> {
+  const owner = await editableBudget(db, userId, budgetId, today);
+  if (!owner) return { kind: "not_found" };
+  if (owner === "closed") return { kind: "closed" };
+  const [existing] = await db
+    .select({ id: budgetItem.id })
+    .from(budgetItem)
+    .innerJoin(category, eq(category.id, budgetItem.categoryId))
+    .where(and(eq(budgetItem.id, itemId), eq(category.budgetId, budgetId)));
+  if (!existing) return { kind: "not_found" };
+  return db.transaction(async (tx) => {
+    const unallocated = await unallocate(tx, await bucketIdsWhere(tx, eq(budgetItem.id, itemId)));
+    await tx.delete(budgetItem).where(eq(budgetItem.id, itemId));
+    return { kind: "ok" as const, value: undefined, unallocated };
+  });
+}
