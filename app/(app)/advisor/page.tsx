@@ -9,14 +9,16 @@ import { AgentPageHeader, generatedLabel } from "@/components/agents/AgentPageHe
 import { AgentEmpty, AiPausedNotice, NoBudget } from "@/components/agents/AgentStatus";
 import { AdvisorTabs } from "@/components/agents/AdvisorTabs";
 import { AdvisorView } from "@/components/agents/AdvisorView";
+import { NoFavorites, OffersView } from "@/components/agents/OffersView";
+import { sampleOffers } from "@/lib/sample/integrations";
 
 export const metadata = { title: "Advisor · Budgety" };
 
-// S-24 (F-25): Advice (AC-25.1) and Refresh (AC-25.2). The Offers tab fills in P9 with F-26.
+// S-24 (F-25): Advice (AC-25.1) and Refresh (AC-25.2). Offers tab (F-26): sample data until AG-06 is wired.
 export default async function AdvisorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; sample?: string }>;
 }): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
   const today = todayIn(profile.timezone);
@@ -27,6 +29,8 @@ export default async function AdvisorPage({
   ]);
   const tab = params.tab === "offers" ? "offers" : "advice";
   const { result, refresh, budget } = page;
+  const sample = params.sample;
+  const ai = sample === "paused" ? "paused" : refresh.ai;
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <AgentPageHeader
@@ -36,17 +40,29 @@ export default async function AdvisorPage({
         generated={
           tab === "advice" && result
             ? generatedLabel(result.generatedAt, result.trigger, locale, profile.timezone)
-            : null
+            : tab === "offers" && sample !== "empty"
+              ? "Updated weekly · last checked Dec 14"
+              : null
         }
         refresh={budget && tab === "advice" ? refresh : null}
       />
       <AdvisorTabs current={tab} />
-      {refresh.ai !== "ok" ? <AiPausedNotice stopped={refresh.ai === "stopped"} /> : null}
-      {tab === "offers" ? (
-        <AgentEmpty
-          title="Offers are on the way"
-          description="Promotions and opportunities from your favorite providers will appear here in a later update."
+      {ai !== "ok" ? (
+        <AiPausedNotice
+          stopped={ai === "stopped"}
+          detail={
+            tab === "offers"
+              ? "The Offer Scout is paused to keep this month's AI budget for things you ask for. The offers below stay."
+              : undefined
+          }
         />
+      ) : null}
+      {tab === "offers" ? (
+        sample === "empty" ? (
+          <NoFavorites />
+        ) : (
+          <OffersView offers={sampleOffers} locale={locale} />
+        )
       ) : !budget ? (
         <NoBudget />
       ) : result ? (

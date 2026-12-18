@@ -3,7 +3,7 @@ import { BotIcon, PauseCircleIcon } from "lucide-react";
 import { AI_PAUSED_MESSAGE } from "@/lib/domain/aiBudget";
 
 // AC-28.3: shown instead of (or above) results while AI is paused for the month.
-export function AiPausedNotice({ stopped }: { stopped: boolean }): ReactNode {
+export function AiPausedNotice({ stopped, detail }: { stopped: boolean; detail?: string }): ReactNode {
   return (
     <div
       role="status"
@@ -14,9 +14,10 @@ export function AiPausedNotice({ stopped }: { stopped: boolean }): ReactNode {
       <div className="flex flex-col gap-1">
         <p className="font-medium">{AI_PAUSED_MESSAGE}</p>
         <p className="text-muted-foreground">
-          {stopped
-            ? "This month's AI budget is used up, so Refresh is off too. The last result stays below."
-            : "Weekly updates are paused to keep this month's AI budget for things you ask for. Refresh still works."}
+          {detail ??
+            (stopped
+              ? "This month's AI budget is used up, so Refresh is off too. The last result stays below."
+              : "Weekly updates are paused to keep this month's AI budget for things you ask for. Refresh still works.")}
         </p>
       </div>
     </div>

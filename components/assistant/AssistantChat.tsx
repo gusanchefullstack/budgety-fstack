@@ -8,15 +8,31 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_MESSAGE_LENGTH } from "@/lib/domain/assistant";
+import type { VoiceState } from "@/lib/domain/offers";
+import { sampleTranscript } from "@/lib/sample/integrations";
+import { MicButton } from "@/components/assistant/MicButton";
 import { cn } from "@/lib/utils";
 
-type AssistantChatProps = { flow: "onboarding" | "profile"; initial: AssistantState; skip?: ReactNode };
+type AssistantChatProps = {
+  flow: "onboarding" | "profile";
+  initial: AssistantState;
+  skip?: ReactNode;
+  // AC-06.4: null while voice is off (FEATURE_VOICE).
+  voice?: VoiceState | null;
+};
 
-// S-06 / S-25 re-run (F-06). Text only; voice joins this screen in P9 (D-024).
-export function AssistantChat({ flow, initial, skip }: AssistantChatProps): ReactNode {
+// S-06 / S-25 re-run (F-06). Text, plus voice input into the same answer box (AC-06.4).
+export function AssistantChat({ flow, initial, skip, voice = null }: AssistantChatProps): ReactNode {
   const [state, formAction, pending] = useActionState(sendAssistantMessage, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const endRef = useRef<HTMLLIElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const addSpoken = (text: string) => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.value = input.value ? `${input.value} ${text}` : text;
+    input.focus();
+  };
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
@@ -52,6 +68,7 @@ export function AssistantChat({ flow, initial, skip }: AssistantChatProps): Reac
         <form ref={formRef} action={formAction} className="flex flex-col gap-2">
           <Label htmlFor="assistant-message">Your answer</Label>
           <Textarea
+            ref={inputRef}
             id="assistant-message"
             name="message"
             rows={3}
@@ -64,6 +81,9 @@ export function AssistantChat({ flow, initial, skip }: AssistantChatProps): Reac
               }
             }}
           />
+          {voice ? (
+            <MicButton voice={voice} onText={addSpoken} sample={sampleTranscript} disabled={pending} />
+          ) : null}
           <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>
             {pending ? "Thinking…" : "Send"}
           </Button>
