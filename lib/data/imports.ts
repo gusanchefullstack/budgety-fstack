@@ -1,0 +1,528 @@
+import "server-only";
+import type { FinishedImport } from "@/lib/domain/dashboard";
+import { createHash } from "node:crypto";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import type { Database } from "@/lib/data/db";
+import type { Tx } from "@/lib/data/budgets";
+import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
+import type { ImportJob } from "@/db/schema";
+import { confirmTransactions } from "@/lib/data/transactions";
+import type { IsoDate } from "@/lib/domain/dates";
+import { payorCategories, type AccountType, type PayorCategory } from "@/lib/domain/entities";
+import type {
+  AccountKind,
+  ImportEntity,
+  ImportReview,
+  ImportSummary,
+  ImportTransaction,
+} from "@/lib/domain/imports";
+import { providerCategories, type ProviderCategory } from "@/lib/domain/providers";
+import { dedupeKey, existingKeys, withOccurrences, type Staged } from "@/lib/domain/statements";
+
+// F-19 data layer: the import job, its staged rows (D-102) and the confirm step (AC-19.2, AC-19.3).
+
+export const UPLOADS_PER_HOUR = 20;
+
+export type StagedAccount = {
+  institution: string | null;
+  last4: string | null;
+  currency: string;
+  kind: AccountType;
+  suggestedName: string;
+  matchId: string | null;
+  openingCents: number | null;
+  // F-20: the Plaid account, and its balance now (cents, ours: negative when owed).
+  plaidAccountId?: string | null;
+  currentCents?: number | null;
+};
+
+type TxPayload = {
+  date: IsoDate;
+  cents: number;
+  description: string;
+  entityKey: string | null;
+  dedupeKey: string;
+  plaidId?: string;
+};
+type EntityPayload = {
+  key: string;
+  name: string;
+  category: string;
+  matchId: string | null;
+  matchName: string | null;
+  count: number;
+};
+
+export function hashKey(key: string): string {
+  return createHash("sha256").update(key).digest("hex");
+}
+
+// Architecture § 6: 20 uploads an hour per user.
+export async function createImportJob(
+  db: Database,
+  userId: string,
+  input: { fileName: string; blobPathname: string },
+): Promise<{ id: string } | "rate_limited"> {
+  const since = new Date(Date.now() - 60 * 60 * 1000);
+  const [recent] = await db
+    .select({ n: count() })
+    .from(importJob)
+    .where(and(eq(importJob.userId, userId), gte(importJob.createdAt, since)));
+  if ((recent?.n ?? 0) >= UPLOADS_PER_HOUR) return "rate_limited";
+  const [row] = await db
+    .insert(importJob)
+    .values({ userId, fileName: input.fileName.slice(0, 200), blobPathname: input.blobPathname })
+    .returning({ id: importJob.id });
+  if (!row) throw new Error("[data/createImportJob] insert returned no row");
+  return { id: row.id };
+}
+
+export async function getImportJob(db: Database, userId: string, id: string): Promise<ImportJob | null> {
+  const [row] = await db
+    .select()
+    .from(importJob)
+    .where(and(eq(importJob.id, id), eq(importJob.userId, userId)));
+  return row ?? null;
+}
+
+// The file was read (or failed): its pathname is forgotten once it is deleted (AC-19.5).
+export async function clearImportFile(db: Database, id: string): Promise<void> {
+  await db.update(importJob).set({ blobPathname: null }).where(eq(importJob.id, id));
+}
+
+export async function failImport(db: Database, id: string, error: string): Promise<void> {
+  await db
+    .update(importJob)
+    .set({ status: "failed", error, updatedAt: new Date() })
+    .where(and(eq(importJob.id, id), eq(importJob.status, "extracting")));
+}
+
+// Writes the staged review and moves the job to "review", once.
+export type Staging = { account: StagedAccount; result: Staged; counts: ImportCounts };
+
+export async function saveStaging(db: Database, id: string, staged: Staging): Promise<void> {
+  await db.transaction((tx) => writeStaging(tx, id, staged));
+}
+
+// Inside a caller's transaction: the Plaid sync stages its reviews and moves its cursor together.
+export async function writeStaging(tx: Tx, id: string, staged: Staging): Promise<void> {
+  {
+    const [job] = await tx.select().from(importJob).where(eq(importJob.id, id)).for("update");
+    if (!job || job.status !== "extracting") return;
+    await tx.insert(importRow).values({ importJobId: id, kind: "account", payload: staged.account });
+    const entities = staged.result.entities.map((e, position) => ({
+      importJobId: id,
+      kind: e.kind,
+      position,
+      payload: {
+        key: e.key,
+        name: e.name,
+        category: e.category,
+        matchId: e.matchId,
+        matchName: e.matchName,
+        count: e.count,
+      } satisfies EntityPayload,
+    }));
+    const rows = staged.result.rows.map((r, position) => ({
+      importJobId: id,
+      kind: "transaction" as const,
+      position,
+      payload: {
+        date: r.date,
+        cents: r.cents,
+        description: r.description,
+        entityKey: r.entityKey,
+        dedupeKey: r.dedupeKey,
+        ...(r.plaidId ? { plaidId: r.plaidId } : {}),
+      } satisfies TxPayload,
+      duplicate: r.duplicate,
+      include: !r.duplicate,
+    }));
+    for (const chunk of [entities, ...chunked(rows, 200)])
+      if (chunk.length) await tx.insert(importRow).values(chunk);
+    await tx
+      .update(importJob)
+      .set({ status: "review", counts: staged.counts, updatedAt: new Date() })
+      .where(eq(importJob.id, id));
+  }
+}
+
+function chunked<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+// The signed amounts already in an account between two dates, keyed like a statement's rows.
+export async function existingKeysFor(
+  db: Database,
+  accountId: string,
+  from: IsoDate,
+  to: IsoDate,
+): Promise<Set<string>> {
+  const rows = await db
+    .select({
+      date: transaction.date,
+      type: transaction.type,
+      accountId: transaction.accountId,
+      accountAmount: transaction.accountAmount,
+      toAccountAmount: transaction.toAccountAmount,
+      reversalOfId: transaction.reversalOfId,
+      description: transaction.description,
+    })
+    .from(transaction)
+    .where(
+      and(
+        or(eq(transaction.accountId, accountId), eq(transaction.toAccountId, accountId)),
+        gte(transaction.date, from),
+        lte(transaction.date, to),
+      ),
+    )
+    .orderBy(asc(transaction.date), asc(transaction.createdAt));
+  return existingKeys(
+    rows
+      .filter((r) => !r.reversalOfId)
+      .map((r) => {
+        const into = r.type === "income" || (r.type === "transfer" && r.accountId !== accountId);
+        const amount =
+          r.type === "transfer" && r.accountId !== accountId ? r.toAccountAmount : r.accountAmount;
+        const cents = Math.round(Number(amount ?? 0) * 100);
+        return { date: r.date, cents: into ? cents : -cents, description: r.description };
+      }),
+  );
+}
+
+export async function listUnfinishedImports(db: Database, userId: string): Promise<ImportSummary[]> {
+  const jobs = await db
+    .select()
+    .from(importJob)
+    .where(and(eq(importJob.userId, userId), inArray(importJob.status, ["extracting", "review"])))
+    .orderBy(desc(importJob.createdAt))
+    .limit(20);
+  return jobs.map(summaryOf);
+}
+
+// AC-21.1: finished imports for the dashboard's recent activity, newest first.
+export async function recentImports(db: Database, userId: string, limit: number): Promise<FinishedImport[]> {
+  const jobs = await db
+    .select({
+      id: importJob.id,
+      fileName: importJob.fileName,
+      counts: importJob.counts,
+      updatedAt: importJob.updatedAt,
+    })
+    .from(importJob)
+    .where(and(eq(importJob.userId, userId), eq(importJob.status, "done")))
+    .orderBy(desc(importJob.updatedAt))
+    .limit(limit);
+  return jobs.map((j) => ({
+    id: j.id,
+    fileName: j.fileName,
+    imported: j.counts.imported ?? 0,
+    finishedAt: j.updatedAt,
+  }));
+}
+
+function summaryOf(job: ImportJob): ImportSummary {
+  return {
+    id: job.id,
+    fileName: job.fileName,
+    source: job.source,
+    status: job.status,
+    createdAt: job.createdAt.toISOString(),
+    transactionCount: job.counts.transactions ?? 0,
+  };
+}
+
+const dec = (cents: number) => (Math.abs(cents) / 100).toFixed(2);
+
+export async function getImportReview(
+  db: Database,
+  userId: string,
+  id: string,
+): Promise<ImportReview | null> {
+  const job = await getImportJob(db, userId, id);
+  if (!job) return null;
+  const base = {
+    ...summaryOf(job),
+    account: null,
+    accountOptions: [],
+    transactions: [],
+    entities: [],
+    partial: Boolean(job.counts.partial),
+    tooOld: job.counts.tooOld ?? 0,
+    imported: job.counts.imported ?? 0,
+    skipped: job.counts.skipped ?? 0,
+    error: job.error,
+  } satisfies ImportReview;
+  if (job.status !== "review") return base;
+
+  const rows = await db
+    .select()
+    .from(importRow)
+    .where(eq(importRow.importJobId, id))
+    .orderBy(asc(importRow.kind), asc(importRow.position));
+  const staged = rows.find((r) => r.kind === "account")?.payload as StagedAccount | undefined;
+  if (!staged) return base;
+  const options = await db
+    .select({ id: account.id, name: account.name })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.currency, staged.currency), isNull(account.archivedAt)))
+    .orderBy(account.name);
+  const match = options.find((o) => o.id === staged.matchId) ?? null;
+  const entityRows = rows.filter((r) => r.kind === "payor" || r.kind === "provider");
+  const idByKey = new Map(entityRows.map((r) => [(r.payload as EntityPayload).key, r.id]));
+  const entities: ImportEntity[] = entityRows.map((r) => {
+    const p = r.payload as EntityPayload;
+    return {
+      id: r.id,
+      kind: r.kind as "payor" | "provider",
+      name: p.name,
+      category: p.category as PayorCategory | ProviderCategory,
+      match: p.matchId ? { id: p.matchId, name: p.matchName ?? p.name } : null,
+      transactionCount: p.count,
+    };
+  });
+  const transactions: ImportTransaction[] = rows
+    .filter((r) => r.kind === "transaction")
+    .map((r) => {
+      const p = r.payload as TxPayload;
+      return {
+        id: r.id,
+        date: p.date,
+        description: p.description,
+        amount: dec(p.cents),
+        direction: p.cents > 0 ? "in" : "out",
+        entityId: p.entityKey ? (idByKey.get(p.entityKey) ?? null) : null,
+        duplicate: r.duplicate,
+      };
+    });
+  return {
+    ...base,
+    account: {
+      institution: staged.institution,
+      last4: staged.last4,
+      currency: staged.currency,
+      kind: (["checking", "savings", "credit_card"].includes(staged.kind)
+        ? staged.kind
+        : "other") as AccountKind,
+      match,
+      suggestedName: staged.suggestedName,
+    },
+    accountOptions: [...(match ? [match] : []), ...options.filter((o) => o.id !== match?.id)],
+    transactions,
+    entities,
+  };
+}
+
+export async function discardImport(db: Database, userId: string, id: string): Promise<string | null> {
+  const [row] = await db
+    .delete(importJob)
+    .where(and(eq(importJob.id, id), eq(importJob.userId, userId)))
+    .returning({ blobPathname: importJob.blobPathname });
+  return row?.blobPathname ?? null;
+}
+
+export type ConfirmChoices = {
+  account: { kind: "existing"; id: string } | { kind: "new"; name: string };
+  transactionIds: string[];
+  create: { id: string; name: string; category: string }[];
+};
+
+export type ConfirmResult =
+  | { kind: "ok"; imported: number; skipped: number }
+  | { kind: "not_found" }
+  | { kind: "invalid"; message: string };
+
+const asCategory = <T extends string>(list: readonly T[], value: string): T =>
+  (list as readonly string[]).includes(value) ? (value as T) : ("other" as T);
+
+// AC-19.2 / AC-19.3: creates the chosen account, payors and providers and the selected transactions in one
+// DB transaction (Pending), then confirms them, which moves balances and runs the allocation rule (AC-18.5).
+// Duplicates are checked again against the chosen account; the unique index catches the rest.
+export async function confirmImport(
+  db: Database,
+  userId: string,
+  id: string,
+  choices: ConfirmChoices,
+): Promise<ConfirmResult> {
+  const job = await getImportJob(db, userId, id);
+  if (!job || job.status !== "review") return { kind: "not_found" };
+  const rows = await db.select().from(importRow).where(eq(importRow.importJobId, id));
+  const staged = rows.find((r) => r.kind === "account")?.payload as StagedAccount | undefined;
+  if (!staged) return { kind: "not_found" };
+
+  let target: { id: string; currency: string } | null = null;
+  if (choices.account.kind === "existing") {
+    const [a] = await db
+      .select({ id: account.id, currency: account.currency })
+      .from(account)
+      .where(and(eq(account.id, choices.account.id), eq(account.userId, userId), isNull(account.archivedAt)));
+    if (!a || a.currency !== staged.currency)
+      return { kind: "invalid", message: `Choose one of your ${staged.currency} accounts` };
+    target = a;
+  } else if (!choices.account.name.trim()) return { kind: "invalid", message: "Give the new account a name" };
+
+  const wanted = new Set(choices.transactionIds);
+  const selected = rows
+    .filter((r) => r.kind === "transaction" && wanted.has(r.id) && !r.duplicate)
+    .sort((a, b) => a.position - b.position)
+    .map((r) => r.payload as TxPayload);
+  if (selected.length === 0) return { kind: "invalid", message: "Select at least one transaction" };
+
+  // Rows already in the chosen account (an overlapping statement, or a second tab) are skipped.
+  let keep = selected;
+  if (target) {
+    const dates = selected.map((r) => r.date).sort();
+    const have = await existingKeysFor(db, target.id, dates[0]!, dates[dates.length - 1]!);
+    const keys = withOccurrences(selected.map((r) => dedupeKey(r.date, r.cents, r.description)));
+    keep = selected.filter((_, i) => !have.has(keys[i]!));
+  }
+
+  const entityRows = new Map(
+    rows.filter((r) => r.kind === "payor" || r.kind === "provider").map((r) => [r.id, r]),
+  );
+  const createById = new Map(choices.create.map((c) => [c.id, c]));
+
+  const source = job.source;
+  // A linked account starts where the bank is now, less what this import adds (confirming moves the balance).
+  const openingCents =
+    staged.currentCents !== null && staged.currentCents !== undefined
+      ? staged.currentCents - keep.reduce((sum, r) => sum + r.cents, 0)
+      : (staged.openingCents ?? 0);
+
+  const inserted = await db.transaction(async (tx) => {
+    const [locked] = await tx.select().from(importJob).where(eq(importJob.id, id)).for("update");
+    if (!locked || locked.status !== "review") return null;
+
+    let accountId = target?.id ?? "";
+    if (!target) {
+      const name = choices.account.kind === "new" ? choices.account.name.trim().slice(0, 100) : "";
+      const [created] = await tx
+        .insert(account)
+        .values({
+          userId,
+          name,
+          institution: staged.institution ?? name,
+          type: staged.kind,
+          currency: staged.currency,
+          balance: (openingCents / 100).toFixed(2),
+          source,
+          plaidAccountId: staged.plaidAccountId ?? null,
+        })
+        .returning({ id: account.id });
+      accountId = created!.id;
+    } else if (staged.plaidAccountId) {
+      // An account the user picked for a linked one remembers it, so the next refresh matches it.
+      await tx
+        .update(account)
+        .set({ plaidAccountId: staged.plaidAccountId })
+        .where(and(eq(account.id, accountId), isNull(account.plaidAccountId)));
+    }
+
+    // Entity key → payor/provider id: matched ones (still the user's and not archived) or newly created.
+    const linkByKey = new Map<string, { payorId: string | null; providerId: string | null }>();
+    for (const row of entityRows.values()) {
+      const p = row.payload as EntityPayload;
+      const kind = row.kind as "payor" | "provider";
+      let entityId: string | null = null;
+      if (p.matchId) {
+        const table = kind === "payor" ? payor : provider;
+        const [m] = await tx
+          .select({ id: table.id })
+          .from(table)
+          .where(and(eq(table.id, p.matchId), eq(table.userId, userId), isNull(table.archivedAt)));
+        entityId = m?.id ?? null;
+      } else {
+        const choice = createById.get(row.id);
+        const name = choice?.name.trim().slice(0, 100);
+        if (choice && name) {
+          if (kind === "payor") {
+            const [c] = await tx
+              .insert(payor)
+              .values({
+                userId,
+                name,
+                category: asCategory(payorCategories, choice.category),
+                currency: staged.currency,
+              })
+              .returning({ id: payor.id });
+            entityId = c!.id;
+          } else {
+            const [c] = await tx
+              .insert(provider)
+              .values({
+                userId,
+                name,
+                category: asCategory(providerCategories, choice.category),
+                currency: staged.currency,
+              })
+              .returning({ id: provider.id });
+            entityId = c!.id;
+          }
+        }
+      }
+      linkByKey.set(p.key, {
+        payorId: kind === "payor" ? entityId : null,
+        providerId: kind === "provider" ? entityId : null,
+      });
+    }
+
+    const keys = withOccurrences(keep.map((r) => dedupeKey(r.date, r.cents, r.description)));
+    const values = keep.map((r, i) => {
+      const link = r.entityKey ? linkByKey.get(r.entityKey) : undefined;
+      const amount = dec(r.cents);
+      return {
+        userId,
+        type: r.cents > 0 ? ("income" as const) : ("expense" as const),
+        date: r.date,
+        amount,
+        currency: staged.currency,
+        description: r.description,
+        accountId,
+        payorId: r.cents > 0 ? (link?.payorId ?? null) : null,
+        providerId: r.cents < 0 ? (link?.providerId ?? null) : null,
+        source,
+        plaidTransactionId: r.plaidId ?? null,
+        status: "pending" as const,
+        accountAmount: amount,
+        dedupeHash: hashKey(keys[i]!),
+      };
+    });
+    const ids: string[] = [];
+    for (const chunk of chunked(values, 200)) {
+      const out = await tx
+        .insert(transaction)
+        .values(chunk)
+        // Either unique index: the same row in the account, or a Plaid transaction already imported.
+        .onConflictDoNothing()
+        .returning({ id: transaction.id });
+      ids.push(...out.map((o) => o.id));
+    }
+    await tx.delete(importRow).where(eq(importRow.importJobId, id));
+    await tx
+      .update(importJob)
+      .set({
+        status: "done",
+        counts: { ...locked.counts, imported: ids.length, skipped: selected.length - ids.length },
+        updatedAt: new Date(),
+      })
+      .where(eq(importJob.id, id));
+    return ids;
+  });
+  if (!inserted) return { kind: "not_found" };
+  await confirmTransactions(db, userId, inserted);
+  return { kind: "ok", imported: inserted.length, skipped: selected.length - inserted.length };
+}
+
+// Files whose import never got past extraction, for the orphan sweep (architecture § 4: older than 1 h).
+export async function orphanImportFiles(
+  db: Database,
+  olderThan: Date,
+): Promise<{ id: string; pathname: string }[]> {
+  const rows = await db
+    .select({ id: importJob.id, pathname: importJob.blobPathname })
+    .from(importJob)
+    .where(and(lte(importJob.updatedAt, olderThan), isNotNull(importJob.blobPathname)));
+  return rows.filter((r): r is { id: string; pathname: string } => Boolean(r.pathname));
+}

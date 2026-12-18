@@ -49,5 +49,9 @@ export default defineConfig([
     "playwright-report/**",
     "test-results/**",
     "coverage/**",
+    // eve build output
+    ".eve/**",
+    "agents/*/.output/**",
+    "agents/*/.eve/**",
   ]),
 ]);

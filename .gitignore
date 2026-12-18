@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -45,3 +45,11 @@ next-env.d.ts
 /test-results
 /coverage
 .env*.local
+
+# eve build output
+.eve/
+agents/*/.output/
+agents/*/.eve/
+
+# R-03 spike: real statements stay on this machine (D-101)
+/spikes/r03/real/

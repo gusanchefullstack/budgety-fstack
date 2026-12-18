@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withEve } from "eve/next";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -12,4 +13,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// eve runs the agents in agents/<name>/agent as their own service next to the app, under /eve/<name>/v1/*.
+export default withEve(nextConfig);

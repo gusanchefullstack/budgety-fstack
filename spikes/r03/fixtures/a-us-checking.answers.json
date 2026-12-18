@@ -1,0 +1,208 @@
+{
+  "account": {
+    "institution": "Northwind Bank",
+    "last4": "4821",
+    "currency": "USD",
+    "kind": "checking"
+  },
+  "period": {
+    "from": "2027-02-01",
+    "to": "2027-02-28"
+  },
+  "openingBalance": 3248.17,
+  "closingBalance": 6195.22,
+  "transactions": [
+    {
+      "date": "2027-02-01",
+      "description": "ACH DEBIT PUGET SOUND ENERGY AUTOPAY",
+      "counterparty": "Puget Sound Energy",
+      "amount": -66.52
+    },
+    {
+      "date": "2027-02-02",
+      "description": "POS PURCHASE STARBUCKS #10482 SEATTLE WA",
+      "counterparty": "Starbucks",
+      "amount": -5.51
+    },
+    {
+      "date": "2027-02-03",
+      "description": "ATM WITHDRAWAL 1200 MAIN ST",
+      "counterparty": null,
+      "amount": -144.53
+    },
+    {
+      "date": "2027-02-03",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -32.96
+    },
+    {
+      "date": "2027-02-05",
+      "description": "ONLINE PMT COMCAST XFINITY 8155",
+      "counterparty": "Comcast Xfinity",
+      "amount": -78.65
+    },
+    {
+      "date": "2027-02-06",
+      "description": "POS PURCHASE TARGET T-1427 KIRKLAND WA",
+      "counterparty": "Target",
+      "amount": -112.15
+    },
+    {
+      "date": "2027-02-06",
+      "description": "CHECKCARD 0212 SHELL OIL 57442 REDMOND WA",
+      "counterparty": "Shell",
+      "amount": -61.64
+    },
+    {
+      "date": "2027-02-07",
+      "description": "ZELLE FROM MARIA GOMEZ RENT SHARE",
+      "counterparty": "Maria Gomez",
+      "amount": 634.58
+    },
+    {
+      "date": "2027-02-08",
+      "description": "POS PURCHASE TARGET T-1427 KIRKLAND WA",
+      "counterparty": "Target",
+      "amount": -39.67
+    },
+    {
+      "date": "2027-02-09",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -76.64
+    },
+    {
+      "date": "2027-02-09",
+      "description": "ATM WITHDRAWAL 1200 MAIN ST",
+      "counterparty": null,
+      "amount": -67.04
+    },
+    {
+      "date": "2027-02-11",
+      "description": "POS PURCHASE TARGET T-1427 KIRKLAND WA",
+      "counterparty": "Target",
+      "amount": -18.55
+    },
+    {
+      "date": "2027-02-11",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -83.84
+    },
+    {
+      "date": "2027-02-12",
+      "description": "ZELLE TO JORDAN LEE REF 8841",
+      "counterparty": "Jordan Lee",
+      "amount": -114.04
+    },
+    {
+      "date": "2027-02-14",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -138.24
+    },
+    {
+      "date": "2027-02-14",
+      "description": "INTEREST PAYMENT",
+      "counterparty": null,
+      "amount": 2.22
+    },
+    {
+      "date": "2027-02-15",
+      "description": "ACH DEBIT PUGET SOUND ENERGY AUTOPAY",
+      "counterparty": "Puget Sound Energy",
+      "amount": -82.95
+    },
+    {
+      "date": "2027-02-16",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -123.73
+    },
+    {
+      "date": "2027-02-17",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -128.06
+    },
+    {
+      "date": "2027-02-18",
+      "description": "CHECKCARD 0212 SHELL OIL 57442 REDMOND WA",
+      "counterparty": "Shell",
+      "amount": -48.65
+    },
+    {
+      "date": "2027-02-18",
+      "description": "POS PURCHASE TARGET T-1427 KIRKLAND WA",
+      "counterparty": "Target",
+      "amount": -61.08
+    },
+    {
+      "date": "2027-02-19",
+      "description": "ONLINE PMT COMCAST XFINITY 8155",
+      "counterparty": "Comcast Xfinity",
+      "amount": -91.33
+    },
+    {
+      "date": "2027-02-20",
+      "description": "ONLINE PMT COMCAST XFINITY 8155",
+      "counterparty": "Comcast Xfinity",
+      "amount": -76.09
+    },
+    {
+      "date": "2027-02-21",
+      "description": "ACH DEPOSIT ACME CORP PAYROLL PPD",
+      "counterparty": "Acme Corp",
+      "amount": 2339.95
+    },
+    {
+      "date": "2027-02-22",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -112.42
+    },
+    {
+      "date": "2027-02-23",
+      "description": "ATM WITHDRAWAL 1200 MAIN ST",
+      "counterparty": null,
+      "amount": -175.19
+    },
+    {
+      "date": "2027-02-23",
+      "description": "ACH DEBIT PUGET SOUND ENERGY AUTOPAY",
+      "counterparty": "Puget Sound Energy",
+      "amount": -74.51
+    },
+    {
+      "date": "2027-02-25",
+      "description": "POS PURCHASE STARBUCKS #10482 SEATTLE WA",
+      "counterparty": "Starbucks",
+      "amount": -5.23
+    },
+    {
+      "date": "2027-02-25",
+      "description": "POS PURCHASE WHOLE FOODS MKT #233 BELLEVUE WA",
+      "counterparty": "Whole Foods Market",
+      "amount": -123.86
+    },
+    {
+      "date": "2027-02-27",
+      "description": "POS PURCHASE TARGET T-1427 KIRKLAND WA",
+      "counterparty": "Target",
+      "amount": -22.36
+    },
+    {
+      "date": "2027-02-27",
+      "description": "ATM WITHDRAWAL 1200 MAIN ST",
+      "counterparty": null,
+      "amount": -110.46
+    },
+    {
+      "date": "2027-02-28",
+      "description": "ACH DEPOSIT ACME CORP PAYROLL PPD",
+      "counterparty": "Acme Corp",
+      "amount": 2246.2
+    }
+  ]
+}

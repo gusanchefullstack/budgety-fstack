@@ -22,6 +22,11 @@ export const eventSchemas = {
     })
     .strict(),
   account_deleted: z.object({}).strict(),
+  // P9: counts only, never offer, bank or spoken text.
+  offers_found: z.object({ count: z.number().int().min(0).max(100) }).strict(),
+  digest_sent: z.object({}).strict(),
+  bank_connected: z.object({}).strict(),
+  voice_used: z.object({}).strict(),
 } as const;
 
 export type EventName = keyof typeof eventSchemas;

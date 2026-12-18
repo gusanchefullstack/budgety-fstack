@@ -1,0 +1,484 @@
+{
+  "account": {
+    "institution": "Banca Aurora",
+    "last4": "1332",
+    "currency": "EUR",
+    "kind": "checking"
+  },
+  "period": {
+    "from": "2027-01-01",
+    "to": "2027-01-31"
+  },
+  "openingBalance": 5123.4,
+  "closingBalance": 8994.66,
+  "transactions": [
+    {
+      "date": "2027-01-01",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -17.46
+    },
+    {
+      "date": "2027-01-01",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -33.04
+    },
+    {
+      "date": "2027-01-01",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -13.85
+    },
+    {
+      "date": "2027-01-02",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -34.92
+    },
+    {
+      "date": "2027-01-02",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -10.38
+    },
+    {
+      "date": "2027-01-03",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -48.79
+    },
+    {
+      "date": "2027-01-03",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -41.25
+    },
+    {
+      "date": "2027-01-03",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -52.8
+    },
+    {
+      "date": "2027-01-04",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -52.92
+    },
+    {
+      "date": "2027-01-04",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -25.32
+    },
+    {
+      "date": "2027-01-05",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -63.73
+    },
+    {
+      "date": "2027-01-05",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -46.17
+    },
+    {
+      "date": "2027-01-06",
+      "description": "BIZUM RECIBIDO DE PABLO RUIZ",
+      "counterparty": "Pablo Ruiz",
+      "amount": 70.26
+    },
+    {
+      "date": "2027-01-06",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -46.8
+    },
+    {
+      "date": "2027-01-06",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -57.29
+    },
+    {
+      "date": "2027-01-07",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -18.98
+    },
+    {
+      "date": "2027-01-07",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -34.7
+    },
+    {
+      "date": "2027-01-07",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -5.81
+    },
+    {
+      "date": "2027-01-08",
+      "description": "RECIBO IBERDROLA CLIENTES SAU",
+      "counterparty": "Iberdrola",
+      "amount": -51.15
+    },
+    {
+      "date": "2027-01-08",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -63.76
+    },
+    {
+      "date": "2027-01-08",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -39.65
+    },
+    {
+      "date": "2027-01-09",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -33.41
+    },
+    {
+      "date": "2027-01-09",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -39.6
+    },
+    {
+      "date": "2027-01-10",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -21.8
+    },
+    {
+      "date": "2027-01-10",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -117.99
+    },
+    {
+      "date": "2027-01-11",
+      "description": "TRANSFERENCIA RECIBIDA NOMINA TECNOLOGIAS LEVANTE SL",
+      "counterparty": "Tecnologias Levante SL",
+      "amount": 2226.61
+    },
+    {
+      "date": "2027-01-11",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -66.38
+    },
+    {
+      "date": "2027-01-11",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -51.55
+    },
+    {
+      "date": "2027-01-12",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -51.29
+    },
+    {
+      "date": "2027-01-12",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -15.11
+    },
+    {
+      "date": "2027-01-13",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -49.83
+    },
+    {
+      "date": "2027-01-13",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -44.75
+    },
+    {
+      "date": "2027-01-14",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -3.84
+    },
+    {
+      "date": "2027-01-14",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -6.68
+    },
+    {
+      "date": "2027-01-14",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -82.63
+    },
+    {
+      "date": "2027-01-14",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -69.46
+    },
+    {
+      "date": "2027-01-15",
+      "description": "RECIBO IBERDROLA CLIENTES SAU",
+      "counterparty": "Iberdrola",
+      "amount": -65.74
+    },
+    {
+      "date": "2027-01-15",
+      "description": "RECIBO IBERDROLA CLIENTES SAU",
+      "counterparty": "Iberdrola",
+      "amount": -106.12
+    },
+    {
+      "date": "2027-01-16",
+      "description": "BIZUM RECIBIDO DE PABLO RUIZ",
+      "counterparty": "Pablo Ruiz",
+      "amount": 67.21
+    },
+    {
+      "date": "2027-01-16",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -69.42
+    },
+    {
+      "date": "2027-01-17",
+      "description": "RECIBO IBERDROLA CLIENTES SAU",
+      "counterparty": "Iberdrola",
+      "amount": -81.86
+    },
+    {
+      "date": "2027-01-17",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -55.58
+    },
+    {
+      "date": "2027-01-18",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -44.48
+    },
+    {
+      "date": "2027-01-18",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -24.7
+    },
+    {
+      "date": "2027-01-18",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -41.25
+    },
+    {
+      "date": "2027-01-18",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -4.05
+    },
+    {
+      "date": "2027-01-19",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -56.5
+    },
+    {
+      "date": "2027-01-19",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -69.89
+    },
+    {
+      "date": "2027-01-20",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -55.3
+    },
+    {
+      "date": "2027-01-20",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -25.61
+    },
+    {
+      "date": "2027-01-21",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -54.82
+    },
+    {
+      "date": "2027-01-21",
+      "description": "TRANSFERENCIA RECIBIDA NOMINA TECNOLOGIAS LEVANTE SL",
+      "counterparty": "Tecnologias Levante SL",
+      "amount": 2299.55
+    },
+    {
+      "date": "2027-01-21",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -23.6
+    },
+    {
+      "date": "2027-01-22",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -10.38
+    },
+    {
+      "date": "2027-01-22",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -19.11
+    },
+    {
+      "date": "2027-01-22",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -38.67
+    },
+    {
+      "date": "2027-01-23",
+      "description": "RECIBO IBERDROLA CLIENTES SAU",
+      "counterparty": "Iberdrola",
+      "amount": -89.53
+    },
+    {
+      "date": "2027-01-23",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -25.82
+    },
+    {
+      "date": "2027-01-24",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -37.92
+    },
+    {
+      "date": "2027-01-24",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -36.09
+    },
+    {
+      "date": "2027-01-25",
+      "description": "RECIBO IBERDROLA CLIENTES SAU",
+      "counterparty": "Iberdrola",
+      "amount": -106.78
+    },
+    {
+      "date": "2027-01-25",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -37.17
+    },
+    {
+      "date": "2027-01-25",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -9.86
+    },
+    {
+      "date": "2027-01-26",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -11.2
+    },
+    {
+      "date": "2027-01-26",
+      "description": "BIZUM RECIBIDO DE PABLO RUIZ",
+      "counterparty": "Pablo Ruiz",
+      "amount": 47.87
+    },
+    {
+      "date": "2027-01-26",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -18.09
+    },
+    {
+      "date": "2027-01-27",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -135.74
+    },
+    {
+      "date": "2027-01-27",
+      "description": "RETIRADA CAJERO OFICINA 0045",
+      "counterparty": null,
+      "amount": -43.78
+    },
+    {
+      "date": "2027-01-28",
+      "description": "COMPRA TARJ. FARMACIA SOLER",
+      "counterparty": "Farmacia Soler",
+      "amount": -13.84
+    },
+    {
+      "date": "2027-01-28",
+      "description": "RECIBO MOVISTAR TELEFONICA",
+      "counterparty": "Movistar",
+      "amount": -34.27
+    },
+    {
+      "date": "2027-01-28",
+      "description": "COMPRA TARJ. RENFE VIAJEROS",
+      "counterparty": "Renfe",
+      "amount": -62.19
+    },
+    {
+      "date": "2027-01-29",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -16.01
+    },
+    {
+      "date": "2027-01-29",
+      "description": "COMPRA TARJ. MERCADONA VALENCIA",
+      "counterparty": "Mercadona",
+      "amount": -48.87
+    },
+    {
+      "date": "2027-01-30",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -49.24
+    },
+    {
+      "date": "2027-01-30",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -2.61
+    },
+    {
+      "date": "2027-01-31",
+      "description": "BIZUM ENVIADO A LUCIA MARTIN",
+      "counterparty": "Lucia Martin",
+      "amount": -42.37
+    },
+    {
+      "date": "2027-01-31",
+      "description": "COMPRA TARJ. CAFETERIA LA PLAZA",
+      "counterparty": "Cafeteria La Plaza",
+      "amount": -11.5
+    },
+    {
+      "date": "2027-01-31",
+      "description": "TRANSFERENCIA RECIBIDA NOMINA TECNOLOGIAS LEVANTE SL",
+      "counterparty": "Tecnologias Levante SL",
+      "amount": 2252.81
+    }
+  ]
+}

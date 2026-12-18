@@ -15,6 +15,11 @@ describe("AC-27.1 key events are defined", () => {
         "report_exported",
         "signed_up",
         "transaction_created",
+        // P9 (build-log task 8)
+        "offers_found",
+        "digest_sent",
+        "bank_connected",
+        "voice_used",
       ].sort(),
     );
   });

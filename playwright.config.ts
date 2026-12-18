@@ -34,7 +34,8 @@ export default defineConfig({
   webServer: externalBaseUrl
     ? undefined
     : {
-        command: `pnpm build && pnpm start --port ${port}`,
+        // eve agents need their own production build before `next start` can run them (eve/next).
+        command: `pnpm build:agents && pnpm build && pnpm start --port ${port}`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 300000,
@@ -45,6 +46,22 @@ export default defineConfig({
           APP_URL: baseURL,
           NEXT_PUBLIC_POSTHOG_KEY: "",
           NEXT_PUBLIC_POSTHOG_HOST: "",
+          // Every paid or shared service runs as a deterministic fake (D-079): no Claude, Maps, Blob or email.
+          INTEGRATIONS_MODE: "fake",
+          ANTHROPIC_API_KEY: "",
+          GOOGLE_MAPS_SERVER_KEY: "",
+          NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
+          BLOB_READ_WRITE_TOKEN: "",
+          RESEND_API_KEY: "",
+          POSTHOG_PERSONAL_API_KEY: "",
+          // A dummy publishable token: logo URLs are built, and the tests intercept img.logo.dev.
+          NEXT_PUBLIC_LOGO_DEV_TOKEN: "pk_e2e_fake",
+          EVE_SERVICE_TOKEN: randomBytes(32).toString("base64"),
+          // P9 (D-079): the fake Plaid bank; a throwaway key seals its tokens.
+          FEATURE_PLAID: "1",
+          PLAID_CLIENT_ID: "",
+          PLAID_SECRET: "",
+          ENCRYPTION_KEY: randomBytes(32).toString("base64"),
         },
       },
 });

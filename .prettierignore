@@ -4,3 +4,7 @@ pnpm-lock.yaml
 db/migrations
 docs
 mydocs
+.eve
+agents/*/.output
+agents/*/.eve
+agents/*/agent/instructions.md
