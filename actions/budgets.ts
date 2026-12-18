@@ -9,8 +9,10 @@ import { captureServerEvent } from "@/lib/analytics/server";
 import { assistedDraft } from "@/lib/data/assisted";
 import { getDb } from "@/lib/data/db";
 import { NO_HISTORY, readAssistedLines } from "@/lib/domain/assistedBudget";
+import { buildAutomaticBudget } from "@/lib/agents/buildBudget";
 import {
   addCategory,
+  approveDraft,
   createBudget,
   type AssistedItemInput,
   deleteBudget,
@@ -59,6 +61,9 @@ export async function saveBudgetAction(
 ): Promise<EntityFormState<string>> {
   const { userId, today } = await session();
   const values = formFields(formData, budgetFields);
+  // F-15: the Budget Builder proposes the goal, so Automatic doesn't ask for one.
+  const automatic = !formData.get("id") && formData.get("mode") === "automatic";
+  if (automatic && !values.savingsTarget) values.savingsTarget = "0";
   const rawId = formData.get("id");
   const editing = typeof rawId === "string" && rawId !== "";
   const id = idOf(formData, "id");
@@ -68,6 +73,14 @@ export async function saveBudgetAction(
   if (id && !existing) return { error: NOT_FOUND, values };
   const parsed = parseBudgetForm(values, today, existing?.startDate);
   if (!parsed.ok) return { errors: parsed.errors, values };
+
+  // AC-15.1: Automatic runs AG-01 and opens its Draft in the editor; AC-15.3 on failure.
+  if (automatic) {
+    const built = await buildAutomaticBudget(db, userId, parsed.data, today);
+    if (!built.ok) return { error: built.error, values };
+    refresh(built.id);
+    redirect(`/budgets/${built.id}`);
+  }
 
   // F-14: an Assisted budget is created with the suggested lines the user kept (AC-14.2).
   const assisted = !id && formData.get("mode") === "assisted";
@@ -193,4 +206,18 @@ export async function deleteBudgetAction(_state: DeleteState, formData: FormData
   if (result === null) return { error: NOT_FOUND };
   refresh();
   redirect(result > 0 ? `/budgets?unallocated=${result}` : "/budgets");
+}
+
+// AC-15.2 / D-116: Approve makes the Draft active (overlap checked now); Discard deletes it.
+export async function approveDraftAction(_state: DeleteState, formData: FormData): Promise<DeleteState> {
+  const { userId } = await session();
+  const id = idOf(formData, "id");
+  if (!id) return { error: NOT_FOUND };
+  const result = await approveDraft(getDb(), userId, id);
+  if (result.kind === "not_found") return { error: NOT_FOUND };
+  if (result.kind === "overlap") return { error: BUDGET_MESSAGES.overlaps(result.name) };
+  captureServerEvent(userId, "budget_created", { mode: "automatic" });
+  refresh(id);
+  revalidatePath("/dashboard");
+  redirect(`/budgets/${id}`);
 }

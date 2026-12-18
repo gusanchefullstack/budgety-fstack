@@ -14,6 +14,8 @@ import { DeleteCategoryButton } from "./DeleteCategoryButton";
 
 type BudgetCategoriesProps = {
   budget: { id: string; startDate: IsoDate; endDate: IsoDate; baseCurrency: string };
+  // AC-15.1: the Budget Builder's reason per category id (Automatic drafts).
+  rationales?: Record<string, string>;
   kind: CategoryKind;
   categories: CategoryView[];
   locale: string;
@@ -42,6 +44,7 @@ export function BudgetCategories({
   locale,
   today,
   editable,
+  rationales,
 }: BudgetCategoriesProps): ReactNode {
   const money = (amount: string) => formatMoney(amount, budget.baseCurrency, locale);
   const shown = categories.filter((category) => category.kind === kind);
@@ -78,6 +81,11 @@ export function BudgetCategories({
             <span className="ml-auto text-sm text-muted-foreground tabular-nums">
               {money(planned(category.items))}
             </span>
+            {rationales?.[category.id] ? (
+              <p className="basis-full text-sm text-muted-foreground" data-testid="draft-rationale">
+                {rationales[category.id]}
+              </p>
+            ) : null}
             {editable ? (
               <span className="flex gap-1">
                 <Link

@@ -63,6 +63,8 @@ export type BudgetDetail = BudgetSummary & {
   minIncome: string | null;
   maxExpense: string | null;
   categories: CategoryView[];
+  // AC-15.1: the Budget Builder's summary and a rationale per category id (Automatic budgets only).
+  rationale?: { summary: string; categories: Record<string, string> } | null;
 };
 
 // F-12 for S-09.

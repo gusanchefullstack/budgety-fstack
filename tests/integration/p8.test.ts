@@ -18,6 +18,7 @@ import {
 import type { BudgetInput, ItemInput } from "@/lib/domain/budgetForms";
 import type { AdviceView, AnalysisView, ForecastView } from "@/lib/domain/agentViews";
 import { AI_PAUSED_MESSAGE } from "@/lib/domain/aiBudget";
+import { AUTOMATIC_FAILED_MESSAGE } from "@/lib/domain/agentViews";
 import { createAuthUser, deleteAuthUser } from "./support";
 
 vi.mock("server-only", () => ({}));
@@ -35,6 +36,7 @@ const { batchPort } = await import("@/lib/agents/batch");
 const txs = await import("@/lib/data/transactions");
 const suggest = await import("@/lib/agents/suggest");
 const suggestionData = await import("@/lib/data/allocationSuggestions");
+const build = await import("@/lib/agents/buildBudget");
 const TODAY = "2027-03-20";
 const NOW = new Date("2027-03-20T12:00:00Z");
 
@@ -50,6 +52,7 @@ afterAll(async () => {
 afterEach(() => {
   delete process.env.FAKE_ANALYST_FAIL;
   delete process.env.FAKE_ALLOCATOR_FAIL;
+  delete process.env.FAKE_BUILDER_FAIL;
 });
 
 async function user(): Promise<string> {
@@ -449,5 +452,124 @@ describe("P8 AG-02 suggestions (F-18, AC-18.3, AC-18.4, D-113)", () => {
     expect((await suggestionData.suggestionViews(db, owner, [id])).get(id)).toEqual({ state: "none" });
     const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
     expect(logs.some((l) => l.level === "error")).toBe(true);
+  });
+});
+
+describe("P8 AG-01 Automatic budgets (F-15, D-116)", () => {
+  // Three months of salary and rent on the 2027 household budget, so there is history to build from.
+  async function withHistory(owner: string): Promise<void> {
+    await household(owner);
+    const [acct] = await db
+      .insert(account)
+      .values({
+        userId: owner,
+        name: "Main",
+        institution: "Bank",
+        type: "checking",
+        currency: "USD",
+        balance: "9000",
+      })
+      .returning({ id: account.id });
+    const [pay] = await db.select({ id: payor.id }).from(payor).where(eq(payor.userId, owner));
+    const [prov] = await db.select({ id: provider.id }).from(provider).where(eq(provider.userId, owner));
+    for (const m of ["01", "02", "03"]) {
+      for (const [type, amount, payorId, providerId] of [
+        ["income", "3000", pay!.id, null],
+        ["expense", "1000", null, prov!.id],
+      ] as const) {
+        const saved = await txs.saveTransaction(db, owner, null, {
+          type,
+          accountId: acct!.id,
+          date: `2027-${m}-05`,
+          amount,
+          currency: "USD",
+          description: "",
+          toAccountId: null,
+          payorId,
+          providerId,
+        });
+        if (saved.kind !== "ok") throw new Error(saved.kind);
+      }
+    }
+  }
+  const input = (startDate: string, endDate: string): BudgetInput => ({
+    ...budgetInput,
+    name: `Auto ${startDate.slice(0, 4)}`,
+    startDate,
+    endDate,
+    savingsTarget: "0",
+  });
+
+  it("AC-15.1 / AC-15.2 the draft is saved as a Draft with rationales; it takes no allocations; Approve checks overlap", async () => {
+    const owner = await user();
+    await withHistory(owner);
+    const built = await build.buildAutomaticBudget(db, owner, input("2028-01-01", "2028-12-31"), TODAY);
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const draft = await budgets.getBudget(db, owner, built.id);
+    expect(draft).toMatchObject({ status: "draft", mode: "automatic" });
+    expect(draft!.rationale?.summary).toContain("Test draft");
+    expect(Object.values(draft!.rationale?.categories ?? {})).toHaveLength(draft!.categories.length);
+    expect(draft!.categories.map((c) => [c.kind, c.items.map((i) => [i.name, i.amount])])).toEqual(
+      expect.arrayContaining([
+        ["income", [["Acme", "3000.0000"]]],
+        ["expense", [["Landlord", "1000.0000"]]],
+      ]),
+    );
+    expect(Number(draft!.savingsTarget)).toBeGreaterThan(0);
+
+    // AC-15.2: nothing allocates into a Draft.
+    const [acct] = await db.select({ id: account.id }).from(account).where(eq(account.userId, owner));
+    const [pay] = await db.select({ id: payor.id }).from(payor).where(eq(payor.userId, owner));
+    const into = await txs.saveTransaction(db, owner, null, {
+      type: "income",
+      accountId: acct!.id,
+      date: "2028-01-05",
+      amount: "3000",
+      currency: "USD",
+      description: "",
+      toAccountId: null,
+      payorId: pay!.id,
+      providerId: null,
+    });
+    if (into.kind !== "ok") throw new Error(into.kind);
+    const [row] = await db.select().from(transaction).where(eq(transaction.id, into.id));
+    expect(row).toMatchObject({ status: "confirmed", bucketId: null });
+
+    // A second draft over the active 2027 budget is fine until Approve.
+    const overlapping = await build.buildAutomaticBudget(db, owner, input("2027-06-01", "2028-05-31"), TODAY);
+    expect(overlapping.ok).toBe(true);
+    if (!overlapping.ok) return;
+    expect(await budgets.approveDraft(db, owner, overlapping.id)).toEqual({
+      kind: "overlap",
+      name: "Household",
+    });
+
+    const other = await user();
+    expect(await budgets.approveDraft(db, other, built.id)).toEqual({ kind: "not_found" });
+    expect(await budgets.approveDraft(db, owner, built.id)).toEqual({ kind: "approved" });
+    expect((await budgets.getBudget(db, owner, built.id))?.status).toBe("active");
+    expect(await budgets.approveDraft(db, owner, built.id)).toEqual({ kind: "not_found" });
+
+    const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
+    expect(logs.filter((l) => l.agent === "AG-01")).toHaveLength(2);
+    expect(JSON.stringify(logs)).not.toContain("Acme");
+  });
+
+  it("AC-15.3 a failed run saves nothing and writes agent_logs; no history fails the same way", async () => {
+    const owner = await user();
+    await withHistory(owner);
+    process.env.FAKE_BUILDER_FAIL = "1";
+    const failed = await build.buildAutomaticBudget(db, owner, input("2028-01-01", "2028-12-31"), TODAY);
+    expect(failed).toEqual({ ok: false, error: AUTOMATIC_FAILED_MESSAGE });
+    expect(await budgets.countBudgets(db, owner)).toBe(1);
+    const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
+    expect(logs.some((l) => l.agent === "AG-01" && l.level === "error")).toBe(true);
+
+    const fresh = await user();
+    expect(await build.buildAutomaticBudget(db, fresh, input("2028-01-01", "2028-12-31"), TODAY)).toEqual({
+      ok: false,
+      error: AUTOMATIC_FAILED_MESSAGE,
+    });
   });
 });

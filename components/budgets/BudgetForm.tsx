@@ -14,6 +14,7 @@ import type { AssistedDraft } from "@/lib/domain/assistedBudget";
 import { AssistedLines } from "./AssistedLines";
 import { ModePicker } from "./ModePicker";
 import { AutomaticBuilder } from "./AutomaticBuilder";
+import { AUTOMATIC_FAILED_MESSAGE } from "@/lib/domain/agentViews";
 
 type BudgetFormProps = {
   action: (state: EntityFormState<string>, formData: FormData) => Promise<EntityFormState<string>>;
@@ -24,8 +25,6 @@ type BudgetFormProps = {
   // S-10 Assisted: the suggestion from the user's history, or null when there is none (AC-14.3).
   assisted?: AssistedDraft | null;
   locale?: string;
-  // Sample stage (D-037): make the Automatic run fail, to check AC-15.3.
-  automaticFails?: boolean;
   submitLabel: string;
   cancelHref: string;
 };
@@ -77,7 +76,6 @@ export function BudgetForm({
   withModes,
   assisted,
   locale = "en-US",
-  automaticFails = false,
   submitLabel,
   cancelHref,
 }: BudgetFormProps): ReactNode {
@@ -99,7 +97,10 @@ export function BudgetForm({
       }}
     >
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessage message={state.error} tone="error" />
+      <FormMessage
+        message={automatic && state.error === AUTOMATIC_FAILED_MESSAGE ? undefined : state.error}
+        tone="error"
+      />
       <FormMessage message={state.message} tone="success" />
       {withModes ? <ModePicker hasHistory={Boolean(assisted)} onChange={setMode} /> : null}
       <fieldset className="grid gap-4 sm:grid-cols-2">
@@ -190,7 +191,7 @@ export function BudgetForm({
       </fieldset>
       {mode === "assisted" && assisted ? <AssistedLines draft={assisted} locale={locale} /> : null}
       {automatic ? (
-        <AutomaticBuilder fail={automaticFails} />
+        <AutomaticBuilder pending={pending} error={state.error} />
       ) : (
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>

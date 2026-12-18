@@ -10,6 +10,8 @@ import {
   type SuggestItem,
 } from "@/lib/domain/suggestions";
 import { ALLOCATOR_INSTRUCTIONS } from "@/lib/agents/prompts/allocator";
+import { BUDGET_BUILDER_INSTRUCTIONS } from "@/lib/agents/prompts/budgetBuilder";
+import { builderPrompt, readBuilderText } from "@/lib/domain/automaticBudget";
 import { ANALYST_INSTRUCTIONS } from "@/lib/agents/prompts/analyst";
 
 const monthly = (id: string) =>
@@ -127,7 +129,97 @@ describe("agent instructions are shared by the eve agent and the app (one source
   it.each([
     ["agents/analyst/agent/instructions.md", ANALYST_INSTRUCTIONS],
     ["agents/transaction-allocator/agent/instructions.md", ALLOCATOR_INSTRUCTIONS],
+    ["agents/budget-builder/agent/instructions.md", BUDGET_BUILDER_INSTRUCTIONS],
   ])("%s matches its prompt module", (file, text) => {
     expect(readFileSync(file, "utf8")).toBe(text);
+  });
+});
+
+describe("AC-15.1 / AC-15.3 Budget Builder output is checked by code", () => {
+  const line = (
+    id: string,
+    kind: "income" | "expense",
+    amount: string,
+    frequency: "monthly" | "one_time" = "monthly",
+  ) => ({
+    id: `k-${id}`,
+    kind,
+    entity: { kind: kind === "income" ? ("payor" as const) : ("provider" as const), id: `e-${id}`, name: id },
+    category: kind === "income" ? "Employer" : "Housing",
+    frequency,
+    amount,
+    occurrences: 6,
+    lastDate: "2026-12-05",
+  });
+  const draft = {
+    currency: "USD",
+    months: 6,
+    recurring: [line("Acme", "income", "3000"), line("Landlord", "expense", "1000")],
+    onceOnly: [line("Sofa shop", "expense", "800", "one_time")],
+  };
+  const period = { startDate: "2027-01-01", endDate: "2027-12-31", baseCurrency: "USD" };
+
+  it("the model sees refs and history, not our ids", () => {
+    const { refs, input } = builderPrompt(draft, period, { family: ["partner"], hobbies: [] });
+    expect([...refs.keys()]).toEqual(["l1", "l2", "l3"]);
+    expect(JSON.stringify(input)).not.toContain("e-Acme");
+    expect(JSON.stringify(input)).toContain('"payee":"Acme"');
+  });
+
+  it("keeps known lines once, with their kind; fixes bad amounts and frequencies from the history", () => {
+    const { refs } = builderPrompt(draft, period, null);
+    const read = readBuilderText(
+      {
+        summary: "  A plain   draft. ",
+        savingsTarget: "abc",
+        categories: [
+          {
+            name: "Salary",
+            kind: "income",
+            group: "none",
+            rationale: "Paid monthly.",
+            items: [
+              { line: "L1", name: "Acme pay", frequency: "fortnightly", amount: "-5" },
+              { line: "l2", name: "Wrong kind", frequency: "monthly", amount: "1000" },
+            ],
+          },
+          {
+            name: "Housing",
+            kind: "expense",
+            group: "needs",
+            rationale: "Rent.",
+            items: [
+              { line: "l2", name: "Rent", frequency: "monthly", amount: "1000.00" },
+              { line: "l2", name: "Rent again", frequency: "monthly", amount: "1000" },
+              { line: "l9", name: "Invented", frequency: "monthly", amount: "50" },
+            ],
+          },
+        ],
+      },
+      refs,
+      period,
+      "USD",
+    );
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.draft.summary).toBe("A plain draft.");
+    expect(read.draft.savingsTarget).toBe("0");
+    expect(
+      read.draft.items.map((i) => [i.name, i.kind, i.amount, i.schedule.frequency, i.needsWantsSavings]),
+    ).toEqual([
+      ["Acme pay", "income", "3000", "monthly", null],
+      ["Rent", "expense", "1000.00", "monthly", "needs"],
+    ]);
+    expect(read.draft.items[0]).toMatchObject({ payorId: "e-Acme", providerId: null });
+    expect(read.draft.rationales).toEqual({ "income:Salary": "Paid monthly.", "expense:Housing": "Rent." });
+  });
+
+  it("no usable item is a failure; another currency keeps the Assisted message", () => {
+    const { refs } = builderPrompt(draft, period, null);
+    const empty = { summary: "", savingsTarget: "0", categories: [] };
+    expect(readBuilderText(empty, refs, period, "USD")).toEqual({ ok: false, error: "no items" });
+    expect(readBuilderText(empty, refs, { ...period, baseCurrency: "EUR" }, "USD")).toMatchObject({
+      ok: false,
+    });
   });
 });

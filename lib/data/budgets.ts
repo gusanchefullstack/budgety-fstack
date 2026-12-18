@@ -217,6 +217,7 @@ export async function getBudget(db: Database, userId: string, id: string): Promi
     minIncome: goalRow?.minIncome ?? null,
     maxExpense: goalRow?.maxExpense ?? null,
     categories: views,
+    rationale: (row.rationale as BudgetDetail["rationale"]) ?? null,
   };
 }
 
@@ -399,6 +400,8 @@ async function withOverlapGuard(
 export type AssistedItemInput = {
   kind: "income" | "expense";
   category: string;
+  // Automatic (AG-01) sets the 50/30/20 group; Assisted leaves it for the user.
+  needsWantsSavings?: "needs" | "wants" | "savings" | null;
   name: string;
   payorId: string | null;
   providerId: string | null;
@@ -406,13 +409,22 @@ export type AssistedItemInput = {
   schedule: AssistedSchedule;
 };
 
+// AC-15.1 / D-116: an Automatic budget is saved as a Draft with the Budget Builder's summary and a
+// rationale per category (keyed `${kind}:${category name}` here, stored by category id).
+export type AutomaticDraftInput = { summary: string; rationales: Record<string, string> };
+
 export async function createBudget(
   db: Database,
   userId: string,
   input: BudgetInput,
   assisted: AssistedItemInput[] = [],
+  draft?: AutomaticDraftInput,
 ): Promise<SaveBudgetResult> {
-  return withOverlapGuard(db, userId, input, undefined, () =>
+  // A Draft never overlaps (the EXCLUDE constraint ignores drafts); the check runs at Approve.
+  const guard = draft
+    ? (write: () => Promise<SaveBudgetResult>) => write()
+    : (write: () => Promise<SaveBudgetResult>) => withOverlapGuard(db, userId, input, undefined, write);
+  return guard(() =>
     db.transaction(async (tx) => {
       const [row] = await tx
         .insert(budget)
@@ -422,8 +434,8 @@ export async function createBudget(
           baseCurrency: input.baseCurrency,
           startDate: input.startDate,
           endDate: input.endDate,
-          mode: assisted.length ? "assisted" : "manual",
-          status: "active",
+          mode: draft ? "automatic" : assisted.length ? "assisted" : "manual",
+          status: draft ? "draft" : "active",
         })
         .returning({ id: budget.id });
       if (!row) throw new Error("[data/createBudget] insert returned no row");
@@ -441,7 +453,12 @@ export async function createBudget(
         if (!categoryId) {
           const [c] = await tx
             .insert(category)
-            .values({ budgetId: row.id, name: line.category, kind: line.kind })
+            .values({
+              budgetId: row.id,
+              name: line.category,
+              kind: line.kind,
+              needsWantsSavings: line.needsWantsSavings ?? null,
+            })
             .returning({ id: category.id });
           categoryId = c!.id;
           categoryIds.set(key, categoryId);
@@ -465,6 +482,17 @@ export async function createBudget(
           })
           .returning({ id: budgetItem.id });
         await regenerate(tx, item!.id, schedule);
+      }
+      if (draft) {
+        const categories: Record<string, string> = {};
+        for (const [key, id] of categoryIds) {
+          const text = draft.rationales[key];
+          if (text) categories[id] = text;
+        }
+        await tx
+          .update(budget)
+          .set({ rationale: { summary: draft.summary, categories } })
+          .where(eq(budget.id, row.id));
       }
       return { kind: "saved" as const, id: row.id, unallocated: 0 };
     }),
@@ -564,6 +592,32 @@ export async function deleteBudget(db: Database, userId: string, id: string): Pr
     await tx.delete(budget).where(and(eq(budget.id, id), eq(budget.userId, userId)));
     return unallocated;
   });
+}
+
+// AC-15.2 / D-116: Approve makes a Draft active, after the same overlap check as any budget.
+export async function approveDraft(
+  db: Database,
+  userId: string,
+  id: string,
+): Promise<{ kind: "approved" } | { kind: "overlap"; name: string } | { kind: "not_found" }> {
+  const row = await ownedBudget(db, userId, id);
+  if (!row || row.status !== "draft") return { kind: "not_found" };
+  const clash = await overlapping(db, userId, row.startDate, row.endDate, id);
+  if (clash) return { kind: "overlap", name: clash };
+  try {
+    const updated = await db
+      .update(budget)
+      .set({ status: "active" })
+      .where(and(eq(budget.id, id), eq(budget.userId, userId), eq(budget.status, "draft")))
+      .returning({ id: budget.id });
+    return updated.length ? { kind: "approved" } : { kind: "not_found" };
+  } catch (error) {
+    if (!isExclusionViolation(error)) throw error;
+    return {
+      kind: "overlap",
+      name: (await overlapping(db, userId, row.startDate, row.endDate, id)) ?? "another budget",
+    };
+  }
 }
 
 // ── Categories ───────────────────────────────────────────────────────────────────────────────────────
