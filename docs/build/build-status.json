@@ -368,8 +368,12 @@
         {
           "id": "AC-06.4",
           "text": "(P9) A mic button starts voice input, the transcript appears as chat text, and no audio file is stored. When the app's monthly ElevenLabs minutes (15) are used up, the mic butto…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › voice › token request; month key",
+            "integration › p9 › voice minutes; refund",
+            "e2e › onboarding › P9 voice input (fake)"
+          ]
         },
         {
           "id": "AC-06.5",
@@ -1864,6 +1868,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-18 19:00",
+      "text": "P9 slice 4: voice input wired (ElevenLabs realtime STT); sample hooks removed"
+    },
     {
       "date": "2026-12-18 17:30",
       "text": "PR #10 opened (P2–P9 roll-up into main); CI green (checks + e2e)"

@@ -59,6 +59,7 @@ export default defineConfig({
           EVE_SERVICE_TOKEN: randomBytes(32).toString("base64"),
           // P9 (D-079): the fake Plaid bank; a throwaway key seals its tokens.
           FEATURE_PLAID: "1",
+          FEATURE_VOICE: "1",
           PLAID_CLIENT_ID: "",
           PLAID_SECRET: "",
           ENCRYPTION_KEY: randomBytes(32).toString("base64"),

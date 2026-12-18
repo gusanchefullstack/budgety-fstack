@@ -197,3 +197,59 @@ test.describe("F-05 – F-07 Onboarding", () => {
     expect(await countRows("provider", id)).toBe(1);
   });
 });
+
+// AC-06.4 voice input with the fake integration (D-079): the mic plays a set transcript instead of listening.
+// The month's minutes are one app-wide counter, so these run in order and on one project only.
+test.describe("P9 Voice input (fake, D-079)", () => {
+  test.describe.configure({ mode: "serial" });
+  const monthKey = () => `voice_minutes:${new Date().toISOString().slice(0, 7)}`;
+  const setUsed = async (minutes: number | null) => {
+    await query(`delete from usage_counter where user_id is null and key = $1`, [monthKey()]);
+    if (minutes !== null)
+      await query(`insert into usage_counter (user_id, key, value) values (null, $1, $2)`, [
+        monthKey(),
+        minutes,
+      ]);
+  };
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "shared monthly counter"));
+  test.afterAll(async () => setUsed(null));
+
+  test("AC-06.4 the transcript lands in the answer box and a minute is taken", async ({ page }) => {
+    await setUsed(null);
+    const user = await signUpViaApi(page, "voice");
+    await setProfileStep(user.email, "assistant");
+    await page.goto("/onboarding/assistant");
+    await expect(page.getByText("15 voice minutes left this month")).toBeVisible();
+    await page.getByTestId("mic-button").click();
+    await expect(page.getByTestId("live-transcript")).toBeVisible();
+    await expect(page.getByText(/Listening · \d+ s left/)).toBeVisible();
+    await expect(page.getByLabel("Your answer")).toHaveValue(
+      "We have two kids, nine and twelve, and I swim three mornings a week before work.",
+      { timeout: 10_000 },
+    );
+    await expect(page.getByTestId("live-transcript")).toBeHidden();
+    await expect(page.getByText("14 voice minutes left this month")).toBeVisible();
+    const rows = await query<{ value: string }>(
+      `select value from usage_counter where user_id is null and key = $1`,
+      [monthKey()],
+    );
+    expect(Number(rows[0]?.value)).toBe(1);
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+  });
+
+  test("AC-06.4 with the month's 15 minutes used, the mic is hidden and the chat stays in text", async ({
+    page,
+  }) => {
+    await setUsed(15);
+    const user = await signUpViaApi(page, "voice-used");
+    await setProfileStep(user.email, "assistant");
+    await page.goto("/onboarding/assistant");
+    await expect(page.getByTestId("voice-used-up")).toHaveText(
+      "Voice input is used up for this month. Type your answer instead.",
+    );
+    await expect(page.getByTestId("mic-button")).toHaveCount(0);
+    await expect(page.getByLabel("Your answer")).toBeEditable();
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(axe.violations).toEqual([]);
+  });
+});
