@@ -32,11 +32,15 @@ export async function recordAiUsage(
     message: string;
     usage: AiUsage;
     batch?: boolean;
+    // Tool fees on top of tokens (web search, D-057).
+    extraUsd?: number;
     inputSummary?: Record<string, string | number | boolean>;
     now?: Date;
   },
 ): Promise<number> {
-  const cost = (entry.batch ? batchCostUsd : costUsd)(entry.usage.tokensIn, entry.usage.tokensOut);
+  const cost =
+    (entry.batch ? batchCostUsd : costUsd)(entry.usage.tokensIn, entry.usage.tokensOut) +
+    (entry.extraUsd ?? 0);
   await addToAppCounter(db, aiSpendKey(entry.now ?? new Date()), cost);
   await writeAgentLog(db, {
     userId: entry.userId,

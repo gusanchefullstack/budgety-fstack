@@ -32,7 +32,7 @@ export function OffersView({ offers, locale }: { offers: OfferView[]; locale: st
                 </span>
               ) : null}
             </div>
-            <h3 className="font-medium">{offer.title}</h3>
+            <h2 className="font-medium">{offer.title}</h2>
             <p className="text-sm text-muted-foreground">{offer.summary}</p>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <a

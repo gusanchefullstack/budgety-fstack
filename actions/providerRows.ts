@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/data/db";
 import { captureServerEvent } from "@/lib/analytics/server";
+import { offerScoutPort } from "@/lib/agents/offerScout";
+import { discoverAfterFavoriting } from "@/lib/data/offers";
 import {
   createProvider,
   deleteProvider,
@@ -80,6 +82,7 @@ export async function toggleProviderFavoriteAction(id: string): Promise<{ favori
   const owner = await userId();
   if (!isUuid(id)) return { favorite: null };
   const favorite = await toggleProviderFavorite(getDb(), owner, id);
+  if (favorite) discoverAfterFavoriting(getDb(), offerScoutPort(), owner);
   revalidatePath("/providers");
   return { favorite };
 }

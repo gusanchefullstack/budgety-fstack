@@ -186,6 +186,8 @@ Branch `p9-integrations` from `p8-agents`. Screens first on sample data for the 
 **Progress**
 - Slice 1, Places (2026-12-18): `lib/integrations/places.ts` (Nearby Search on primary types, Text Search for utilities, D-125), `lib/domain/places.ts` (mapping, dedupe, cache key), `places_cache` (migration 0008) and the `places_calls:<day>` guard in `lib/data/suggestions.ts`; the onboarding page shows "Suggestions from Google Maps" and a "No suggestions found nearby" state. Live check near Herald Square: 51 suggestions in 1.6 s, repeat served from the cache in 0.1 s with no call. Local unit, integration, lint, format and typecheck pass; e2e passed except 4 import/transaction tests that timed out at 5 s because the test database answered in ~216 ms per query that day (import took 11.5 s); CI decides.
 
+- Slice 2, Offer Scout + digest (2026-12-18): `lib/agents/offerScout.ts` (Haiku 5.5 with web search/fetch and a JSON-schema answer; fake for CI), `lib/domain/offerScout.ts`, `lib/data/offers.ts`, `offer` table (migration 0009). Starring a provider looks up its offers page after the response; the dispatcher runs the scout and then the digest in each user's weekly slot, both behind `FEATURE_OFFERS` and claimed in `job_run`; new offers raise dashboard alerts; the Offers tab shows real offers, "Star providers to get offers", "No offers yet" and the paused note. Web search fees are added to the AI meter. Telemetry: offers_found, digest_sent (plus bank_connected, voice_used for later slices). Live check: CVS deals, a free bike workshop and NYC Parks family events; $0.047. Not built: dismissing an offer (spec § 6.1 says dismissable) — the alert can be dismissed.
+
 **Tests (named after the criterion)**
 | Criterion | Unit | Integration | e2e |
 |---|---|---|---|

@@ -10,15 +10,16 @@ import { AgentEmpty, AiPausedNotice, NoBudget } from "@/components/agents/AgentS
 import { AdvisorTabs } from "@/components/agents/AdvisorTabs";
 import { AdvisorView } from "@/components/agents/AdvisorView";
 import { NoFavorites, OffersView } from "@/components/agents/OffersView";
-import { sampleOffers } from "@/lib/sample/integrations";
+import { countFavorites, lastScoutRun, listOffers } from "@/lib/data/offers";
+import { formatDate } from "@/lib/domain/dates";
 
 export const metadata = { title: "Advisor · Budgety" };
 
-// S-24 (F-25): Advice (AC-25.1) and Refresh (AC-25.2). Offers tab (F-26): sample data until AG-06 is wired.
+// S-24: Advice (F-25, AC-25.1, AC-25.2) and Offers (F-26, AC-26.2, AC-26.4) from the weekly Offer Scout.
 export default async function AdvisorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; sample?: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
   const today = todayIn(profile.timezone);
@@ -29,8 +30,12 @@ export default async function AdvisorPage({
   ]);
   const tab = params.tab === "offers" ? "offers" : "advice";
   const { result, refresh, budget } = page;
-  const sample = params.sample;
-  const ai = sample === "paused" ? "paused" : refresh.ai;
+  const ai = refresh.ai;
+  const db = getDb();
+  const [favorites, offers, lastChecked] =
+    tab === "offers"
+      ? await Promise.all([countFavorites(db, user.id), listOffers(db, user.id), lastScoutRun(db, user.id)])
+      : [0, [], null];
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <AgentPageHeader
@@ -40,8 +45,8 @@ export default async function AdvisorPage({
         generated={
           tab === "advice" && result
             ? generatedLabel(result.generatedAt, result.trigger, locale, profile.timezone)
-            : tab === "offers" && sample !== "empty"
-              ? "Updated weekly · last checked Dec 14"
+            : tab === "offers" && lastChecked
+              ? `Updated weekly · last checked ${formatDate(lastChecked, locale)}`
               : null
         }
         refresh={budget && tab === "advice" ? refresh : null}
@@ -58,10 +63,15 @@ export default async function AdvisorPage({
         />
       ) : null}
       {tab === "offers" ? (
-        sample === "empty" ? (
+        favorites === 0 && offers.length === 0 ? (
           <NoFavorites />
+        ) : offers.length > 0 ? (
+          <OffersView offers={offers} locale={locale} />
         ) : (
-          <OffersView offers={sampleOffers} locale={locale} />
+          <AgentEmpty
+            title="No offers yet"
+            description="The Offer Scout checks your favorite providers once a week and lists what it finds here."
+          />
         )
       ) : !budget ? (
         <NoBudget />
