@@ -21,8 +21,18 @@ export function captureServerEvent<Name extends EventName>(
   const safe = validateEventProperties(name, properties);
   if (!safe) return;
 
-  after(async () => {
-    const client = new PostHog(key, { host, flushAt: 1, flushInterval: 0 });
+  // Outside a request (a script, a test) `after` throws; skip the event rather than fail the caller's work.
+  try {
+    after(send);
+  } catch (error) {
+    console.error(
+      "[analytics/captureServerEvent] skipped:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+  }
+
+  async function send(): Promise<void> {
+    const client = new PostHog(key!, { host, flushAt: 1, flushInterval: 0 });
     try {
       // Anonymous events create no person profile, so they can't recreate a person that was just deleted.
       const personless = options.anonymous ? { $process_person_profile: false } : {};
@@ -38,5 +48,5 @@ export function captureServerEvent<Name extends EventName>(
         error instanceof Error ? error.message : "unknown error",
       );
     }
-  });
+  }
 }

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 import type { BucketView, BudgetDetail, CategoryView, ItemView } from "@/lib/domain/budgetModel";
 import {
   adviceFigures,
@@ -244,5 +246,23 @@ describe("AC-28.3 AI meter (D-069)", () => {
   it("R-12 refuses a request that could cross the 100k-token tier", () => {
     expect(() => assertUnderTokenTier("x".repeat(30_000))).not.toThrow();
     expect(() => assertUnderTokenTier("x".repeat(300_000))).toThrow(/too large/);
+  });
+});
+
+describe("analystPrompt", () => {
+  it("sends amounts without padding zeros, so the text quotes 5000 not 5000.0000", async () => {
+    const { analystPrompt } = await import("@/lib/agents/analyst");
+    const prompt = analystPrompt("advisor", {
+      savingsTarget: "5000.0000",
+      projectedSavings: "-22000.00",
+      perDay: "62.5",
+      date: "2027-01-15",
+      name: "Rent 2.50",
+    } as never);
+    expect(prompt).toContain('"savingsTarget":"5000"');
+    expect(prompt).toContain('"projectedSavings":"-22000"');
+    expect(prompt).toContain('"perDay":"62.50"');
+    expect(prompt).toContain('"date":"2027-01-15"');
+    expect(prompt).toContain('"name":"Rent 2.50"');
   });
 });

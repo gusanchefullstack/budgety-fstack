@@ -43,8 +43,16 @@ const schemas = { analyzer: analysisTextSchema, forecast: forecastTextSchema, ad
 const tasks: Record<AgentKind, string> = { analyzer: "analysis", forecast: "forecast", advisor: "advice" };
 
 // What the model sees: the task line and the figures, trimmed to what it needs to write (no ids it can't use).
+// The model quotes amounts as given, so "5000.0000" becomes "5000" and "62.50" stays "62.50".
+function plainDecimals(_key: string, value: unknown): unknown {
+  if (typeof value !== "string" || !/^-?\d+\.\d+$/.test(value)) return value;
+  const [whole, fraction] = value.split(".") as [string, string];
+  const trimmed = fraction.replace(/0+$/, "");
+  return trimmed.length === 0 ? whole : `${whole}.${trimmed.padEnd(2, "0")}`;
+}
+
 export function analystPrompt<K extends AgentKind>(kind: K, figures: AnalystFigures[K]): string {
-  const prompt = `[Task: ${tasks[kind]}]\n${JSON.stringify(figures)}`;
+  const prompt = `[Task: ${tasks[kind]}]\n${JSON.stringify(figures, plainDecimals)}`;
   assertUnderTokenTier(prompt);
   return prompt;
 }
