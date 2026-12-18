@@ -164,3 +164,86 @@ test.describe("P6 statement import", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe("P9 Plaid Sandbox (fake bank, D-079)", () => {
+  test("AC-20.1 AC-20.2 Connect bank links the accounts and stages each one for review; nothing is imported yet", async ({
+    page,
+  }) => {
+    const user = await onboardedUser(page, "plaid-link");
+    const userId = await userIdByEmail(user.email);
+    await page.goto("/import");
+    await page.getByTestId("connect-bank").click();
+    const star = page.getByRole("list", { name: "Connected accounts" });
+    await expect(star.getByRole("listitem")).toHaveCount(3, { timeout: 30_000 });
+    await expect(star).toContainText("Plaid Checking");
+    await expect(page.getByTestId("bank-status")).toHaveText("Connected: 3 accounts linked to Budgety");
+    await expect(page.getByTestId("bank-sync-message")).toHaveText(
+      "7 transactions ready to review in 3 imports.",
+    );
+    const unfinished = page.getByRole("region", { name: "Unfinished imports" });
+    await expect(unfinished.getByRole("link")).toHaveCount(3);
+    await expect(unfinished).toContainText("From the bank");
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+    expect(await query(`select id from transaction where user_id = $1`, [userId])).toHaveLength(0);
+
+    // AC-20.2: the review is the statement one; the transactions arrive when it is confirmed.
+    await unfinished.getByRole("link", { name: /Plaid Checking/ }).click();
+    await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+    await expect(page.getByLabel("Account name")).toHaveValue(
+      "First Platypus Bank · Plaid Checking ····0000",
+    );
+    await expect(page.getByText("Acme Corp").first()).toBeVisible();
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "4 transactions imported" })).toBeVisible({
+      timeout: 30_000,
+    });
+    const rows = await query<{ source: string; plaid: string | null }>(
+      `select source, plaid_transaction_id as plaid from transaction where user_id = $1`,
+      [userId],
+    );
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.source === "plaid" && r.plaid)).toBe(true);
+    const [acct] = await query<{ balance: string; source: string }>(
+      `select balance, source from account where user_id = $1`,
+      [userId],
+    );
+    expect(acct!.source).toBe("plaid");
+    expect(Number(acct!.balance)).toBe(110);
+  });
+
+  test("AC-20.3 AC-20.4 Refresh stages only the new rows; Disconnect revokes the bank and keeps the accounts", async ({
+    page,
+  }) => {
+    const user = await onboardedUser(page, "plaid-refresh");
+    const userId = await userIdByEmail(user.email);
+    await page.goto("/import");
+    await page.getByTestId("connect-bank").click();
+    await expect(page.getByTestId("bank-sync-message")).toBeVisible({ timeout: 30_000 });
+
+    await page.getByTestId("refresh-bank").click();
+    // Two new rows, plus one sent again that is still only in an unconfirmed review (the unique Plaid id stops
+    // it being imported twice).
+    await expect(page.getByTestId("bank-sync-message")).toHaveText(
+      "3 transactions ready to review in 2 imports.",
+      { timeout: 15_000 },
+    );
+    await page.getByTestId("refresh-bank").click();
+    await expect(page.getByTestId("bank-sync-message")).toHaveText("No new transactions.", {
+      timeout: 15_000,
+    });
+    expect(
+      await query(`select id from import_job where user_id = $1 and source = 'plaid'`, [userId]),
+    ).toHaveLength(5);
+
+    // A reload shows the saved connection, not the Connect button.
+    await page.reload();
+    await expect(page.getByTestId("bank-connection")).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.getByRole("button", { name: "Disconnect" }).click();
+    await page.getByTestId("confirm-disconnect").click();
+    await expect(page.getByTestId("connect-bank")).toBeVisible({ timeout: 15_000 });
+    expect(await query(`select id from plaid_connection where user_id = $1`, [userId])).toHaveLength(0);
+  });
+});

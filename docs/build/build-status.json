@@ -1195,32 +1195,46 @@
       "id": "F-20",
       "name": "Plaid import (Sandbox only)",
       "phase": "P9",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "Plaid Sandbox wired; live Sandbox check passed (link, sync, revoke); CI pending",
       "criteria": [
         {
           "id": "AC-20.1",
           "text": "\"Connect bank\" on S-20 opens Plaid Link in Sandbox mode. Linking the Sandbox test institution imports its accounts and up to 12 months of transactions into the same review step …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › plaid › tokens sealed; account kinds; D-127 bank and credit only",
+            "integration › p9 › AC-20.1 AC-20.2 linking stages one review per account",
+            "e2e › imports › AC-20.1 AC-20.2 Connect bank (desktop + mobile)"
+          ]
         },
         {
           "id": "AC-20.2",
           "text": "Imported transactions are `Pending` until the user confirms them.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › plaid › sign flip, pending skipped",
+            "integration › p9 › nothing in the ledger until confirmed; account at the bank's balance",
+            "e2e › imports › AC-20.1 AC-20.2 review then import"
+          ]
         },
         {
           "id": "AC-20.3",
           "text": "A manual \"Refresh\" fetches new Sandbox transactions without duplicates.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration › p9 › refresh stages only new rows; two refreshes stage once",
+            "e2e › imports › AC-20.3 AC-20.4 Refresh"
+          ]
         },
         {
           "id": "AC-20.4",
           "text": "Deleting the user account or disconnecting the bank revokes the Plaid item.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration › p9 › disconnect revokes once; failed revoke kept; deletion revokes first",
+            "e2e › imports › AC-20.3 AC-20.4 Disconnect"
+          ]
         }
       ]
     },
@@ -1420,8 +1434,8 @@
       "id": "F-26",
       "name": "Offer Scout agent AG-06, plus the weekly email digest",
       "phase": "P9",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Offer Scout (AG-06), Offers tab, weekly digest; CI green on PR #9",
       "criteria": [
         {
           "id": "AC-26.1",
@@ -1829,10 +1843,33 @@
       "id": "D-124",
       "text": "Voice meter: 1 minute per token, 60 s sessions",
       "status": "Assumed"
+    },
+    {
+      "id": "D-125",
+      "text": "Places search design, 30-day cache, Google Maps attribution",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-126",
+      "text": "Plaid via Server Actions; one review per linked account; cursor moves with the staging",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-127",
+      "text": "Link bank and credit accounts only; star shows up to 6",
+      "status": "Assumed"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-18 15:30",
+      "text": "P9 slice 3: Plaid Sandbox wired (connect, review, refresh, disconnect); live Sandbox check passed; D-126, D-127"
+    },
+    {
+      "date": "2026-12-18 12:00",
+      "text": "P9 slice 2: Offer Scout, Offers tab and weekly digest; CI green on PR #9; live check $0.047"
+    },
     {
       "date": "2026-12-18 10:00",
       "text": "P8 plan written (AI agents, alerts, dispatcher); D-113 – D-119"

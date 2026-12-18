@@ -3,6 +3,7 @@ import type { FinishedImport } from "@/lib/domain/dashboard";
 import { createHash } from "node:crypto";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
+import type { Tx } from "@/lib/data/budgets";
 import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
 import type { ImportJob } from "@/db/schema";
 import { confirmTransactions } from "@/lib/data/transactions";
@@ -30,6 +31,9 @@ export type StagedAccount = {
   suggestedName: string;
   matchId: string | null;
   openingCents: number | null;
+  // F-20: the Plaid account, and its balance now (cents, ours: negative when owed).
+  plaidAccountId?: string | null;
+  currentCents?: number | null;
 };
 
 type TxPayload = {
@@ -38,6 +42,7 @@ type TxPayload = {
   description: string;
   entityKey: string | null;
   dedupeKey: string;
+  plaidId?: string;
 };
 type EntityPayload = {
   key: string;
@@ -93,12 +98,15 @@ export async function failImport(db: Database, id: string, error: string): Promi
 }
 
 // Writes the staged review and moves the job to "review", once.
-export async function saveStaging(
-  db: Database,
-  id: string,
-  staged: { account: StagedAccount; result: Staged; counts: ImportCounts },
-): Promise<void> {
-  await db.transaction(async (tx) => {
+export type Staging = { account: StagedAccount; result: Staged; counts: ImportCounts };
+
+export async function saveStaging(db: Database, id: string, staged: Staging): Promise<void> {
+  await db.transaction((tx) => writeStaging(tx, id, staged));
+}
+
+// Inside a caller's transaction: the Plaid sync stages its reviews and moves its cursor together.
+export async function writeStaging(tx: Tx, id: string, staged: Staging): Promise<void> {
+  {
     const [job] = await tx.select().from(importJob).where(eq(importJob.id, id)).for("update");
     if (!job || job.status !== "extracting") return;
     await tx.insert(importRow).values({ importJobId: id, kind: "account", payload: staged.account });
@@ -125,6 +133,7 @@ export async function saveStaging(
         description: r.description,
         entityKey: r.entityKey,
         dedupeKey: r.dedupeKey,
+        ...(r.plaidId ? { plaidId: r.plaidId } : {}),
       } satisfies TxPayload,
       duplicate: r.duplicate,
       include: !r.duplicate,
@@ -135,7 +144,7 @@ export async function saveStaging(
       .update(importJob)
       .set({ status: "review", counts: staged.counts, updatedAt: new Date() })
       .where(eq(importJob.id, id));
-  });
+  }
 }
 
 function chunked<T>(list: T[], size: number): T[][] {
@@ -218,6 +227,7 @@ function summaryOf(job: ImportJob): ImportSummary {
   return {
     id: job.id,
     fileName: job.fileName,
+    source: job.source,
     status: job.status,
     createdAt: job.createdAt.toISOString(),
     transactionCount: job.counts.transactions ?? 0,
@@ -374,6 +384,13 @@ export async function confirmImport(
   );
   const createById = new Map(choices.create.map((c) => [c.id, c]));
 
+  const source = job.source;
+  // A linked account starts where the bank is now, less what this import adds (confirming moves the balance).
+  const openingCents =
+    staged.currentCents !== null && staged.currentCents !== undefined
+      ? staged.currentCents - keep.reduce((sum, r) => sum + r.cents, 0)
+      : (staged.openingCents ?? 0);
+
   const inserted = await db.transaction(async (tx) => {
     const [locked] = await tx.select().from(importJob).where(eq(importJob.id, id)).for("update");
     if (!locked || locked.status !== "review") return null;
@@ -389,11 +406,18 @@ export async function confirmImport(
           institution: staged.institution ?? name,
           type: staged.kind,
           currency: staged.currency,
-          balance: ((staged.openingCents ?? 0) / 100).toFixed(2),
-          source: "statement",
+          balance: (openingCents / 100).toFixed(2),
+          source,
+          plaidAccountId: staged.plaidAccountId ?? null,
         })
         .returning({ id: account.id });
       accountId = created!.id;
+    } else if (staged.plaidAccountId) {
+      // An account the user picked for a linked one remembers it, so the next refresh matches it.
+      await tx
+        .update(account)
+        .set({ plaidAccountId: staged.plaidAccountId })
+        .where(and(eq(account.id, accountId), isNull(account.plaidAccountId)));
     }
 
     // Entity key → payor/provider id: matched ones (still the user's and not archived) or newly created.
@@ -458,7 +482,8 @@ export async function confirmImport(
         accountId,
         payorId: r.cents > 0 ? (link?.payorId ?? null) : null,
         providerId: r.cents < 0 ? (link?.providerId ?? null) : null,
-        source: "statement" as const,
+        source,
+        plaidTransactionId: r.plaidId ?? null,
         status: "pending" as const,
         accountAmount: amount,
         dedupeHash: hashKey(keys[i]!),
@@ -469,7 +494,8 @@ export async function confirmImport(
       const out = await tx
         .insert(transaction)
         .values(chunk)
-        .onConflictDoNothing({ target: [transaction.accountId, transaction.dedupeHash] })
+        // Either unique index: the same row in the account, or a Plaid transaction already imported.
+        .onConflictDoNothing()
         .returning({ id: transaction.id });
       ids.push(...out.map((o) => o.id));
     }

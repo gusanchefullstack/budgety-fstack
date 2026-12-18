@@ -44,6 +44,7 @@ export type ImportEntity = {
 export type ImportSummary = {
   id: string;
   fileName: string;
+  source?: "statement" | "plaid";
   status: ImportStatus;
   createdAt: string;
   transactionCount: number;

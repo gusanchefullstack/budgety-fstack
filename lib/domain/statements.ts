@@ -145,6 +145,8 @@ export type ExtractedRow = {
   description: string;
   counterparty: string | null;
   category: string | null;
+  // F-20: Plaid's transaction id, kept through the review so a refresh can't import it twice.
+  plaidId?: string;
 };
 
 export type Extracted = {
@@ -367,6 +369,7 @@ export type StagedRow = {
   entityKey: string | null;
   dedupeKey: string;
   duplicate: boolean;
+  plaidId?: string;
 };
 export type Staged = { rows: StagedRow[]; entities: StagedEntity[]; tooOld: number };
 
@@ -422,6 +425,7 @@ export function stage(
       entityKey,
       dedupeKey: keys[i]!,
       duplicate: ctx.existingKeys.has(keys[i]!),
+      ...(r.plaidId ? { plaidId: r.plaidId } : {}),
     };
   });
   return {

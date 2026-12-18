@@ -15,3 +15,4 @@ export * from "@/db/schema/importJob";
 export * from "@/db/schema/agents";
 export * from "@/db/schema/placesCache";
 export * from "@/db/schema/offer";
+export * from "@/db/schema/plaidConnection";

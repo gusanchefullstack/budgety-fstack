@@ -12,8 +12,14 @@ import { getDb } from "@/lib/data/db";
 import { listUnfinishedImports } from "@/lib/data/imports";
 import { statementPrefix } from "@/lib/domain/imports";
 import { blobEnv } from "@/lib/integrations/blob";
-import { isFakeMode } from "@/lib/integrations/mode";
-import { sampleBank } from "@/lib/sample/integrations";
+import { featureOn, isFakeMode } from "@/lib/integrations/mode";
+import { bankConnectionView } from "@/lib/data/plaid";
+import {
+  connectBankAction,
+  createLinkTokenAction,
+  disconnectBankAction,
+  refreshBankAction,
+} from "@/actions/bank";
 
 export const metadata = { title: "Import · Budgety" };
 
@@ -24,17 +30,20 @@ const BACK: Record<string, { href: string; label: string }> = {
   transactions: { href: "/transactions", label: "Transactions" },
 };
 
-// S-20 (F-19): upload a statement; unfinished imports can be picked up again (D-102). Connect bank (F-20) on sample data until Plaid is wired.
+// S-20 (F-19, F-20): upload a statement or connect a Plaid Sandbox bank; unfinished imports can be picked up
+// again (D-102). Each linked account's transactions arrive as one of those imports.
 export default async function ImportPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<ReactNode> {
   const { user } = await requireAppUser();
-  const [params, locale, unfinished] = await Promise.all([
+  const plaid = featureOn("PLAID");
+  const [params, locale, unfinished, bank] = await Promise.all([
     searchParams,
     requestLocale(),
     listUnfinishedImports(getDb(), user.id),
+    plaid ? bankConnectionView(getDb(), user.id) : null,
   ]);
   const back = BACK[String(params.from ?? "")] ?? BACK.transactions!;
   return (
@@ -48,11 +57,19 @@ export default async function ImportPage({
         start={startImportAction}
         target={{ prefix: statementPrefix(blobEnv(), user.id), fake: isFakeMode() }}
       />
-      <BankConnection
-        connection={params.sample === "bank-connected" ? sampleBank : null}
-        locale={locale}
-        sample={sampleBank}
-      />
+      {plaid ? (
+        <BankConnection
+          connection={bank}
+          locale={locale}
+          fake={isFakeMode()}
+          actions={{
+            createLinkToken: createLinkTokenAction,
+            connect: connectBankAction,
+            refresh: refreshBankAction,
+            disconnect: disconnectBankAction,
+          }}
+        />
+      ) : null}
       <UnfinishedImports imports={unfinished} locale={locale} />
       <p className="text-xs text-muted-foreground">
         Your file is deleted as soon as it has been read; only the rows you import are kept.{" "}

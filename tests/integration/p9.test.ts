@@ -3,11 +3,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { Database } from "@/lib/data/db";
 import type { Profile } from "@/db/schema";
 import {
+  account,
   agentLog,
   alert,
+  importJob,
+  importRow,
+  plaidConnection,
   profile as profileTable,
   profileInsight,
   provider,
+  transaction,
   usageCounter,
 } from "@/db/schema";
 import { emptyAddress } from "@/lib/domain/address";
@@ -294,5 +299,169 @@ describe("Offer Scout and weekly digest (F-26)", () => {
         expect(send).toHaveBeenCalledTimes(1);
       }
     }
+  });
+});
+
+describe("Plaid Sandbox import (F-20, fake bank)", () => {
+  const users: string[] = [];
+  afterAll(async () => {
+    const { deleteAuthUser } = await import("./support");
+    for (const id of users) await deleteAuthUser(db, id);
+  });
+
+  async function person(): Promise<string> {
+    const { createAuthUser } = await import("./support");
+    const id = await createAuthUser(db, true);
+    users.push(id);
+    return id;
+  }
+
+  async function reviews(userId: string) {
+    return db
+      .select()
+      .from(importJob)
+      .where(and(eq(importJob.userId, userId), eq(importJob.status, "review")));
+  }
+
+  async function confirmAll(
+    userId: string,
+    jobId: string,
+    choice: { kind: "new"; name: string } | { kind: "existing"; id: string },
+  ) {
+    const { confirmImport } = await import("@/lib/data/imports");
+    const rows = await db.select().from(importRow).where(eq(importRow.importJobId, jobId));
+    return confirmImport(db, userId, jobId, {
+      account: choice,
+      transactionIds: rows.filter((r) => r.kind === "transaction" && !r.duplicate).map((r) => r.id),
+      create: [],
+    });
+  }
+
+  it("AC-20.1 AC-20.2 linking keeps the item sealed and stages one review per account; nothing is in the ledger yet", async () => {
+    const { connectBank } = await import("@/lib/data/plaid");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await person();
+    const result = await connectBank(db, fakePlaid, id, "fake-public-sandbox");
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.view.institution).toBe("First Platypus Bank");
+    expect(result.view.accounts.map((a) => [a.name, a.mask, a.kind])).toEqual([
+      ["Plaid Checking", "0000", "checking"],
+      ["Plaid Saving", "1111", "savings"],
+      ["Plaid Credit Card", "3333", "credit"],
+    ]);
+    expect(result.sync).toEqual({ kind: "ok", reviews: 3, transactions: 7 });
+
+    const [conn] = await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id));
+    expect(conn!.accessTokenEnc.startsWith("v1:")).toBe(true);
+    expect(conn!.accessTokenEnc).not.toContain("fake-access");
+    expect(conn!.cursor).toBe("c1");
+
+    const jobs = await reviews(id);
+    expect(jobs.map((j) => [j.source, j.fileName, j.counts.transactions]).sort()).toEqual([
+      ["plaid", "First Platypus Bank · Plaid Checking ····0000", 4],
+      ["plaid", "First Platypus Bank · Plaid Credit Card ····3333", 2],
+      ["plaid", "First Platypus Bank · Plaid Saving ····1111", 1],
+    ]);
+    expect(await db.select().from(transaction).where(eq(transaction.userId, id))).toHaveLength(0);
+    expect(await connectBank(db, fakePlaid, id, "fake-public-sandbox")).toEqual({ kind: "exists" });
+  });
+
+  it("AC-20.2 AC-20.3 confirming creates the linked account at the bank's balance; a refresh stages only new rows", async () => {
+    const { connectBank, syncConnection } = await import("@/lib/data/plaid");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await person();
+    await connectBank(db, fakePlaid, id, "fake-public-sandbox");
+    const checking = (await reviews(id)).find((j) => j.fileName.includes("Checking"))!;
+    expect(await confirmAll(id, checking.id, { kind: "new", name: "Checking" })).toEqual({
+      kind: "ok",
+      imported: 4,
+      skipped: 0,
+    });
+
+    const [acct] = await db.select().from(account).where(eq(account.userId, id));
+    expect(acct!.source).toBe("plaid");
+    expect(acct!.plaidAccountId).toMatch(/-chk$/);
+    expect(Number(acct!.balance)).toBe(110);
+    const txs = await db.select().from(transaction).where(eq(transaction.userId, id));
+    expect(txs.every((t) => t.source === "plaid" && t.plaidTransactionId)).toBe(true);
+
+    // The refresh sends two new rows and one already imported: the checking review matches the account and
+    // flags the repeat; nothing goes into the ledger until it is confirmed.
+    const refreshed = await syncConnection(db, fakePlaid, id);
+    expect(refreshed).toEqual({ kind: "ok", reviews: 2, transactions: 2 });
+    const jobs = (await reviews(id)).filter((j) => j.id !== checking.id && j.createdAt > checking.createdAt);
+    const newChecking = jobs.find((j) => j.fileName.includes("Checking"))!;
+    const rows = await db.select().from(importRow).where(eq(importRow.importJobId, newChecking.id));
+    const staged = rows.find((r) => r.kind === "account")!.payload as { matchId: string };
+    expect(staged.matchId).toBe(acct!.id);
+    expect(
+      rows
+        .filter((r) => r.kind === "transaction")
+        .map((r) => r.duplicate)
+        .sort(),
+    ).toEqual([false, true]);
+    expect(await confirmAll(id, newChecking.id, { kind: "existing", id: acct!.id })).toEqual({
+      kind: "ok",
+      imported: 1,
+      skipped: 0,
+    });
+    expect(await db.select().from(transaction).where(eq(transaction.userId, id))).toHaveLength(5);
+
+    // Nothing new: no review.
+    expect(await syncConnection(db, fakePlaid, id)).toEqual({ kind: "ok", reviews: 0, transactions: 0 });
+  });
+
+  it("AC-20.3 two refreshes at once stage once", async () => {
+    const { connectBank, syncConnection } = await import("@/lib/data/plaid");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await person();
+    await connectBank(db, fakePlaid, id, "fake-public-sandbox");
+    const before = (await reviews(id)).length;
+    const results = await Promise.all([syncConnection(db, fakePlaid, id), syncConnection(db, fakePlaid, id)]);
+    expect(results.map((r) => r.kind).sort()).toEqual(["busy", "ok"]);
+    expect((await reviews(id)).length).toBe(before + 2);
+  });
+
+  it("AC-20.4 disconnecting revokes the item once and keeps what was imported", async () => {
+    const { connectBank, disconnectBank } = await import("@/lib/data/plaid");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await person();
+    const port = { ...fakePlaid, remove: vi.fn<(token: string) => Promise<void>>(async () => undefined) };
+    await connectBank(db, port, id, "fake-public-sandbox");
+    const checking = (await reviews(id)).find((j) => j.fileName.includes("Checking"))!;
+    await confirmAll(id, checking.id, { kind: "new", name: "Checking" });
+    expect(await disconnectBank(db, port, id)).toBe("ok");
+    expect(port.remove).toHaveBeenCalledTimes(1);
+    expect(port.remove.mock.calls[0]![0]).toMatch(/^fake-access-/);
+    expect(await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id))).toHaveLength(0);
+    expect(await db.select().from(account).where(eq(account.userId, id))).toHaveLength(1);
+    expect(await disconnectBank(db, port, id)).toBe("none");
+  });
+
+  it("AC-20.4 a failed revoke keeps the connection to try again", async () => {
+    const { connectBank, disconnectBank } = await import("@/lib/data/plaid");
+    const { fakePlaid, PlaidCallError } = await import("@/lib/integrations/plaid");
+    const id = await person();
+    const port = {
+      ...fakePlaid,
+      remove: vi.fn(async () => Promise.reject(new PlaidCallError("INTERNAL_SERVER_ERROR", "remove"))),
+    };
+    await connectBank(db, port, id, "fake-public-sandbox");
+    expect(await disconnectBank(db, port, id)).toEqual({ error: "INTERNAL_SERVER_ERROR" });
+    expect(await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id))).toHaveLength(1);
+  });
+
+  it("AC-20.4 deleting the account revokes the item before the rows go", async () => {
+    const { connectBank, revokeBankItems } = await import("@/lib/data/plaid");
+    const { deleteUserAndData } = await import("@/lib/data/account");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await person();
+    const port = { ...fakePlaid, remove: vi.fn<(token: string) => Promise<void>>(async () => undefined) };
+    await connectBank(db, port, id, "fake-public-sandbox");
+    await revokeBankItems(db, port, id);
+    expect(port.remove).toHaveBeenCalledTimes(1);
+    expect(await deleteUserAndData(db, id)).toBe(true);
+    expect(await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id))).toHaveLength(0);
   });
 });

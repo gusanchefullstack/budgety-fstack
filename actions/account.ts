@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/data/db";
 import { deleteUserAndData } from "@/lib/data/account";
+import { revokeBankItems } from "@/lib/data/plaid";
+import { plaidPort } from "@/lib/integrations/plaid";
 import { randomUUID } from "node:crypto";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { deleteAnalyticsPerson } from "@/lib/analytics/deletePerson";
@@ -24,6 +26,8 @@ export async function deleteAccountAction(_prev: DeleteState, formData: FormData
 
   // Revoke the session while it still exists; the cascade below removes it anyway.
   await auth.signOut().catch(() => undefined);
+  // AC-20.4: linked banks are revoked at Plaid before their rows go.
+  await revokeBankItems(getDb(), plaidPort(), user.id).catch(() => undefined);
   const deleted = await deleteUserAndData(getDb(), user.id);
   if (!deleted) return { error: "We couldn't delete your account. Try again." };
 

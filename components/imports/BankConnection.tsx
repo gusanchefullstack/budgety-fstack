@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from "react-plaid-link";
 import {
   CheckIcon,
   CoinsIcon,
@@ -26,42 +28,87 @@ import { cn } from "@/lib/utils";
 
 type Phase = "idle" | "connecting" | "importing" | "connected";
 
+export type BankActions = {
+  createLinkToken: () => Promise<{ token?: string; error?: string }>;
+  connect: (publicToken: string) => Promise<{ view?: BankConnectionView; message?: string; error?: string }>;
+  refresh: () => Promise<{ message?: string; error?: string; syncedAt?: string }>;
+  disconnect: () => Promise<{ error?: string }>;
+};
+
 // S-20 (F-20): connect a bank through Plaid Link (Sandbox, AC-20.1), Refresh (AC-20.3), Disconnect (AC-20.4).
 // While linking, a line with moving dots joins Budgety and the bank; once linked, the accounts appear as a star
-// around Budgety, each spoke drawing out in turn.
-// Sample screens: `sample` plays the connection instead of opening Plaid Link.
+// around Budgety, each spoke drawing out in turn. In fake mode (CI, D-079) Plaid Link isn't opened: the fake
+// Sandbox item is linked directly.
 export function BankConnection({
   connection,
   locale,
-  sample,
+  fake,
+  actions,
 }: {
   connection: BankConnectionView | null;
   locale: string;
-  sample: BankConnectionView;
+  fake: boolean;
+  actions: BankActions;
 }): ReactNode {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>(connection ? "connected" : "idle");
   const [bank, setBank] = useState<BankConnectionView | null>(connection);
   const [justConnected, setJustConnected] = useState(false);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+  const [linkToken, setLinkToken] = useState<string | null>(null);
+  const [institution, setInstitution] = useState("your bank");
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const connect = () => {
+  const fail = (text: string) => {
+    setError(text);
+    setLinkToken(null);
+    setPhase("idle");
+  };
+
+  const finish = async (publicToken: string) => {
+    setPhase("importing");
+    const result = await actions.connect(publicToken);
+    if (!result.view) return fail(result.error ?? "We couldn't connect the bank.");
+    setBank(result.view);
+    setMessage(result.message ?? null);
+    setJustConnected(true);
+    setPhase("connected");
+    router.refresh();
+  };
+
+  const connect = async () => {
+    setError(null);
     setPhase("connecting");
-    timers.current.push(
-      window.setTimeout(() => setPhase("importing"), 2200),
-      window.setTimeout(() => {
-        setBank({ ...sample, lastSyncedAt: new Date() });
-        setJustConnected(true);
-        setPhase("connected");
-      }, 4400),
-    );
+    if (fake) {
+      setInstitution("First Platypus Bank");
+      await finish("fake-public-sandbox");
+      return;
+    }
+    const result = await actions.createLinkToken();
+    if (!result.token) return fail(result.error ?? "We couldn't start the connection.");
+    setLinkToken(result.token);
   };
 
   if (phase === "connected" && bank)
-    return <ConnectedBank bank={bank} locale={locale} animate={justConnected} />;
+    return (
+      <ConnectedBank
+        bank={bank}
+        locale={locale}
+        animate={justConnected}
+        message={message}
+        actions={actions}
+        onRefreshed={(syncedAt) => setBank({ ...bank, lastSyncedAt: syncedAt })}
+        onDisconnected={() => {
+          setBank(null);
+          setJustConnected(false);
+          setMessage(null);
+          setPhase("idle");
+          router.refresh();
+        }}
+      />
+    );
 
   const busy = phase !== "idle";
-  const institution = sample.institution;
   return (
     <section
       aria-labelledby="bank-heading"
@@ -86,16 +133,65 @@ export function BankConnection({
           </Button>
         )}
       </div>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive" data-testid="bank-error">
+          {error}
+        </p>
+      ) : null}
       {busy ? (
         <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4">
           <LinkLine bankLabel={institution} />
           <p role="status" className="text-center text-sm text-muted-foreground" data-testid="bank-status">
-            {phase === "connecting" ? `Connecting to ${institution}…` : "Importing accounts…"}
+            {phase === "connecting"
+              ? `Connecting to ${institution}…`
+              : "Importing accounts and transactions…"}
           </p>
         </div>
       ) : null}
+      {linkToken && phase === "connecting" ? (
+        <PlaidLauncher
+          token={linkToken}
+          onSuccess={(publicToken, metadata) => {
+            if (metadata.institution?.name) setInstitution(metadata.institution.name);
+            setLinkToken(null);
+            void finish(publicToken);
+          }}
+          onExit={() => {
+            setLinkToken(null);
+            setPhase("idle");
+          }}
+        />
+      ) : null}
     </section>
   );
+}
+
+// Opens Plaid Link as soon as its script is ready; mounted only while linking.
+function PlaidLauncher({
+  token,
+  onSuccess,
+  onExit,
+}: {
+  token: string;
+  onSuccess: (publicToken: string, metadata: PlaidLinkOnSuccessMetadata) => void;
+  onExit: () => void;
+}): ReactNode {
+  const opened = useRef(false);
+  const { open, ready } = usePlaidLink({
+    token,
+    onSuccess: (publicToken, metadata) => {
+      if (publicToken) onSuccess(publicToken, metadata);
+      else onExit();
+    },
+    onExit: () => onExit(),
+  });
+  useEffect(() => {
+    if (ready && !opened.current) {
+      opened.current = true;
+      open();
+    }
+  }, [ready, open]);
+  return null;
 }
 
 // Budgety ── • • • ── bank: dots travel along the line while Plaid links and imports.
@@ -143,11 +239,40 @@ function ConnectedBank({
   bank,
   locale,
   animate,
+  message,
+  actions,
+  onRefreshed,
+  onDisconnected,
 }: {
   bank: BankConnectionView;
   locale: string;
   animate: boolean;
+  message: string | null;
+  actions: BankActions;
+  onRefreshed: (syncedAt: Date) => void;
+  onDisconnected: () => void;
 }): ReactNode {
+  const router = useRouter();
+  const [note, setNote] = useState<string | null>(message);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, startRefresh] = useTransition();
+  const [disconnecting, startDisconnect] = useTransition();
+  const refresh = () =>
+    startRefresh(async () => {
+      setError(null);
+      const result = await actions.refresh();
+      if (result.error) return setError(result.error);
+      setNote(result.message ?? null);
+      if (result.syncedAt) onRefreshed(new Date(result.syncedAt));
+      router.refresh();
+    });
+  const disconnect = () =>
+    startDisconnect(async () => {
+      setError(null);
+      const result = await actions.disconnect();
+      if (result.error) return setError(result.error);
+      onDisconnected();
+    });
   const synced = bank.lastSyncedAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(bank.lastSyncedAt)
     : "never";
@@ -171,14 +296,29 @@ function ConnectedBank({
           Connected: {bank.accounts.length} account{bank.accounts.length === 1 ? "" : "s"} linked to Budgety
         </p>
       ) : null}
+      {note ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="bank-sync-message">
+          {note}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive" data-testid="bank-error">
+          {error}
+        </p>
+      ) : null}
       <AccountStar accounts={bank.accounts} animate={animate} />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" data-testid="refresh-bank">
-          <RefreshCwIcon aria-hidden />
-          Refresh
+        <Button type="button" data-testid="refresh-bank" onClick={refresh} disabled={refreshing}>
+          <RefreshCwIcon
+            aria-hidden
+            className={cn(refreshing && "animate-spin motion-reduce:animate-none")}
+          />
+          {refreshing ? "Refreshing…" : "Refresh"}
         </Button>
         <Dialog>
-          <DialogTrigger render={<Button type="button" variant="outline" />}>Disconnect</DialogTrigger>
+          <DialogTrigger render={<Button type="button" variant="outline" disabled={disconnecting} />}>
+            Disconnect
+          </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Disconnect {bank.institution}?</DialogTitle>
@@ -189,7 +329,12 @@ function ConnectedBank({
             </DialogHeader>
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-              <DialogClose render={<Button type="button" variant="destructive" />}>Disconnect</DialogClose>
+              <DialogClose
+                render={<Button type="button" variant="destructive" data-testid="confirm-disconnect" />}
+                onClick={disconnect}
+              >
+                Disconnect
+              </DialogClose>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -210,6 +355,7 @@ const STEP = 0.35;
 // top and go clockwise; labels sit on the outer side of each node so spokes never cross them.
 const STAGE = 288;
 const RADIUS = 100;
+const MAX_NODES = 6;
 
 function AccountStar({
   accounts,
@@ -219,8 +365,16 @@ function AccountStar({
   animate: boolean;
 }): ReactNode {
   const c = STAGE / 2;
-  const nodes = accounts.map((account, index) => {
-    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / accounts.length;
+  // More than six crowd the star: five, then one "+N more" node (every account still gets its own review).
+  const shown: BankConnectionView["accounts"] =
+    accounts.length > MAX_NODES
+      ? [
+          ...accounts.slice(0, MAX_NODES - 1),
+          { name: `+${accounts.length - MAX_NODES + 1} more`, mask: null, kind: "other" },
+        ]
+      : accounts;
+  const nodes = shown.map((account, index) => {
+    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / shown.length;
     return {
       account,
       x: c + RADIUS * Math.cos(angle),

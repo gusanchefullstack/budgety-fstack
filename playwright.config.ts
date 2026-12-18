@@ -57,6 +57,11 @@ export default defineConfig({
           // A dummy publishable token: logo URLs are built, and the tests intercept img.logo.dev.
           NEXT_PUBLIC_LOGO_DEV_TOKEN: "pk_e2e_fake",
           EVE_SERVICE_TOKEN: randomBytes(32).toString("base64"),
+          // P9 (D-079): the fake Plaid bank; a throwaway key seals its tokens.
+          FEATURE_PLAID: "1",
+          PLAID_CLIENT_ID: "",
+          PLAID_SECRET: "",
+          ENCRYPTION_KEY: randomBytes(32).toString("base64"),
         },
       },
 });
