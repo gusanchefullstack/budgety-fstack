@@ -51,7 +51,7 @@
 | AC-07.1 | F-07 | unit providers.test › ≤ 10 per category, initials; e2e full flow | pass |
 | AC-07.2 | F-07 | integration p2.test › one favorite per selection; e2e full flow (DB check) | pass |
 | AC-07.3 | F-07 | e2e › no address message + link to S-05 | pass |
-| AC-07.4 | F-07 | P9 (real Places + cache) | pending |
+| AC-07.4 | F-07 | P9 (real Places + cache) | pass (local) |
 | AC-07.5 | F-07 | unit providers.test › same name + address; integration p2.test; e2e › no duplicate | pass |
 | AC-08.1 | F-08 | e2e profile.spec › fields, photo, assistant re-run, password change + log in | pass |
 | AC-08.2 | F-08 | e2e profile.spec › toggles and theme save immediately (reload + DB) | pass |
@@ -182,6 +182,9 @@ Branch `p9-integrations` from `p8-agents`. Screens first on sample data for the 
 7. **CSP and env:** allow the Plaid Link, ElevenLabs websocket and Places photo hosts as needed; `.env.example` gains the new names.
 8. **Telemetry:** `offers_found {count}`, `digest_sent`, `bank_connected`, `voice_used` — no names, amounts or text.
 9. **Migration:** `offer`, `places_cache`, `plaid_connection`; `provider.offers_url`.
+
+**Progress**
+- Slice 1, Places (2026-12-18): `lib/integrations/places.ts` (Nearby Search on primary types, Text Search for utilities, D-125), `lib/domain/places.ts` (mapping, dedupe, cache key), `places_cache` (migration 0008) and the `places_calls:<day>` guard in `lib/data/suggestions.ts`; the onboarding page shows "Suggestions from Google Maps" and a "No suggestions found nearby" state. Live check near Herald Square: 51 suggestions in 1.6 s, repeat served from the cache in 0.1 s with no call. Local unit, integration, lint, format and typecheck pass; e2e passed except 4 import/transaction tests that timed out at 5 s because the test database answered in ~216 ms per query that day (import took 11.5 s); CI decides.
 
 **Tests (named after the criterion)**
 | Criterion | Unit | Integration | e2e |

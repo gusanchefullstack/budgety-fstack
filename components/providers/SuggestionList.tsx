@@ -10,6 +10,10 @@ import { CATEGORY_LABELS, type SuggestionGroup } from "@/lib/domain/providers";
 export function SuggestionList({ groups }: { groups: SuggestionGroup[] }): ReactNode {
   return (
     <form action={saveFavoritesAction} className="flex flex-col gap-6">
+      {/* Google requires attribution when Places results are shown without a Google map. */}
+      <p className="text-xs text-muted-foreground" data-testid="places-attribution">
+        Suggestions from Google Maps
+      </p>
       {groups.map((group) => (
         <section
           key={group.category}

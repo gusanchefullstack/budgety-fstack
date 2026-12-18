@@ -5,15 +5,16 @@ import { StepIndicator } from "@/components/onboarding/StepIndicator";
 import { SuggestionList } from "@/components/providers/SuggestionList";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { requireOnboardingPage } from "@/lib/auth/session";
+import { getDb } from "@/lib/data/db";
 import { suggestionsFor } from "@/lib/data/suggestions";
 import { groupSuggestions } from "@/lib/domain/providers";
 
 export const metadata = { title: "Providers · Budgety" };
 
-// S-07 (AC-05.1, AC-07.1 – AC-07.3, AC-07.5). Suggestions are sample data until Places arrives in P9.
+// S-07 (AC-05.1, AC-07.1 – AC-07.5): nearby suggestions from Google Places, cached for 30 days.
 export default async function OnboardingProvidersPage(): Promise<ReactNode> {
   const { profile } = await requireOnboardingPage("providers");
-  const suggestions = suggestionsFor(profile);
+  const suggestions = await suggestionsFor(getDb(), profile);
   return (
     <>
       <StepIndicator current="providers" />
@@ -23,8 +24,19 @@ export default async function OnboardingProvidersPage(): Promise<ReactNode> {
           Pick the ones you use. They become your favorite providers, ready for budgets and offers.
         </p>
       </div>
-      {suggestions ? (
+      {suggestions && suggestions.length > 0 ? (
         <SuggestionList groups={groupSuggestions(suggestions)} />
+      ) : suggestions ? (
+        <div className="flex flex-col gap-4 rounded-lg border border-dashed border-border p-6 text-center">
+          <p data-testid="no-suggestions-message">
+            No suggestions found nearby right now. You can add providers later from Providers.
+          </p>
+          <form action={skipProvidersAction} className="flex justify-center">
+            <Button type="submit" size="lg">
+              Continue
+            </Button>
+          </form>
+        </div>
       ) : (
         <div className="flex flex-col gap-4 rounded-lg border border-dashed border-border p-6 text-center">
           <p data-testid="no-address-message">Add an address to get nearby suggestions</p>

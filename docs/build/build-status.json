@@ -417,8 +417,12 @@
         {
           "id": "AC-07.4",
           "text": "Repeating the same lookup (same address and categories) within the cache window doesn't call the Places API again.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › places › AC-07.4 cache key",
+            "integration › p9 › AC-07.4 repeat lookup served from places_cache (+ 30-day expiry, failed category retried)",
+            "e2e › onboarding › AC-07.1 suggestions (fake Places)"
+          ]
         },
         {
           "id": "AC-07.5",

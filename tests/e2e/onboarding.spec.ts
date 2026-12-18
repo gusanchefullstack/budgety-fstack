@@ -67,6 +67,8 @@ test.describe("F-05 – F-07 Onboarding", () => {
     for (const list of await page.locator('[data-testid^="suggestions-"]').all())
       expect(await list.getByRole("listitem").count()).toBeLessThanOrEqual(10);
     await expect(page.getByText("140 West St, New York, NY 10001, United States")).toBeVisible();
+    // D-125: Places results shown without a map carry the Google Maps attribution.
+    await expect(page.getByTestId("places-attribution")).toHaveText("Suggestions from Google Maps");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByLabel(/Verizon/).check();
     await page.getByLabel(/Trader Joe's/).check();

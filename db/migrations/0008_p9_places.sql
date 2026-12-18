@@ -1,0 +1,5 @@
+CREATE TABLE "places_cache" (
+	"query_hash" text PRIMARY KEY NOT NULL,
+	"payload" jsonb NOT NULL,
+	"fetched_at" timestamp with time zone DEFAULT now() NOT NULL
+);

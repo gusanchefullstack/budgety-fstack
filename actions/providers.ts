@@ -20,7 +20,7 @@ export async function saveFavoritesAction(formData: FormData): Promise<void> {
   if (!user) redirect("/login");
   const db = getDb();
   const profile = await getProfile(db, user.id);
-  const available = profile ? (suggestionsFor(profile) ?? []) : [];
+  const available = profile ? ((await suggestionsFor(db, profile)) ?? []) : [];
   const chosen = new Set(formData.getAll("placeId").map(String));
   const selections = available.filter((suggestion) => chosen.has(suggestion.placeId));
   if (selections.length > 0) {
