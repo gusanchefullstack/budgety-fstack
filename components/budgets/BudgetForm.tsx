@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { FormMessage } from "@/components/auth/FormMessage";
 import { FieldErrors } from "@/components/common/FieldErrors";
 import { NativeSelect, type SelectOption } from "@/components/common/NativeSelect";
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EntityFormState } from "@/lib/forms/formData";
 import { cn } from "@/lib/utils";
+import type { AssistedDraft } from "@/lib/domain/assistedBudget";
+import { AssistedLines } from "./AssistedLines";
 import { ModePicker } from "./ModePicker";
 
 type BudgetFormProps = {
@@ -18,6 +20,9 @@ type BudgetFormProps = {
   currencies: SelectOption[];
   id?: string;
   withModes?: boolean;
+  // S-10 Assisted: the suggestion from the user's history, or null when there is none (AC-14.3).
+  assisted?: AssistedDraft | null;
+  locale?: string;
   submitLabel: string;
   cancelHref: string;
 };
@@ -67,10 +72,13 @@ export function BudgetForm({
   currencies,
   id,
   withModes,
+  assisted,
+  locale = "en-US",
   submitLabel,
   cancelHref,
 }: BudgetFormProps): ReactNode {
   const [state, formAction, pending] = useActionState(action, {});
+  const [mode, setMode] = useState("manual");
   const values = { ...defaults, ...state.values };
   const errors = (state.errors ?? {}) as Record<string, string[] | undefined>;
   const v = (key: string) => values[key] ?? "";
@@ -88,7 +96,7 @@ export function BudgetForm({
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <FormMessage message={state.error} tone="error" />
       <FormMessage message={state.message} tone="success" />
-      {withModes ? <ModePicker /> : null}
+      {withModes ? <ModePicker hasHistory={Boolean(assisted)} onChange={setMode} /> : null}
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-3 text-sm font-semibold">Details</legend>
         <Field name="name" label="Budget name" required errors={errors.name} className="sm:col-span-2">
@@ -175,6 +183,7 @@ export function BudgetForm({
           )}
         </Field>
       </fieldset>
+      {mode === "assisted" && assisted ? <AssistedLines draft={assisted} locale={locale} /> : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
           Cancel

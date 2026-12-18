@@ -52,7 +52,11 @@ test.describe("F-09 Accounts", () => {
     await onboardedUser(page, "accounts");
     await page.goto("/accounts");
     await expect(page.getByRole("heading", { name: "No accounts yet" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Import/ })).toBeDisabled();
+    // P6: Import opens the statement import, coming back to this list.
+    await expect(page.getByRole("link", { name: /Import/ }).first()).toHaveAttribute(
+      "href",
+      "/import?from=accounts",
+    );
     await expectNoAxeViolations(page);
 
     await page.getByRole("link", { name: "Add manually" }).click();

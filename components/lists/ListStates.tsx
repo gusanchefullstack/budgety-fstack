@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchXIcon, type LucideIcon } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
-// Spec §5.4 empty state: an illustration, one sentence, "Add manually" and "Import" (S-20 arrives in P6).
+// Spec §5.4 empty state: an illustration, one sentence, "Add manually" and "Import" (S-20).
 export function EmptyState({
   icon: Icon,
   title,
@@ -36,21 +36,24 @@ export function EmptyState({
         <Link href={addHref} className={buttonVariants({ variant: "default" })}>
           {addLabel ?? "Add manually"}
         </Link>
-        {addLabel ? null : <ImportButton />}
+        {addLabel ? null : <ImportButton from={listOf(addHref)} />}
       </div>
     </section>
   );
 }
 
-export function ImportButton(): ReactNode {
+// Opens S-20; `from` is the list it was opened from, so S-20's back link returns there.
+export function ImportButton({ from }: { from: string }): ReactNode {
   return (
-    <Button variant="outline" disabled aria-describedby="import-soon">
+    <Link href={`/import?from=${from}`} className={buttonVariants({ variant: "outline" })}>
       Import
-      <span id="import-soon" className="text-xs text-muted-foreground">
-        Coming soon
-      </span>
-    </Button>
+    </Link>
   );
+}
+
+// "/accounts/new" → "accounts"
+export function listOf(addHref: string): string {
+  return addHref.split("/")[1] ?? "transactions";
 }
 
 // AC-12.6

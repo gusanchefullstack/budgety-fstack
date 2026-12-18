@@ -51,9 +51,10 @@ test.describe("F-13 Budgets", () => {
       .click();
     await expect(page).toHaveURL(/\/budgets\/new$/);
 
-    // AC-13.1: Manual is chosen; Assisted and Automatic wait for their phases.
+    // AC-13.1: Manual is chosen; AC-14.3: Assisted needs history; Automatic waits for its phase.
     await expect(page.getByRole("radio", { name: /Manual/ })).toBeChecked();
     await expect(page.getByRole("radio", { name: /Assisted/ })).toBeDisabled();
+    await expect(page.getByText("Import or record transactions first")).toBeVisible();
     await expect(page.getByRole("radio", { name: /Automatic/ })).toBeDisabled();
     await expectNoAxeViolations(page);
 

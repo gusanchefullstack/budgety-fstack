@@ -44,6 +44,9 @@ Each request starts with a line in square brackets that says what to do, followe
 - `counterparty`: who was paid or who paid, cleaned up: the merchant, employer or person's name without
   store numbers, cities, card numbers or reference codes ("POS PURCHASE STARBUCKS #10482 SEATTLE WA" →
   "Starbucks"). Null when there is none (ATM cash, interest, bank fees).
+- `category`: for money in, one of employer, tenant, dividends, government, other; for money out, one of
+  utilities, healthcare, groceries, telecom, housing, transport, entertainment (hobbies and leisure),
+  education, other. Null when there is no counterparty.
 - If the document is not a statement, return null for the account and an empty transaction list.
 
 ## Statement columns
@@ -51,3 +54,8 @@ Each request starts with a line in square brackets that says what to do, followe
 For a spreadsheet you get the first rows as text. Say which column (counted from 0) holds each field,
 how dates and decimals are written, and what a negative amount means. Use a separate withdrawal and
 deposit column when the file has them instead of one signed amount.
+
+## Counterparties
+
+For a numbered list of statement lines, give each line's counterparty (cleaned up as for statements, or
+null) and its category, with the same index. Answer every index once.
