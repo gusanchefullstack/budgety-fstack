@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-18 10:00",
+  "updated": "2026-12-18",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -888,26 +888,36 @@
       "id": "F-15",
       "name": "Automatic budget creation (Budget Builder agent AG-01)",
       "phase": "P8",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Local suite green; CI after push",
       "criteria": [
         {
           "id": "AC-15.1",
           "text": "Choosing Automatic runs AG-01. While it runs, a progress state is shown. It returns a full draft (goal, categories, items, frequencies, amounts, linked payors/providers) with a …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Automatic drafts a budget with reasons",
+            "integration p8 › AC-15.1 Draft with rationales",
+            "unit › AC-15.1 Budget Builder output is checked by code"
+          ]
         },
         {
           "id": "AC-15.2",
           "text": "The draft opens in the budget editor in \"Draft\" status. Only \"Approve budget\" saves it as active.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Approve makes it active",
+            "integration p8 › AC-15.2 no allocations into a Draft; Approve checks overlap"
+          ]
         },
         {
           "id": "AC-15.3",
           "text": "If AG-01 fails or times out, the user sees \"We couldn't build a budget automatically. Try Assisted or Manual\", and the error is written to `agent_logs`.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Automatic without history",
+            "integration p8 › AC-15.3 failed run saves nothing, writes agent_logs"
+          ]
         }
       ]
     },
@@ -1041,8 +1051,8 @@
       "id": "F-18",
       "name": "Transaction allocation: rule-based, plus the Transaction Allocator agent AG-02",
       "phase": "P5",
-      "status": "in_progress",
-      "note": "Rule and manual Allocate done; AG-02 suggestions in P8.",
+      "status": "done",
+      "note": "Rule, manual and AG-02 suggestions done",
       "criteria": [
         {
           "id": "AC-18.1",
@@ -1067,14 +1077,21 @@
         {
           "id": "AC-18.3",
           "text": "(P8) For each Needs-review transaction, AG-02 suggests an item + bucket with a short reason. \"Approve\" allocates it; \"Change\" lets the user pick another item/bucket; \"Skip\" leav…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › AC-18.3 a suggestion allocates only on Approve",
+            "integration p8 › AG-02 suggestions",
+            "unit › AG-02 ranking and merge"
+          ]
         },
         {
           "id": "AC-18.4",
           "text": "Nothing is ever allocated by AG-02 without the user pressing Approve.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › AC-18.4 bucket unchanged before Approve",
+            "integration p8 › AG-02 nothing allocated before Approve"
+          ]
         },
         {
           "id": "AC-18.5",
@@ -1213,11 +1230,13 @@
         {
           "id": "AC-21.1",
           "text": "It shows, for the active budget: goal progress (savings to date vs target, and the optional caps), budget vs actual for income and expense to date, the top 5 over-budget items, …",
-          "status": "pending",
+          "status": "pass",
           "tests": [
-            "unit dashboard › AC-21.1; unit › recent activity merges transactions and imports",
+            "e2e › analysts: results in recent activity",
+            "e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8)",
             "integration p7 › AC-21.1 recent imports, owner only",
-            "e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8)"
+            "unit dashboard › AC-21.1; unit › recent activity merges transactions and imports",
+            "unit › agentActivityText"
           ]
         },
         {
@@ -1299,32 +1318,43 @@
       "id": "F-23",
       "name": "Analyzer agent AG-03 (descriptive)",
       "phase": "P8",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Local suite green; CI after push",
       "criteria": [
         {
           "id": "AC-23.1",
           "text": "S-22 shows the latest Analyzer result: execution vs plan in money and time, warnings (for example \"Groceries at 85 % with 40 % of the period left\"), and insights. Each result sh…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Refresh on Analyzer",
+            "integration p8 › analyzer refresh",
+            "unit › D-118 findingLevel / analysisFigures"
+          ]
         },
         {
           "id": "AC-23.2",
           "text": "\"Refresh\" runs it on demand. A 6th on-demand run on the same day (any of AG-03/04/05) is refused with \"Daily refresh limit reached (5)\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › the 6th refresh of the day is refused",
+            "integration p8 › 6th refresh refused"
+          ]
         },
         {
           "id": "AC-23.3",
           "text": "A weekly scheduled run produces a new result and alerts (F-28) by the second daily run after the user's weekly slot, i.e. within 48 hours (batch processing, D-058). If no transa…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p8 › weekly batch submit + collect, alerts"
+          ]
         },
         {
           "id": "AC-23.4",
           "text": "All figures in a result (variance, burn rate, attainment, forecast) are computed by code and match the report figures for the same data; the AI writes only the text (D-058).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › figures computed by code; merge keeps code figures"
+          ]
         }
       ]
     },
@@ -1332,20 +1362,26 @@
       "id": "F-24",
       "name": "Forecaster agent AG-04 (predictive)",
       "phase": "P8",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Local suite green; CI after push",
       "criteria": [
         {
           "id": "AC-24.1",
           "text": "S-23 shows the projected end-of-period income, expense and savings vs the goal, by category, with the method summary and the generation date.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Refresh on Forecast",
+            "integration p8 › forecast refresh",
+            "unit › forecastFigures (pace clamp)"
+          ]
         },
         {
           "id": "AC-24.2",
           "text": "The Refresh limits and the weekly run are the same as for AC-23.2–23.3.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p8 › shared refresh counter; weekly batch covers forecast"
+          ]
         }
       ]
     },
@@ -1353,20 +1389,26 @@
       "id": "F-25",
       "name": "Advisor agent AG-05 (prescriptive)",
       "phase": "P8",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Local suite green; CI after push",
       "criteria": [
         {
           "id": "AC-25.1",
           "text": "S-24 tab \"Advice\" lists prescriptive actions, each with its expected impact on the goal (amount) and the related category/item.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › Refresh on Advisor",
+            "integration p8 › advisor refresh",
+            "unit › adviceFigures / mergeAdvice fallback"
+          ]
         },
         {
           "id": "AC-25.2",
           "text": "The Refresh limits and the weekly run are the same as for AC-23.2–23.3.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p8 › shared refresh counter; weekly batch covers advice"
+          ]
         }
       ]
     },
@@ -1432,37 +1474,48 @@
       "id": "F-28",
       "name": "In-app alerts (agent warnings, items needing review)",
       "phase": "P8",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "Analyzer and Needs-review alerts done; offers in P9",
       "criteria": [
         {
           "id": "AC-28.1",
           "text": "Analyzer warnings, new offers and the Needs-review count appear in the dashboard Alerts card, while \"In-app alerts\" is on.",
-          "status": "pending",
-          "tests": []
+          "status": "in_progress",
+          "tests": [
+            "e2e › Needs-review alert on dashboard",
+            "integration p8 › syncWarningAlerts"
+          ],
+          "note": "Offers part arrives with the Offer Scout in P9"
         },
         {
           "id": "AC-28.2",
           "text": "An alert can be dismissed and doesn't reappear.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › AC-28.2 dismissed and stays dismissed",
+            "integration p8 › dismissed alert stays dismissed"
+          ]
         },
         {
           "id": "AC-28.3",
           "text": "When the month's AI spend reaches 80% of the $10 cap, the Offer Scout and the weekly scheduled runs pause, and the Analyzer, Forecast and Advisor pages and the Offers tab show \"…",
-          "status": "pending",
-          "tests": []
+          "status": "in_progress",
+          "tests": [
+            "integration p8 › paused at 80%, stopped at cap",
+            "unit › aiState thresholds"
+          ],
+          "note": "Offer Scout pause arrives in P9"
         }
       ]
     }
   ],
   "tests": {
-    "last_run": "2026-12-17",
-    "where": "local + CI",
+    "last_run": "2026-12-18",
+    "where": "local (CI after push)",
     "suites": [
       {
         "kind": "unit",
-        "passed": 207,
+        "passed": 237,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 97.8% lines (gate ≥ 80%)"
@@ -1476,14 +1529,14 @@
       },
       {
         "kind": "integration",
-        "passed": 76,
+        "passed": 95,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 128,
+        "passed": 138,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1826,6 +1879,10 @@
     {
       "date": "2026-12-16 16:00",
       "text": "Build plan created from specs-draft-0.2 and architecture-design-draft-0.1"
+    },
+    {
+      "date": "2026-12-18 18:00",
+      "text": "P8 wired: AI meter, AG-01..05, daily dispatcher, alerts; full local suite green (unit 237, integration 95, e2e 138); waiting for push and CI"
     }
   ]
 }
