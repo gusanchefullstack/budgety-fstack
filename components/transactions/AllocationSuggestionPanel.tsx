@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useActionState, type ReactNode } from "react";
 import { CheckIcon, Loader2Icon, SparklesIcon } from "lucide-react";
+import {
+  approveSuggestionAction,
+  skipSuggestionAction,
+  type SuggestionActionState,
+} from "@/actions/suggestions";
 import type { AllocationSuggestion } from "@/lib/domain/agentViews";
 import { formatDate } from "@/lib/domain/dates";
 import { BrandIcon } from "@/components/entities/BrandIcon";
@@ -10,8 +15,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // AC-18.3 / AC-18.4: AG-02's suggestion under a Needs-review transaction. Approve allocates it, Change opens the
-// manual picker (D-095), Skip hides the suggestion. Nothing is allocated without Approve.
-// Sample stage: the buttons only change what this panel shows.
+// manual picker (D-095), Skip hides the suggestion (the row stays in Needs review). Nothing is allocated
+// without Approve.
 export function AllocationSuggestionPanel({
   transactionId,
   suggestion,
@@ -21,7 +26,13 @@ export function AllocationSuggestionPanel({
   suggestion: AllocationSuggestion;
   locale: string;
 }): ReactNode {
-  const [done, setDone] = useState<"approved" | "skipped" | null>(null);
+  const [approved, approve, approving] = useActionState<SuggestionActionState, FormData>(
+    approveSuggestionAction,
+    {},
+  );
+  const [skipped, skip, skipping] = useActionState<SuggestionActionState, FormData>(skipSuggestionAction, {});
+  const done = approved.done ?? skipped.done ?? null;
+  const error = approved.error ?? skipped.error;
   const changeHref = `/transactions/${transactionId}#allocate`;
 
   if (suggestion.state === "pending") {
@@ -32,17 +43,17 @@ export function AllocationSuggestionPanel({
       </p>
     );
   }
-  if (suggestion.state === "none" || done === "skipped") {
+  if (suggestion.state === "none" || suggestion.state === "skipped" || done === "skipped") {
     return (
       <p className="flex flex-wrap items-center gap-x-2 px-3 pb-3 text-sm text-muted-foreground">
-        {done === "skipped" ? "Suggestion skipped." : "No suggestion for this one."}
+        {suggestion.state === "none" ? "No suggestion for this one." : "Suggestion skipped."}
         <Link href={changeHref} className="text-primary underline-offset-4 hover:underline">
           Allocate by hand
         </Link>
       </p>
     );
   }
-  if (done === "approved") {
+  if (done === "approved" && suggestion.state === "ready") {
     return (
       <p className="flex items-center gap-2 px-3 pb-3 text-sm text-primary" role="status">
         <CheckIcon aria-hidden className="size-4" />
@@ -76,16 +87,29 @@ export function AllocationSuggestionPanel({
           <span className="text-muted-foreground">{suggestion.reason}</span>
         </div>
       </div>
-      <div className="flex shrink-0 gap-2">
-        <Button size="sm" onClick={() => setDone("approved")}>
-          Approve
-        </Button>
-        <Link href={changeHref} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
-          Change
-        </Link>
-        <Button size="sm" variant="ghost" onClick={() => setDone("skipped")}>
-          Skip
-        </Button>
+      <div className="flex shrink-0 flex-col gap-1 sm:items-end">
+        <div className="flex gap-2">
+          <form action={approve}>
+            <input type="hidden" name="id" value={transactionId} />
+            <Button size="sm" type="submit" disabled={approving || skipping}>
+              Approve
+            </Button>
+          </form>
+          <Link href={changeHref} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+            Change
+          </Link>
+          <form action={skip}>
+            <input type="hidden" name="id" value={transactionId} />
+            <Button size="sm" variant="ghost" type="submit" disabled={approving || skipping}>
+              Skip
+            </Button>
+          </form>
+        </div>
+        {error ? (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        ) : null}
       </div>
     </div>
   );

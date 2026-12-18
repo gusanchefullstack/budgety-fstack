@@ -109,6 +109,7 @@ export type AdviceView = {
 export type AllocationSuggestion =
   | { state: "pending" }
   | { state: "none" }
+  | { state: "skipped" }
   | {
       state: "ready";
       itemId: string;

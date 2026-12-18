@@ -58,7 +58,7 @@ const confirmedFlow = and(eq(transaction.status, "confirmed"), ne(transaction.ty
 const inReversalPair = sql`(${transaction.reversalOfId} is not null or exists
   (select 1 from ${transaction} rv where rv.reversal_of_id = ${transaction.id}))`;
 // AC-18.2: confirmed income/expense inside a budget that the rule couldn't place.
-const needsReviewSql = and(confirmedFlow, inBudget, not(inReversalPair));
+export const needsReviewSql = and(confirmedFlow, inBudget, not(inReversalPair));
 // AC-16.7: confirmed income/expense outside every budget.
 const unallocatedSql = and(confirmedFlow, or(not(inBudget), inReversalPair));
 

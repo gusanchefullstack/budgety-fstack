@@ -31,7 +31,9 @@ import { TransactionAmount } from "@/components/transactions/TransactionAmount";
 import { ConfirmPending } from "@/components/transactions/ConfirmPending";
 import { AllocationSuggestionPanel } from "@/components/transactions/AllocationSuggestionPanel";
 import { cn } from "@/lib/utils";
-import { sampleSuggestion } from "@/lib/sample/agents";
+import { SuggestionLoader } from "@/components/transactions/SuggestionLoader";
+import { suggestionViews } from "@/lib/data/allocationSuggestions";
+import { currentAiState } from "@/lib/ai/meter";
 
 // Keeps the current tab on a list URL (the tab isn't part of the F-12 query spec).
 function withTab(href: string, tab: string): string {
@@ -67,6 +69,13 @@ export default async function TransactionsPage({
   const shown = { ...query, page: result.page };
   const tabParam: Record<string, string> = tab === "all" ? {} : { tab };
   const bucketView = query.filters.bucket ? result.rows[0]?.allocation : undefined;
+  // AC-18.3 / D-113: stored AG-02 suggestions for the review rows on screen; the rest are asked for once.
+  const reviewIds = tab === "review" ? result.rows.map((r) => r.id) : [];
+  const [suggestions, aiState] =
+    tab === "review"
+      ? await Promise.all([suggestionViews(db, user.id, reviewIds), currentAiState(db)])
+      : [new Map(), "ok" as const];
+  const missing = reviewIds.filter((id) => !suggestions.has(id));
   const message = typeof params.message === "string" ? params.message : undefined;
 
   return (
@@ -168,7 +177,7 @@ export default async function TransactionsPage({
           <ConfirmPending rows={result.rows} locale={locale} />
         ) : (
           <ul className="flex flex-col gap-2" aria-label="Transactions">
-            {result.rows.map((tx, index) => (
+            {result.rows.map((tx) => (
               <li key={tx.id} className={cn(tab === "review" && "rounded-lg border")}>
                 <Link
                   href={`/transactions/${tx.id}`}
@@ -197,7 +206,10 @@ export default async function TransactionsPage({
                 {tab === "review" ? (
                   <AllocationSuggestionPanel
                     transactionId={tx.id}
-                    suggestion={sampleSuggestion(index, tx.date)}
+                    suggestion={
+                      suggestions.get(tx.id) ??
+                      (aiState === "stopped" ? { state: "none" } : { state: "pending" })
+                    }
                     locale={locale}
                   />
                 ) : null}
@@ -205,6 +217,7 @@ export default async function TransactionsPage({
             ))}
           </ul>
         )}
+        {aiState !== "stopped" && missing.length > 0 ? <SuggestionLoader ids={missing} /> : null}
       </EntityListLayout>
     </>
   );

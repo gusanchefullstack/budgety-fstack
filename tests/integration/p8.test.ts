@@ -2,7 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/data/db";
 import {
+  account,
   agentBatch,
+  allocationSuggestion,
   agentLog as agentLogs,
   agentResult,
   alert,
@@ -11,6 +13,7 @@ import {
   payor,
   profile,
   provider,
+  transaction,
 } from "@/db/schema";
 import type { BudgetInput, ItemInput } from "@/lib/domain/budgetForms";
 import type { AdviceView, AnalysisView, ForecastView } from "@/lib/domain/agentViews";
@@ -29,6 +32,9 @@ const page = await import("@/lib/agents/analystPage");
 const alerts = await import("@/lib/data/alerts");
 const dispatch = await import("@/lib/jobs/dispatch");
 const { batchPort } = await import("@/lib/agents/batch");
+const txs = await import("@/lib/data/transactions");
+const suggest = await import("@/lib/agents/suggest");
+const suggestionData = await import("@/lib/data/allocationSuggestions");
 const TODAY = "2027-03-20";
 const NOW = new Date("2027-03-20T12:00:00Z");
 
@@ -43,6 +49,7 @@ afterAll(async () => {
 
 afterEach(() => {
   delete process.env.FAKE_ANALYST_FAIL;
+  delete process.env.FAKE_ALLOCATOR_FAIL;
 });
 
 async function user(): Promise<string> {
@@ -335,5 +342,112 @@ describe("P8 daily dispatcher (C-08, D-119)", () => {
     } finally {
       delete process.env.AI_OWNER_EMAIL;
     }
+  });
+});
+
+describe("P8 AG-02 suggestions (F-18, AC-18.3, AC-18.4, D-113)", () => {
+  // A Needs-review expense: no provider, so the P5 rule can't place it.
+  async function reviewExpense(owner: string, amount = "990"): Promise<string> {
+    const [acct] = await db
+      .insert(account)
+      .values({
+        userId: owner,
+        name: "Checking",
+        institution: "Bank",
+        type: "checking",
+        currency: "USD",
+        balance: "5000",
+      })
+      .returning({ id: account.id });
+    const saved = await txs.saveTransaction(db, owner, null, {
+      type: "expense",
+      accountId: acct!.id,
+      date: "2027-02-03",
+      amount,
+      currency: "USD",
+      description: "Transfer to landlord",
+      toAccountId: null,
+      payorId: null,
+      providerId: null,
+    });
+    if (saved.kind !== "ok") throw new Error(saved.kind);
+    return saved.id;
+  }
+
+  it("AC-18.3 / AC-18.4 suggests the ranked item; the suggestion alone changes nothing; Approve allocates", async () => {
+    const owner = await user();
+    await household(owner);
+    const id = await reviewExpense(owner);
+    expect(await suggest.suggestAllocations(db, owner, [id])).toEqual({ suggested: 1 });
+    // Asking again doesn't call the agent for the same row.
+    expect(await suggest.suggestAllocations(db, owner, [id])).toEqual({ suggested: 0 });
+
+    const views = await suggestionData.suggestionViews(db, owner, [id]);
+    expect(views.get(id)).toMatchObject({
+      state: "ready",
+      item: "Rent",
+      category: "Housing",
+      periodStart: "2027-02-01",
+      counterparty: { name: "Landlord" },
+    });
+    const [before] = await db.select().from(transaction).where(eq(transaction.id, id));
+    expect(before).toMatchObject({ status: "confirmed", bucketId: null });
+
+    const ready = await suggestionData.readySuggestion(db, owner, id);
+    const allocated = await txs.allocateManually(db, owner, id, ready!.itemId);
+    expect(allocated.kind).toBe("ok");
+    const [after] = await db.select().from(transaction).where(eq(transaction.id, id));
+    expect(after?.status).toBe("allocated");
+    const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
+    expect(logs.map((l) => l.agent)).toEqual(["AG-02"]);
+    expect(JSON.stringify(logs)).not.toContain("landlord");
+  });
+
+  it("AC-18.3 Skip keeps the row in Needs review; another user can't skip or read it", async () => {
+    const owner = await user();
+    const other = await user();
+    await household(owner);
+    const id = await reviewExpense(owner);
+    await suggest.suggestAllocations(db, owner, [id]);
+    expect(await suggest.suggestAllocations(db, other, [id])).toEqual({ suggested: 0 });
+    expect(await suggestionData.skipSuggestion(db, other, id)).toBe(false);
+    expect((await suggestionData.suggestionViews(db, other, [id])).size).toBe(0);
+    expect(await suggestionData.skipSuggestion(db, owner, id)).toBe(true);
+    expect((await suggestionData.suggestionViews(db, owner, [id])).get(id)).toEqual({ state: "skipped" });
+    expect(await suggestionData.readySuggestion(db, owner, id)).toBeNull();
+    const counts = await txs.countTransactions(db, owner);
+    expect(counts.review).toBe(1);
+  });
+
+  it("D-113 editing the budget's items clears its suggestions", async () => {
+    const owner = await user();
+    const budgetId = await household(owner);
+    const id = await reviewExpense(owner);
+    await suggest.suggestAllocations(db, owner, [id]);
+    const detail = await budgets.getBudget(db, owner, budgetId);
+    const rent = detail!.categories.flatMap((c) => c.items).find((i) => i.name === "Rent")!;
+    const saved = await budgets.saveItem(
+      db,
+      owner,
+      budgetId,
+      rent.id,
+      { ...item("Rent", rent.categoryId, rent.providerId!, "1100") },
+      TODAY,
+    );
+    expect(saved.kind).toBe("ok");
+    expect(
+      await db.select().from(allocationSuggestion).where(eq(allocationSuggestion.userId, owner)),
+    ).toEqual([]);
+  });
+
+  it("a failed call leaves the row to allocate by hand and logs the error", async () => {
+    const owner = await user();
+    await household(owner);
+    const id = await reviewExpense(owner);
+    process.env.FAKE_ALLOCATOR_FAIL = "1";
+    expect(await suggest.suggestAllocations(db, owner, [id])).toEqual({ suggested: 0 });
+    expect((await suggestionData.suggestionViews(db, owner, [id])).get(id)).toEqual({ state: "none" });
+    const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
+    expect(logs.some((l) => l.level === "error")).toBe(true);
   });
 });

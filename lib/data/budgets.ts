@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
 import {
+  allocationSuggestion,
   bucket,
   budget,
   budgetItem,
@@ -719,6 +720,8 @@ export async function saveItem(
       id = row.id;
     }
     const unallocated = await regenerate(tx, id, scheduleOf(input));
+    // AC-18.3 / D-113: the budget's items changed, so its suggestions may be stale.
+    await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.budgetId, budgetId));
     return { kind: "ok" as const, value: id, unallocated };
   });
 }
@@ -742,6 +745,7 @@ export async function deleteItem(
   return db.transaction(async (tx) => {
     const unallocated = await unallocate(tx, await bucketIdsWhere(tx, eq(budgetItem.id, itemId)));
     await tx.delete(budgetItem).where(eq(budgetItem.id, itemId));
+    await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.budgetId, budgetId));
     return { kind: "ok" as const, value: undefined, unallocated };
   });
 }

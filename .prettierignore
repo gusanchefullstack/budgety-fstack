@@ -7,3 +7,4 @@ mydocs
 .eve
 agents/*/.output
 agents/*/.eve
+agents/*/agent/instructions.md
