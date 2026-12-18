@@ -12,3 +12,4 @@ export * from "@/db/schema/budget";
 export * from "@/db/schema/transaction";
 export * from "@/db/schema/fx";
 export * from "@/db/schema/importJob";
+export * from "@/db/schema/agents";

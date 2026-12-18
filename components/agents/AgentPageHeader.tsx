@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { RefreshState } from "@/lib/domain/agentViews";
+import type { AgentKind, RefreshState } from "@/lib/domain/agentViews";
 import { RefreshButton } from "./RefreshButton";
 
 export function generatedLabel(
@@ -21,12 +21,14 @@ export function AgentPageHeader({
   title,
   description,
   generated,
+  kind,
   refresh,
 }: {
+  kind: AgentKind;
   title: string;
   description: string;
   generated: string | null;
-  refresh: RefreshState;
+  refresh: RefreshState | null;
 }): ReactNode {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -39,7 +41,7 @@ export function AgentPageHeader({
           </p>
         ) : null}
       </div>
-      <RefreshButton state={refresh} />
+      {refresh ? <RefreshButton kind={kind} state={refresh} /> : null}
     </div>
   );
 }

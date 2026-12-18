@@ -34,11 +34,18 @@ export function AdvisorView({ advice, locale }: { advice: AdviceView; locale: st
           <p className="text-sm text-muted-foreground">
             {projected >= target
               ? "You're projected to meet the goal. The actions below add a margin."
-              : `Projected ${money(target - projected)} short. Doing all ${advice.actions.length} actions would bring you to ${money(withActions)}.`}
+              : advice.actions.length > 0
+                ? `Projected ${money(target - projected)} short. Doing all ${advice.actions.length} actions would bring you to ${money(withActions)}.`
+                : `Projected ${money(target - projected)} short.`}
           </p>
         </CardContent>
       </Card>
 
+      {advice.actions.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Nothing to change right now: everything is running at or under plan.
+        </p>
+      ) : null}
       <ol className="flex flex-col gap-3" aria-label="Recommended actions">
         {advice.actions.map((action, index) => (
           <li key={action.id}>

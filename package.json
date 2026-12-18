@@ -20,6 +20,7 @@
     "build:agents": "for agent in agents/*/; do (cd \"$agent\" && eve build) || exit 1; done"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
     "@base-ui/react": "^1.9.0",
     "@neondatabase/auth": "0.7.0-beta",
     "@neondatabase/serverless": "^1.2.2",

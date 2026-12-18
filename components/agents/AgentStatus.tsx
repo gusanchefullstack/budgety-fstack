@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BotIcon, CircleAlertIcon, PauseCircleIcon } from "lucide-react";
+import { BotIcon, PauseCircleIcon } from "lucide-react";
 import { AI_PAUSED_MESSAGE } from "@/lib/domain/aiBudget";
 
 // AC-28.3: shown instead of (or above) results while AI is paused for the month.
@@ -33,11 +33,11 @@ export function AgentEmpty({ title, description }: { title: string; description:
   );
 }
 
-export function AgentFailedNotice(): ReactNode {
+export function NoBudget(): ReactNode {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-lg border p-4 text-sm">
-      <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <p>We couldn&apos;t refresh this just now. You&apos;re seeing the last result; try again later.</p>
-    </div>
+    <AgentEmpty
+      title="No budget to look at yet"
+      description="Create a budget and record some transactions; the analysis starts from there."
+    />
   );
 }
