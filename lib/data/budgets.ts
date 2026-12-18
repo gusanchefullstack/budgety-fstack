@@ -261,7 +261,11 @@ export async function refreshReal(db: Db, bucketIds: string[]): Promise<void> {
     from (
       select bk.id,
         sum(case when tx.reversal_of_id is null then 1 else -1 end * coalesce(tx.base_amount, tx.amount)) as total,
-        max(tx.date) as latest
+        -- The real date is the latest payment that still stands: a reversed one and its reversal don't count.
+        max(tx.date) filter (
+          where tx.reversal_of_id is null
+            and not exists (select 1 from ${transaction} r where r.reversal_of_id = tx.id)
+        ) as latest
       from ${bucket} bk
       left join ${transaction} tx on tx.bucket_id = bk.id and tx.status = 'allocated'
       where bk.id in (${sql.join(

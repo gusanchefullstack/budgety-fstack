@@ -52,7 +52,7 @@
     {
       "id": "P7",
       "name": "Reports",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "P8",
@@ -1208,15 +1208,16 @@
       "name": "Dashboard: budget execution, goal progress, warnings, recent activity",
       "phase": "P5",
       "status": "in_progress",
-      "note": "Live data. Charts in P7; alerts and agent activity in P8.",
+      "note": "Live data with charts (P7). Alerts and agent activity in P8.",
       "criteria": [
         {
           "id": "AC-21.1",
           "text": "It shows, for the active budget: goal progress (savings to date vs target, and the optional caps), budget vs actual for income and expense to date, the top 5 over-budget items, …",
           "status": "pending",
           "tests": [
-            "unit dashboard › AC-21.1",
-            "e2e › dashboard shows goal, actuals, Needs-review count, recent transactions. Pending: alerts and agent results (P8), imports in the feed (P6)"
+            "unit dashboard › AC-21.1; unit › recent activity merges transactions and imports",
+            "integration p7 › AC-21.1 recent imports, owner only",
+            "e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8)"
           ]
         },
         {
@@ -1239,41 +1240,58 @@
         {
           "id": "AC-21.4",
           "text": "(P7) Charts: monthly income vs expense, and expected vs real by category.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit reports › AC-21.4 dashboard series",
+            "e2e reports.spec › AC-21.4 both charts on the dashboard; axe light + dark"
+          ]
         }
       ]
     },
     {
       "id": "F-22",
-      "name": "Reports (6) with PDF export",
+      "name": "Reports (7) with PDF export",
       "phase": "P7",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "R1–R6 plus R7 Money flow (D-111); R2 strip redesign and brand icons (D-112).",
       "criteria": [
         {
           "id": "AC-22.1",
           "text": "Each report can be filtered by budget and date range, and shows totals in the base currency.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit reports › ranges, R1, R3–R7 totals",
+            "integration p7 › AC-22.1 owner's budget, allocated rows and account movements in range; another user's budget, drafts; default and clipped range",
+            "e2e reports.spec › AC-22.1 filters change the URL and the figures; another user's budget 404 (page + PDF)"
+          ]
         },
         {
           "id": "AC-22.2",
           "text": "\"Export PDF\" downloads a PDF with the same data, the title, the date range and the generation date.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit reports › AC-22.2 PDF model: title, range, generation date, same figures, Latin-1, file name",
+            "integration p7 › AC-22.2 PDF renders for R1–R7",
+            "e2e reports.spec › AC-22.2 Export PDF downloads a PDF"
+          ]
         },
         {
           "id": "AC-22.3",
           "text": "With no data in range, a report shows \"No data for this period\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit reports › AC-22.3 empty inputs ×4; PDF empty",
+            "e2e reports.spec › AC-22.3 No data for this period"
+          ]
         },
         {
           "id": "AC-22.4",
           "text": "R2 shows, per bucket, amount accuracy ((real − expected) / expected) and timing deviation (real date − expected date, in days).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit reports › AC-22.4 accuracy, timing, not due, paid early, over/under/early/late/missing",
+            "e2e reports.spec › AC-22.4 R2 shows +10% and 4 days late"
+          ]
         }
       ]
     },
@@ -1440,14 +1458,14 @@
   ],
   "tests": {
     "last_run": "2026-12-17",
-    "where": "local + CI",
+    "where": "local",
     "suites": [
       {
         "kind": "unit",
-        "passed": 173,
+        "passed": 205,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain gate ≥ 80% passed"
+        "coverage": "lib/domain 97.8% lines (gate ≥ 80%)"
       },
       {
         "kind": "component",
@@ -1458,14 +1476,14 @@
       },
       {
         "kind": "integration",
-        "passed": 71,
+        "passed": 76,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 114,
+        "passed": 128,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1672,10 +1690,24 @@
       "id": "D-110",
       "text": "PDF: tables + simple bar chart, title, range, generation date",
       "status": "Decided"
+    },
+    {
+      "id": "D-111",
+      "text": "R7 Money flow (Sankey: income → budget → spending + saved), Reports only",
+      "status": "Decided"
+    },
+    {
+      "id": "D-112",
+      "text": "R2 bucket strip redesign; brand icons in report rows",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17 21:10",
+      "text": "P7 wired to real data: R1–R7, PDF export, dashboard charts, imports in recent activity. Unit 205, integration 76, e2e 128 green locally; checked in the dev app"
+    },
     {
       "date": "2026-12-17 20:30",
       "text": "P7 plan written (reports R1–R6, PDF, dashboard charts); D-108–D-110"

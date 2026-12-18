@@ -1,4 +1,5 @@
 import "server-only";
+import type { FinishedImport } from "@/lib/domain/dashboard";
 import { createHash } from "node:crypto";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
@@ -190,6 +191,27 @@ export async function listUnfinishedImports(db: Database, userId: string): Promi
     .orderBy(desc(importJob.createdAt))
     .limit(20);
   return jobs.map(summaryOf);
+}
+
+// AC-21.1: finished imports for the dashboard's recent activity, newest first.
+export async function recentImports(db: Database, userId: string, limit: number): Promise<FinishedImport[]> {
+  const jobs = await db
+    .select({
+      id: importJob.id,
+      fileName: importJob.fileName,
+      counts: importJob.counts,
+      updatedAt: importJob.updatedAt,
+    })
+    .from(importJob)
+    .where(and(eq(importJob.userId, userId), eq(importJob.status, "done")))
+    .orderBy(desc(importJob.updatedAt))
+    .limit(limit);
+  return jobs.map((j) => ({
+    id: j.id,
+    fileName: j.fileName,
+    imported: j.counts.imported ?? 0,
+    finishedAt: j.updatedAt,
+  }));
 }
 
 function summaryOf(job: ImportJob): ImportSummary {

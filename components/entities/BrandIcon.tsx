@@ -11,14 +11,14 @@ type BrandIconProps = {
   // Brand name to look up when there is no domain. Only accounts pass one (their institution, D-084):
   // a fuzzy name lookup for payors and providers could show an unrelated company's logo.
   brand?: string | null;
-  size?: "sm" | "lg";
+  size?: "xs" | "sm" | "lg";
 };
 
 // D-062: Logo.dev image; with no token, no match (404) or a load error, the initials stand in (AC-07.1).
 export function BrandIcon({ name, domain, brand, size = "sm" }: BrandIconProps): ReactNode {
   const src = logoUrl({ domain, name: brand ?? null }, process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN);
   const [failed, setFailed] = useState(false);
-  const box = size === "lg" ? "size-12 text-sm" : "size-9 text-xs";
+  const box = size === "lg" ? "size-12 text-sm" : size === "xs" ? "size-6 text-[10px]" : "size-9 text-xs";
 
   if (!src || failed) {
     return (
