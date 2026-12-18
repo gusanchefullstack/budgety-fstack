@@ -1,0 +1,179 @@
+[
+  {
+    "file": "a-us-checking.csv",
+    "tokensIn": 2885,
+    "tokensOut": 778,
+    "costUsd": 0.000678,
+    "seconds": 3.8,
+    "expected": 32,
+    "returned": 32,
+    "exactDateAndAmount": 32,
+    "signFlipped": 0,
+    "missed": 0,
+    "extra": 0,
+    "descriptionExact": 32,
+    "counterpartyMatch": "n/a",
+    "samples": {
+      "missed": [],
+      "extra": []
+    },
+    "mapping": {
+      "hasHeader": true,
+      "dateColumn": 0,
+      "dateFormat": "MM/DD/YYYY",
+      "descriptionColumn": 1,
+      "amountColumn": null,
+      "withdrawalColumn": 2,
+      "depositColumn": 3,
+      "decimalSeparator": ".",
+      "negativeAmountMeans": "money_out",
+      "currency": "USD"
+    }
+  },
+  {
+    "file": "a-us-checking.pdf",
+    "tokensIn": 7383,
+    "tokensOut": 3502,
+    "costUsd": 0.002489,
+    "seconds": 10.8,
+    "expected": 32,
+    "returned": 32,
+    "exactDateAndAmount": 32,
+    "signFlipped": 0,
+    "missed": 0,
+    "extra": 0,
+    "descriptionExact": 32,
+    "counterpartyMatch": "32/32",
+    "account": {
+      "institution": true,
+      "last4": true,
+      "currency": true,
+      "kind": true,
+      "period": true,
+      "opening": true,
+      "closing": true
+    },
+    "samples": {
+      "missed": [],
+      "extra": []
+    }
+  },
+  {
+    "file": "b-credit-card.csv",
+    "tokensIn": 2860,
+    "tokensOut": 735,
+    "costUsd": 0.000654,
+    "seconds": 3.6,
+    "expected": 24,
+    "returned": 24,
+    "exactDateAndAmount": 24,
+    "signFlipped": 0,
+    "missed": 0,
+    "extra": 0,
+    "descriptionExact": 24,
+    "counterpartyMatch": "n/a",
+    "samples": {
+      "missed": [],
+      "extra": []
+    },
+    "mapping": {
+      "hasHeader": true,
+      "dateColumn": 0,
+      "dateFormat": "YYYY-MM-DD",
+      "descriptionColumn": 2,
+      "amountColumn": 3,
+      "withdrawalColumn": null,
+      "depositColumn": null,
+      "decimalSeparator": ".",
+      "negativeAmountMeans": "money_in",
+      "currency": "USD"
+    }
+  },
+  {
+    "file": "b-credit-card.pdf",
+    "tokensIn": 5369,
+    "tokensOut": 2650,
+    "costUsd": 0.001862,
+    "seconds": 9.2,
+    "expected": 24,
+    "returned": 24,
+    "exactDateAndAmount": 24,
+    "signFlipped": 0,
+    "missed": 0,
+    "extra": 0,
+    "descriptionExact": 23,
+    "counterpartyMatch": "24/24",
+    "account": {
+      "institution": true,
+      "last4": true,
+      "currency": true,
+      "kind": true,
+      "period": true,
+      "opening": true,
+      "closing": true
+    },
+    "samples": {
+      "missed": [],
+      "extra": []
+    }
+  },
+  {
+    "file": "c-eu-3-pages.csv",
+    "tokensIn": 2904,
+    "tokensOut": 567,
+    "costUsd": 0.000574,
+    "seconds": 2.5,
+    "expected": 78,
+    "returned": 78,
+    "exactDateAndAmount": 78,
+    "signFlipped": 0,
+    "missed": 0,
+    "extra": 0,
+    "descriptionExact": 78,
+    "counterpartyMatch": "n/a",
+    "samples": {
+      "missed": [],
+      "extra": []
+    },
+    "mapping": {
+      "hasHeader": true,
+      "dateColumn": 0,
+      "dateFormat": "DD/MM/YYYY",
+      "descriptionColumn": 2,
+      "amountColumn": 3,
+      "withdrawalColumn": null,
+      "depositColumn": null,
+      "decimalSeparator": ",",
+      "negativeAmountMeans": "money_out",
+      "currency": "EUR"
+    }
+  },
+  {
+    "file": "c-eu-3-pages.pdf",
+    "tokensIn": 11615,
+    "tokensOut": 7326,
+    "costUsd": 0.004824,
+    "seconds": 21.5,
+    "expected": 78,
+    "returned": 78,
+    "exactDateAndAmount": 78,
+    "signFlipped": 0,
+    "missed": 0,
+    "extra": 0,
+    "descriptionExact": 78,
+    "counterpartyMatch": "78/78",
+    "account": {
+      "institution": true,
+      "last4": true,
+      "currency": true,
+      "kind": true,
+      "period": true,
+      "opening": true,
+      "closing": true
+    },
+    "samples": {
+      "missed": [],
+      "extra": []
+    }
+  }
+]

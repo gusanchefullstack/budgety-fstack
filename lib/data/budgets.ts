@@ -24,6 +24,7 @@ import {
 } from "@/lib/domain/budgetModel";
 import { effectiveStatus, moveItemRange, type CategoryKind } from "@/lib/domain/budgets";
 import type { BudgetInput, CategoryInput, ItemInput } from "@/lib/domain/budgetForms";
+import type { AssistedSchedule } from "@/lib/domain/assistedBudget";
 import type { IsoDate } from "@/lib/domain/dates";
 import { clampPage, type ListQuery } from "@/lib/domain/listQuery";
 import { isExclusionViolation } from "@/lib/data/errors";
@@ -389,10 +390,22 @@ async function withOverlapGuard(
   }
 }
 
+// F-14: a line the user kept from the Assisted suggestion, already checked for ownership of the entity.
+export type AssistedItemInput = {
+  kind: "income" | "expense";
+  category: string;
+  name: string;
+  payorId: string | null;
+  providerId: string | null;
+  amount: string;
+  schedule: AssistedSchedule;
+};
+
 export async function createBudget(
   db: Database,
   userId: string,
   input: BudgetInput,
+  assisted: AssistedItemInput[] = [],
 ): Promise<SaveBudgetResult> {
   return withOverlapGuard(db, userId, input, undefined, () =>
     db.transaction(async (tx) => {
@@ -404,7 +417,7 @@ export async function createBudget(
           baseCurrency: input.baseCurrency,
           startDate: input.startDate,
           endDate: input.endDate,
-          mode: "manual",
+          mode: assisted.length ? "assisted" : "manual",
           status: "active",
         })
         .returning({ id: budget.id });
@@ -415,6 +428,39 @@ export async function createBudget(
         minIncome: input.minIncome,
         maxExpense: input.maxExpense,
       });
+      // AC-14.1: one category per kind and entity category, one item per line.
+      const categoryIds = new Map<string, string>();
+      for (const line of assisted) {
+        const key = `${line.kind}:${line.category}`;
+        let categoryId = categoryIds.get(key);
+        if (!categoryId) {
+          const [c] = await tx
+            .insert(category)
+            .values({ budgetId: row.id, name: line.category, kind: line.kind })
+            .returning({ id: category.id });
+          categoryId = c!.id;
+          categoryIds.set(key, categoryId);
+        }
+        const schedule = {
+          ...line.schedule,
+          amount: line.amount,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          intervalN: null,
+          intervalUnit: null,
+        };
+        const [item] = await tx
+          .insert(budgetItem)
+          .values({
+            categoryId,
+            name: line.name,
+            ...schedule,
+            payorId: line.payorId,
+            providerId: line.providerId,
+          })
+          .returning({ id: budgetItem.id });
+        await regenerate(tx, item!.id, schedule);
+      }
       return { kind: "saved" as const, id: row.id, unallocated: 0 };
     }),
   );

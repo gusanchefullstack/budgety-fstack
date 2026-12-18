@@ -6,10 +6,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAppUser } from "@/lib/auth/session";
 import { captureServerEvent } from "@/lib/analytics/server";
+import { assistedDraft } from "@/lib/data/assisted";
 import { getDb } from "@/lib/data/db";
+import { NO_HISTORY, readAssistedLines } from "@/lib/domain/assistedBudget";
 import {
   addCategory,
   createBudget,
+  type AssistedItemInput,
   deleteBudget,
   deleteCategory,
   deleteItem,
@@ -66,9 +69,28 @@ export async function saveBudgetAction(
   const parsed = parseBudgetForm(values, today, existing?.startDate);
   if (!parsed.ok) return { errors: parsed.errors, values };
 
+  // F-14: an Assisted budget is created with the suggested lines the user kept (AC-14.2).
+  const assisted = !id && formData.get("mode") === "assisted";
+  let lines: AssistedItemInput[] = [];
+  if (assisted) {
+    const draft = await assistedDraft(db, userId, today);
+    if (!draft) return { error: NO_HISTORY, values };
+    const kept = readAssistedLines(formData, draft, parsed.data);
+    if (!kept.ok) return { error: kept.error, values };
+    lines = kept.lines.map(({ line, amount, schedule }) => ({
+      kind: line.kind,
+      category: line.category,
+      name: line.entity.name,
+      payorId: line.entity.kind === "payor" ? line.entity.id : null,
+      providerId: line.entity.kind === "provider" ? line.entity.id : null,
+      amount,
+      schedule,
+    }));
+  }
+
   const result: SaveBudgetResult = id
     ? await updateBudget(db, userId, id, parsed.data, today)
-    : await createBudget(db, userId, parsed.data);
+    : await createBudget(db, userId, parsed.data, lines);
   switch (result.kind) {
     case "overlap":
       return { errors: { startDate: [BUDGET_MESSAGES.overlaps(result.name)] }, values };
@@ -83,7 +105,7 @@ export async function saveBudgetAction(
     case "saved":
       refresh(result.id);
       if (!id) {
-        captureServerEvent(userId, "budget_created", { mode: "manual" });
+        captureServerEvent(userId, "budget_created", { mode: assisted ? "assisted" : "manual" });
         redirect(`/budgets/${result.id}`);
       }
       return {

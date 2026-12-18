@@ -1,0 +1,160 @@
+{
+  "account": {
+    "institution": "Cobalt Card",
+    "last4": "7730",
+    "currency": "USD",
+    "kind": "credit_card"
+  },
+  "period": {
+    "from": "2026-12-15",
+    "to": "2027-01-13"
+  },
+  "openingBalance": -842.1,
+  "closingBalance": -632.76,
+  "transactions": [
+    {
+      "date": "2026-12-15",
+      "description": "NETFLIX.COM 866-579-7172 CA",
+      "counterparty": "Netflix",
+      "amount": -15.49
+    },
+    {
+      "date": "2026-12-16",
+      "description": "AMAZON MKTPLACE PMTS AMZN.COM/BILL WA",
+      "counterparty": "Amazon",
+      "amount": -55.03
+    },
+    {
+      "date": "2026-12-17",
+      "description": "TRADER JOE'S #131 SEATTLE WA",
+      "counterparty": "Trader Joe's",
+      "amount": -33.25
+    },
+    {
+      "date": "2026-12-19",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -6.44
+    },
+    {
+      "date": "2026-12-20",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -9.52
+    },
+    {
+      "date": "2026-12-21",
+      "description": "CHIPOTLE 2214 SEATTLE WA",
+      "counterparty": "Chipotle",
+      "amount": -20.41
+    },
+    {
+      "date": "2026-12-22",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -10.52
+    },
+    {
+      "date": "2026-12-24",
+      "description": "TRADER JOE'S #131 SEATTLE WA",
+      "counterparty": "Trader Joe's",
+      "amount": -75.85
+    },
+    {
+      "date": "2026-12-25",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -16.31
+    },
+    {
+      "date": "2026-12-27",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -15.45
+    },
+    {
+      "date": "2026-12-27",
+      "description": "NETFLIX.COM 866-579-7172 CA",
+      "counterparty": "Netflix",
+      "amount": -15.49
+    },
+    {
+      "date": "2026-12-29",
+      "description": "UBER *TRIP HELP.UBER.COM CA",
+      "counterparty": "Uber",
+      "amount": -33.48
+    },
+    {
+      "date": "2026-12-30",
+      "description": "TRADER JOE'S #131 SEATTLE WA",
+      "counterparty": "Trader Joe's",
+      "amount": -84.21
+    },
+    {
+      "date": "2026-12-31",
+      "description": "CHIPOTLE 2214 SEATTLE WA",
+      "counterparty": "Chipotle",
+      "amount": -17.08
+    },
+    {
+      "date": "2027-01-02",
+      "description": "TRADER JOE'S #131 SEATTLE WA",
+      "counterparty": "Trader Joe's",
+      "amount": -83.24
+    },
+    {
+      "date": "2027-01-02",
+      "description": "TRADER JOE'S #131 SEATTLE WA",
+      "counterparty": "Trader Joe's",
+      "amount": -69
+    },
+    {
+      "date": "2027-01-04",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -8.34
+    },
+    {
+      "date": "2027-01-06",
+      "description": "SQ *BLUE BOTTLE COFFEE OAKLAND CA",
+      "counterparty": "Blue Bottle Coffee",
+      "amount": -10.6
+    },
+    {
+      "date": "2027-01-06",
+      "description": "CHIPOTLE 2214 SEATTLE WA",
+      "counterparty": "Chipotle",
+      "amount": -17.86
+    },
+    {
+      "date": "2027-01-08",
+      "description": "UBER *TRIP HELP.UBER.COM CA",
+      "counterparty": "Uber",
+      "amount": -44.64
+    },
+    {
+      "date": "2027-01-10",
+      "description": "NETFLIX.COM 866-579-7172 CA",
+      "counterparty": "Netflix",
+      "amount": -15.49
+    },
+    {
+      "date": "2027-01-10",
+      "description": "NETFLIX.COM 866-579-7172 CA",
+      "counterparty": "Netflix",
+      "amount": -15.49
+    },
+    {
+      "date": "2027-01-12",
+      "description": "AMAZON MKTPLACE PMTS AMZN.COM/BILL WA",
+      "counterparty": "Amazon",
+      "amount": -17.47
+    },
+    {
+      "date": "2027-01-12",
+      "description": "PAYMENT THANK YOU",
+      "counterparty": null,
+      "amount": 900
+    }
+  ]
+}

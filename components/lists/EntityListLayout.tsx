@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState, ImportButton, NoMatches } from "@/components/lists/ListStates";
+import { EmptyState, ImportButton, listOf, NoMatches } from "@/components/lists/ListStates";
 import { ListToolbar, type ToolbarFilter } from "@/components/lists/ListToolbar";
 import { Pagination } from "@/components/lists/Pagination";
 import type { SelectOption } from "@/components/common/NativeSelect";
@@ -59,7 +59,7 @@ export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
         </div>
         {totalOwned > 0 ? (
           <div className="flex gap-2">
-            {importable ? <ImportButton /> : null}
+            {importable ? <ImportButton from={listOf(addHref)} /> : null}
             <Link href={addHref} className={buttonVariants({ variant: "default" })}>
               {addLabel}
             </Link>

@@ -47,7 +47,7 @@
     {
       "id": "P6",
       "name": "Statement import",
-      "status": "not_started"
+      "status": "done"
     },
     {
       "id": "P7",
@@ -851,26 +851,36 @@
       "id": "F-14",
       "name": "Assisted budget creation (pre-filled from history)",
       "phase": "P6",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Done; CI green on PR #6",
       "criteria": [
         {
           "id": "AC-14.1",
           "text": "Choosing Assisted pre-fills categories and items from the last up to 12 months of transactions: items are grouped by payor/provider, the frequency is inferred from the date patt…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-14.1 Assisted suggestion (frequency, median, one-offs)",
+            "integration: AC-14.1 AC-14.2 suggests from confirmed history and creates the kept lines",
+            "e2e: … then suggests a budget"
+          ]
         },
         {
           "id": "AC-14.2",
           "text": "Every pre-filled line can be edited or removed before saving. Nothing is saved until the user presses \"Create budget\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-14.2 the kept lines",
+            "e2e: AC-14.1 AC-14.2 edit a line, then create"
+          ]
         },
         {
           "id": "AC-14.3",
           "text": "With no transaction history, the Assisted option is disabled, with the tooltip \"Import or record transactions first\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration: AC-14.3 there is no suggestion without history",
+            "e2e: AC-13.1 / AC-14.3 Assisted disabled with the note"
+          ]
         }
       ]
     },
@@ -1082,56 +1092,81 @@
       "id": "F-19",
       "name": "Statement import (pdf/csv/xlsx) with review of candidate entities",
       "phase": "P6",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
+      "note": "Done; CI green on PR #6",
       "criteria": [
         {
           "id": "AC-19.1",
           "text": "The review screen (S-20) shows the detected account (new or matched to an existing one), the transactions, and the candidate payors (incoming) and providers (outgoing), each wit…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-19.1 groups counterparties…; AC-19.1 matches by the last 4 digits…",
+            "integration: AC-19.1 … a CSV is read into a review",
+            "e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; an XLSX export … is read and imported"
+          ]
         },
         {
           "id": "AC-19.2",
           "text": "Confirming creates the selected account, payors, providers and transactions (status `Pending` → `Confirmed` on confirm).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration: AC-19.2 confirming creates the account, payors, providers and confirmed transactions",
+            "e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported"
+          ]
         },
         {
           "id": "AC-19.3",
           "text": "A transaction that matches an existing one on account + date + amount + description is marked \"Duplicate\", excluded by default, and not created (D-019).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-19.3 flags rows already in the account…",
+            "integration: AC-19.3 importing the same statement again…; re-imported CSV matched by its rows",
+            "e2e: AC-19.3 a re-imported statement shows duplicates excluded"
+          ]
         },
         {
           "id": "AC-19.4",
           "text": "Transactions older than 12 months before the upload date are ignored.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-19.4 leaves out rows more than 12 months before the upload",
+            "integration: AC-19.1 AC-19.4 … (tooOld)"
+          ]
         },
         {
           "id": "AC-19.5",
           "text": "After extraction, the uploaded file is deleted from storage; only the extracted data remains.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration: … the file is deleted; sweep clears files left behind"
+          ]
         },
         {
           "id": "AC-19.6",
           "text": "A file over 10 MB, or of another type, is rejected before upload with \"Upload a pdf, csv or xlsx up to 10 MB\".",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-19.6 rejects other types and files over 10 MB",
+            "e2e: AC-19.6 AC-19.8 the upload step … refuses other files"
+          ]
         },
         {
           "id": "AC-19.7",
           "text": "If extraction fails or partly fails, the review shows what was extracted, plus \"Some rows couldn't be read\". It never creates anything silently.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit: AC-19.7 keeps what was read and marks the rest partial",
+            "integration: AC-19.7 a file that can't be read fails without creating anything",
+            "e2e: AC-19.7 a file that can't be read shows the failure"
+          ]
         },
         {
           "id": "AC-19.8",
           "text": "The upload step recommends CSV or XLSX exports (\"faster and more accurate\"); PDF stays accepted (D-070).",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e: AC-19.6 AC-19.8 the upload step recommends CSV/XLSX"
+          ]
         }
       ]
     },
@@ -1409,10 +1444,10 @@
     "suites": [
       {
         "kind": "unit",
-        "passed": 149,
+        "passed": 173,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain lines 98.5%"
+        "coverage": "lib/domain gate ≥ 80% passed"
       },
       {
         "kind": "component",
@@ -1423,14 +1458,14 @@
       },
       {
         "kind": "integration",
-        "passed": 63,
+        "passed": 71,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 104,
+        "passed": 114,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1587,10 +1622,57 @@
       "id": "D-100",
       "text": "Light-mode secondary text slightly darker (contrast on hovered rows)",
       "status": "Assumed"
+    },
+    {
+      "id": "D-101",
+      "text": "R-03 spike on synthetic statements now; re-run on real ones later",
+      "status": "Decided"
+    },
+    {
+      "id": "D-102",
+      "text": "An import keeps its review until Confirm; S-20 lists unfinished imports",
+      "status": "Decided"
+    },
+    {
+      "id": "D-103",
+      "text": "Assisted budgets: categories from entity category; once-only payments listed apart",
+      "status": "Decided"
+    },
+    {
+      "id": "D-104",
+      "text": "Spreadsheet counterparties named by the model from each distinct description",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-105",
+      "text": "A statement without bank details goes to the account that already holds its rows",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-106",
+      "text": "Assisted amounts in the history's main currency; base currency locked to it",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-107",
+      "text": "Statement transfers import as income/expense (known issue)",
+      "status": "Assumed"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17 20:00",
+      "text": "P6 done: PR #6 opened, CI green (checks + e2e)"
+    },
+    {
+      "date": "2026-12-17 19:30",
+      "text": "P6 wired to real data: statement import (CSV, XLSX, PDF via Haiku), review/confirm, duplicates, Assisted budgets. Unit 173, integration 71, e2e 114 green locally; verified in the dev app with real services"
+    },
+    {
+      "date": "2026-12-17",
+      "text": "P6 started. Spike R-03 (synthetic, D-101): Haiku read 3 PDF statement layouts with every date, amount and sign right (134/134), and mapped 3/3 CSV layouts; ≈ $0.002–0.005 per PDF. Plan written."
+    },
     {
       "date": "2026-12-17 21:50",
       "text": "P5 done: CI green on PR #5 (checks + e2e); the Vercel check fails on the framework preset (deploy)"
