@@ -29,8 +29,8 @@ import { clampPage, type ListQuery } from "@/lib/domain/listQuery";
 import { isExclusionViolation } from "@/lib/data/errors";
 import { lowerOf, orderFor, textSearch, type Page } from "@/lib/data/listing";
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-type Db = Database | Tx;
+export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Db = Database | Tx;
 type BudgetQuery = ListQuery<BudgetListSpec["sorts"][number], keyof BudgetListSpec["filters"]>;
 
 export { budgetListSpec };
@@ -225,7 +225,7 @@ async function unallocate(db: Db, bucketIds: string[]): Promise<number> {
   if (bucketIds.length === 0) return 0;
   const rows = await db
     .update(transaction)
-    .set({ status: "confirmed", bucketId: null })
+    .set({ status: "confirmed", bucketId: null, fxRate: null, baseAmount: null })
     .where(inArray(transaction.bucketId, bucketIds))
     .returning({ id: transaction.id });
   return rows.length;
@@ -243,8 +243,16 @@ async function bucketIdsWhere(db: Db, where: SQL): Promise<string[]> {
 
 // AC-13.13 / rule 13: real amount = sum of allocated base amounts (reversals count negative); real date
 // = the latest allocated transaction.
-async function refreshReal(db: Db, bucketIds: string[]): Promise<void> {
+export async function refreshReal(db: Db, bucketIds: string[]): Promise<void> {
   if (bucketIds.length === 0) return;
+  // Lock first, in its own statement: the sum below then sees what a concurrent writer just committed.
+  // NO KEY UPDATE, because a full lock would deadlock with the foreign-key locks that new transactions hold.
+  await db
+    .select({ id: bucket.id })
+    .from(bucket)
+    .where(inArray(bucket.id, bucketIds))
+    .orderBy(bucket.id)
+    .for("no key update");
   await db.execute(sql`
     update ${bucket} b set
       real_amount = coalesce(t.total, 0),
@@ -285,10 +293,18 @@ async function regenerate(tx: Tx, itemId: string, schedule: ScheduleRow): Promis
   const oldIds = old.map((b) => b.id);
   const moved = oldIds.length
     ? await tx
-        .select({ id: transaction.id, date: transaction.date })
+        .select({
+          id: transaction.id,
+          date: transaction.date,
+          reversalOfId: transaction.reversalOfId,
+          fxRate: transaction.fxRate,
+          baseAmount: transaction.baseAmount,
+        })
         .from(transaction)
         .where(inArray(transaction.bucketId, oldIds))
     : [];
+  // D-097: a reversal stays with its original, so it follows the original's date.
+  const dateById = new Map(moved.map((t) => [t.id, t.date]));
   await unallocate(tx, oldIds);
   if (oldIds.length) await tx.delete(bucket).where(inArray(bucket.id, oldIds));
 
@@ -301,14 +317,15 @@ async function regenerate(tx: Tx, itemId: string, schedule: ScheduleRow): Promis
     : [];
   let dropped = 0;
   for (const t of moved) {
-    const target = bucketFor(inserted, t.date);
+    const target = bucketFor(inserted, (t.reversalOfId && dateById.get(t.reversalOfId)) || t.date);
     if (!target) {
       dropped += 1;
       continue;
     }
     await tx
       .update(transaction)
-      .set({ status: "allocated", bucketId: target.id })
+      // The stored rate and base amount stay (D-027): the date and currencies didn't change.
+      .set({ status: "allocated", bucketId: target.id, fxRate: t.fxRate, baseAmount: t.baseAmount })
       .where(eq(transaction.id, t.id));
   }
   await refreshReal(
@@ -324,6 +341,7 @@ export type SaveBudgetResult =
   | { kind: "saved"; id: string; unallocated: number }
   | { kind: "overlap"; name: string }
   | { kind: "item_outside"; name: string }
+  | { kind: "currency_locked" }
   | { kind: "closed" }
   | { kind: "not_found" };
 
@@ -431,6 +449,17 @@ export async function updateBudget(
   }));
   const outside = moves.find((m) => m.range === null);
   if (outside) return { kind: "item_outside", name: outside.item.name };
+  // D-098: stored base amounts are in the budget's currency, so it can't change under them.
+  if (existing.baseCurrency !== input.baseCurrency) {
+    const ids = await bucketIdsWhere(db, eq(category.budgetId, id));
+    const [allocated] = ids.length
+      ? await db
+          .select({ n: count() })
+          .from(transaction)
+          .where(and(inArray(transaction.bucketId, ids), eq(transaction.status, "allocated")))
+      : [{ n: 0 }];
+    if ((allocated?.n ?? 0) > 0) return { kind: "currency_locked" };
+  }
 
   return withOverlapGuard(db, userId, input, id, () =>
     db.transaction(async (tx) => {

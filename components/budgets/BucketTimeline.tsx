@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { BarChart3Icon, TableIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,12 @@ function compact(amount: number, currency: string, locale: string): string {
 // S-11 bucket view (D-091): one column per bucket along the item's range. A wide grey bar is the
 // expected amount; the narrower bar in front is the real amount, colored by status. Tapping, hovering
 // or focusing a column shows its numbers below; "Show table" switches to the full table.
+// A future bucket shows "—", unless something dated ahead is already allocated to it (D-092: the numbers match
+// its transactions).
+function noRealYet(bucket: { realAmount: string }, status: BucketStatus): boolean {
+  return status === "upcoming" && Number(bucket.realAmount) === 0;
+}
+
 export function BucketTimeline(props: BucketTimelineProps): ReactNode {
   const { buckets, kind, currency, locale, today, caption } = props;
   const [asTable, setAsTable] = useState(false);
@@ -117,9 +124,18 @@ export function BucketTimeline(props: BucketTimelineProps): ReactNode {
           </span>
           <span>
             <span className="text-muted-foreground">Real </span>
-            <span className="tabular-nums">{shownStatus === "upcoming" ? "—" : money(shown.realAmount)}</span>
+            <span className="tabular-nums">
+              {noRealYet(shown, shownStatus) ? "—" : money(shown.realAmount)}
+            </span>
           </span>
           <span className="text-muted-foreground">{bucketStatusLabels[shownStatus]}</span>
+          <Link
+            href={`/transactions?bucket=${shown.id}`}
+            className="text-primary underline-offset-4 hover:underline"
+            data-testid="bucket-transactions"
+          >
+            See its transactions
+          </Link>
         </div>
       </figure>
     );
@@ -147,7 +163,7 @@ export function BucketTimeline(props: BucketTimelineProps): ReactNode {
             {buckets.map((bucket, index) => {
               const status = statuses[index] ?? "upcoming";
               const label = `${period(bucket)}: expected ${money(bucket.expectedAmount)}${
-                status === "upcoming" ? "" : `, real ${money(bucket.realAmount)}`
+                noRealYet(bucket, status) ? "" : `, real ${money(bucket.realAmount)}`
               }, ${bucketStatusLabels[status]}`;
               return (
                 <button
@@ -226,7 +242,9 @@ export function BucketTimeline(props: BucketTimelineProps): ReactNode {
           </span>
           <span>
             <span className="text-muted-foreground">Real </span>
-            <span className="tabular-nums">{shownStatus === "upcoming" ? "—" : money(shown.realAmount)}</span>
+            <span className="tabular-nums">
+              {noRealYet(shown, shownStatus) ? "—" : money(shown.realAmount)}
+            </span>
             {shown.realDate ? (
               <span className="text-muted-foreground"> · last paid {date(shown.realDate)}</span>
             ) : null}
@@ -241,6 +259,13 @@ export function BucketTimeline(props: BucketTimelineProps): ReactNode {
             />
             {bucketStatusLabels[shownStatus]}
           </span>
+          <Link
+            href={`/transactions?bucket=${shown.id}`}
+            className="text-primary underline-offset-4 hover:underline"
+            data-testid="bucket-transactions"
+          >
+            See its transactions
+          </Link>
         </div>
       ) : null}
 

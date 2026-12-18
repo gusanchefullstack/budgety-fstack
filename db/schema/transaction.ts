@@ -28,7 +28,8 @@ export const transactionSourceEnum = pgEnum("transaction_source", [
 export const transactionStatusEnum = pgEnum("transaction_status", ["pending", "confirmed", "allocated"]);
 
 // D-083: created in P3 so an account, payor or provider with transactions can't be deleted (AC-09.3,
-// AC-10.3, AC-11.3). P4 added bucket_id (D-089); P5 adds the allocation rules and the immutability trigger.
+// AC-10.3, AC-11.3). P4 added bucket_id (D-089); P5 adds account_amount / to_account_amount (D-094)
+// and the immutability trigger (migration 0004).
 // The entity references use NO ACTION (checked at the end of the statement), not RESTRICT, so deleting
 // a user still cascades through transactions and entities together (AC-08.4).
 export const transaction = pgTable(
@@ -56,6 +57,10 @@ export const transaction = pgTable(
     bucketId: uuid("bucket_id").references(() => bucket.id, { onDelete: "no action" }),
     fxRate: numeric("fx_rate", { precision: 20, scale: 10 }),
     baseAmount: numeric("base_amount", { precision: 20, scale: 4 }),
+    // D-094: the amount in the account's currency (= amount when they match) and, for transfers, the amount
+    // credited to the target account. Stored so edit, delete and reverse undo the balance exactly.
+    accountAmount: numeric("account_amount", { precision: 20, scale: 4 }).notNull(),
+    toAccountAmount: numeric("to_account_amount", { precision: 20, scale: 4 }),
     reversalOfId: uuid("reversal_of_id").references((): AnyPgColumn => transaction.id, {
       onDelete: "no action",
     }),
@@ -76,6 +81,16 @@ export const transaction = pgTable(
     check(
       "transaction_allocated_has_bucket",
       sql`(${table.status} = 'allocated') = (${table.bucketId} is not null)`,
+    ),
+    check("transaction_account_amount_positive", sql`${table.accountAmount} > 0`),
+    check(
+      "transaction_to_account_amount",
+      sql`(${table.type} = 'transfer') = (${table.toAccountAmount} is not null)`,
+    ),
+    // AC-16.5: base amounts exist only on allocated transactions.
+    check(
+      "transaction_base_only_allocated",
+      sql`${table.status} = 'allocated' or (${table.baseAmount} is null and ${table.fxRate} is null)`,
     ),
     index("transaction_bucket_idx").on(table.bucketId),
     index("transaction_user_date_idx").on(table.userId, table.date.desc()),

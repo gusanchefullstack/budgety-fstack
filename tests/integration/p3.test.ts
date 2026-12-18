@@ -62,8 +62,8 @@ async function addTransaction(
   userId: string,
   values: { accountId: string; type: "income" | "expense"; payorId?: string; providerId?: string },
 ): Promise<void> {
-  await db.execute(sql`insert into "transaction" (user_id, type, date, amount, currency, account_id, payor_id, provider_id)
-    values (${userId}, ${values.type}, current_date, 10, 'USD', ${values.accountId}, ${values.payorId ?? null}, ${values.providerId ?? null})`);
+  await db.execute(sql`insert into "transaction" (user_id, type, date, amount, account_amount, currency, account_id, payor_id, provider_id)
+    values (${userId}, ${values.type}, current_date, 10, 10, 'USD', ${values.accountId}, ${values.payorId ?? null}, ${values.providerId ?? null})`);
 }
 
 describe("F-09 Accounts", () => {

@@ -74,6 +74,8 @@ export async function saveBudgetAction(
       return { errors: { startDate: [BUDGET_MESSAGES.overlaps(result.name)] }, values };
     case "item_outside":
       return { errors: { startDate: [BUDGET_MESSAGES.itemOutside(result.name)] }, values };
+    case "currency_locked":
+      return { errors: { baseCurrency: [BUDGET_MESSAGES.currencyLocked] }, values };
     case "closed":
       return { error: CLOSED, values };
     case "not_found":

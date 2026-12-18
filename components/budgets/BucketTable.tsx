@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   bucketStatus,
@@ -88,7 +89,19 @@ export function BucketTable({
                 </td>
                 <td className="py-2 pr-3 whitespace-nowrap">{date(bucket.expectedDate)}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">
-                  {status === "upcoming" ? "—" : money(bucket.realAmount)}
+                  {Number(bucket.realAmount) !== 0 ? (
+                    <Link
+                      href={`/transactions?bucket=${bucket.id}`}
+                      className="text-primary underline-offset-4 hover:underline"
+                      aria-label={`${money(bucket.realAmount)}: see the transactions`}
+                    >
+                      {money(bucket.realAmount)}
+                    </Link>
+                  ) : status === "upcoming" ? (
+                    "—"
+                  ) : (
+                    money(bucket.realAmount)
+                  )}
                 </td>
                 <td className="py-2 pr-3 whitespace-nowrap">{date(bucket.realDate)}</td>
                 <td className="py-2">

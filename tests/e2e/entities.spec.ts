@@ -29,8 +29,8 @@ async function addTransaction(
   link: { payorId?: string; providerId?: string },
 ): Promise<void> {
   await query(
-    `insert into "transaction" (user_id, type, date, amount, currency, account_id, payor_id, provider_id)
-     values ($1, $2, current_date, 10, 'USD', $3, $4, $5)`,
+    `insert into "transaction" (user_id, type, date, amount, account_amount, currency, account_id, payor_id, provider_id)
+     values ($1, $2, current_date, 10, 10, 'USD', $3, $4, $5)`,
     [userId, link.payorId ? "income" : "expense", accountId, link.payorId ?? null, link.providerId ?? null],
   );
 }
@@ -285,6 +285,14 @@ const lists = [
     table: "budget",
     insert: `insert into budget (user_id, name, base_currency, start_date, end_date, created_at) values ($1, $2, 'USD', current_date + 400 + $3::int, current_date + 400 + $3::int, now() - ($3 || ' minutes')::interval)`,
   },
+  {
+    // Rows are named by their description; one account holds them all.
+    path: "/transactions",
+    name: "Transactions",
+    table: "transaction",
+    setup: `insert into account (user_id, name, institution, type, currency, balance) values ($1, 'Checking', 'Chase', 'checking', 'USD', 0)`,
+    insert: `insert into "transaction" (user_id, type, date, amount, account_amount, currency, account_id, description, created_at) values ($1, 'expense', current_date - $3::int, 10, 10, 'USD', (select id from account where user_id = $1 limit 1), $2, now() - ($3 || ' minutes')::interval)`,
+  },
 ] as const;
 
 test.describe("Brand icons", () => {
@@ -332,6 +340,7 @@ test.describe("F-12 List controls", () => {
     }) => {
       const user = await onboardedUser(page, `list-${list.table}`);
       const userId = await userIdByEmail(user.email);
+      if ("setup" in list) await query(list.setup, [userId]);
       // 24 rows: "Item 01" is the oldest, "Item 24" the newest; one row is named "Zephyr".
       for (let index = 1; index <= 24; index += 1) {
         const name = index === 13 ? "Zephyr" : `Item ${String(index).padStart(2, "0")}`;

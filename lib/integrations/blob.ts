@@ -44,6 +44,13 @@ export async function readPrivate(
   return { stream: result.stream, contentType: result.blob.contentType ?? "application/octet-stream" };
 }
 
+// The whole file, for server-side processing (receipt extraction). Null when it's missing.
+export async function readPrivateBytes(pathname: string): Promise<Uint8Array | null> {
+  const file = await readPrivate(pathname);
+  if (!file) return null;
+  return new Uint8Array(await new Response(file.stream).arrayBuffer());
+}
+
 // Deletes every file under a prefix (one user's files on account deletion, D-016).
 export async function deletePrefix(prefix: string): Promise<number> {
   if (isFakeMode()) {

@@ -9,9 +9,18 @@ type StatCardProps = {
   value: number;
   max: number;
   overPlan: boolean;
+  plannedLabel?: string;
 };
 
-export function StatCard({ title, actual, planned, value, max, overPlan }: StatCardProps): ReactNode {
+export function StatCard({
+  title,
+  actual,
+  planned,
+  value,
+  max,
+  overPlan,
+  plannedLabel = "Plan to date",
+}: StatCardProps): ReactNode {
   return (
     <Card>
       <CardHeader>
@@ -25,7 +34,9 @@ export function StatCard({ title, actual, planned, value, max, overPlan }: StatC
           label={`${title} against plan`}
           tone={overPlan ? "warning" : "primary"}
         />
-        <p className="text-xs text-muted-foreground">Plan to date: {planned}</p>
+        <p className="text-xs text-muted-foreground">
+          {plannedLabel}: {planned}
+        </p>
       </CardContent>
     </Card>
   );

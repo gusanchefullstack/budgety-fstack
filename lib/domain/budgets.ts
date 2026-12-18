@@ -33,6 +33,7 @@ export const BUDGET_MESSAGES = {
   invalidDate: "Enter a valid date",
   overlaps: (name: string) => `This period overlaps budget ${name}`,
   itemOutside: (name: string) => `${name} falls outside the new dates`,
+  currencyLocked: "The base currency can't change once transactions are allocated.",
   // AC-13.15: after deleting a budget.
   deletedUnallocated: (count: number) =>
     count === 1
