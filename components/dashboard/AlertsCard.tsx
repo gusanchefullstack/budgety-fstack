@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useOptimistic, useTransition, type ReactNode } from "react";
+import { dismissAlertAction } from "@/actions/analysts";
 import { InboxIcon, TagIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import type { AlertView } from "@/lib/domain/agentViews";
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,26 @@ import { cn } from "@/lib/utils";
 const icons = { warning: TriangleAlertIcon, needs_review: InboxIcon, offer: TagIcon } as const;
 
 // S-08 Alerts (AC-28.1, AC-28.2): Analyzer warnings, the Needs-review count (and offers in P9) while "In-app
-// alerts" is on. Dismiss hides an alert for good (D-117). Sample stage: Dismiss only hides it on this page.
-export function AlertsCard({ alerts, enabled }: { alerts: AlertView[]; enabled: boolean }): ReactNode {
-  const [dismissed, setDismissed] = useState<string[]>([]);
-  const shown = alerts.filter((a) => !dismissed.includes(a.id));
+// alerts" is on. Dismiss hides an alert for good (D-117); the Needs-review one returns when the count grows.
+export function AlertsCard({
+  alerts,
+  enabled,
+  needsReviewCount,
+}: {
+  alerts: AlertView[];
+  enabled: boolean;
+  needsReviewCount: number;
+}): ReactNode {
+  const [shown, hide] = useOptimistic(alerts, (current, id: string) => current.filter((a) => a.id !== id));
+  const [, startTransition] = useTransition();
+  const dismiss = (id: string) =>
+    startTransition(async () => {
+      hide(id);
+      const form = new FormData();
+      form.set("id", id);
+      form.set("count", String(needsReviewCount));
+      await dismissAlertAction(form);
+    });
   return (
     <Card>
       <CardHeader>
@@ -55,7 +72,7 @@ export function AlertsCard({ alerts, enabled }: { alerts: AlertView[]; enabled: 
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Dismiss: ${alert.title}`}
-                    onClick={() => setDismissed((d) => [...d, alert.id])}
+                    onClick={() => dismiss(alert.id)}
                   >
                     <XIcon aria-hidden />
                   </Button>

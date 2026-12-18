@@ -1,7 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/data/db";
-import { agentLog as agentLogs, agentResult, alert, payor, provider } from "@/db/schema";
+import {
+  agentBatch,
+  agentLog as agentLogs,
+  agentResult,
+  alert,
+  budget,
+  jobRun,
+  payor,
+  profile,
+  provider,
+} from "@/db/schema";
 import type { BudgetInput, ItemInput } from "@/lib/domain/budgetForms";
 import type { AdviceView, AnalysisView, ForecastView } from "@/lib/domain/agentViews";
 import { AI_PAUSED_MESSAGE } from "@/lib/domain/aiBudget";
@@ -17,6 +27,8 @@ const usage = await import("@/lib/data/usage");
 const runs = await import("@/lib/agents/analystRuns");
 const page = await import("@/lib/agents/analystPage");
 const alerts = await import("@/lib/data/alerts");
+const dispatch = await import("@/lib/jobs/dispatch");
+const { batchPort } = await import("@/lib/agents/batch");
 const TODAY = "2027-03-20";
 const NOW = new Date("2027-03-20T12:00:00Z");
 
@@ -202,5 +214,126 @@ describe("P8 analysts (F-23 – F-25, F-28)", () => {
       ok: false,
       error: runs.NO_BUDGET,
     });
+  });
+});
+
+describe("P8 daily dispatcher (C-08, D-119)", () => {
+  // A day in March 2027 that falls in this user's weekly slot.
+  function slotDay(userId: string): Date {
+    const day = new Date("2027-03-15T09:00:00Z");
+    while (dispatch.daySlot(day) !== dispatch.weeklySlot(userId)) day.setUTCDate(day.getUTCDate() + 1);
+    return day;
+  }
+
+  const deps = () => {
+    const sent: { to: string; subject: string }[] = [];
+    return {
+      sent,
+      deps: {
+        batch: batchPort(),
+        send: async (e: { to: string; subject: string; text: string }) => void sent.push(e),
+      },
+    };
+  };
+
+  it("AC-23.3 weekly: submitted in the user's slot, collected the next day, skipped while nothing changed", async () => {
+    const owner = await user();
+    const budgetId = await household(owner);
+    await db.insert(profile).values({ userId: owner, timezone: "UTC" });
+    const day = slotDay(owner);
+    const { deps: d } = deps();
+
+    const first = await dispatch.submitWeekly(db, d, day, { only: [owner] });
+    expect(first.weekly).toBe("ran");
+    const batches = await db.select().from(agentBatch);
+    const mine = batches.filter((b) => (b.items as { userId: string }[]).some((i) => i.userId === owner));
+    expect(mine).toHaveLength(1);
+    expect(
+      (mine[0]!.items as { userId: string; kind: string }[])
+        .filter((i) => i.userId === owner)
+        .map((i) => i.kind),
+    ).toEqual(["analyzer", "forecast", "advisor"]);
+    // A second run the same day doesn't submit the user again.
+    await dispatch.submitWeekly(db, d, day, { only: [owner] });
+    const again = (await db.select().from(agentBatch)).filter((b) =>
+      (b.items as { userId: string }[]).some((i) => i.userId === owner),
+    );
+    expect(again).toHaveLength(1);
+    const [claimRow] = await db.select().from(jobRun).where(eq(jobRun.userId, owner));
+    expect(claimRow?.status).toBe("done");
+
+    const nextDay = new Date(day.getTime() + 24 * 60 * 60 * 1000);
+    await dispatch.collectBatches(db, d, nextDay);
+    const stored = await db.select().from(agentResult).where(eq(agentResult.userId, owner));
+    expect(stored.map((r) => [r.agent, r.trigger]).sort()).toEqual([
+      ["advisor", "weekly"],
+      ["analyzer", "weekly"],
+      ["forecast", "weekly"],
+    ]);
+    expect(await alerts.activeAlerts(db, owner)).toHaveLength(1);
+    const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
+    expect(logs).toHaveLength(3);
+
+    // A week later, nothing changed: no new requests for this user.
+    const weekLater = new Date(day.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const third = await dispatch.submitWeekly(db, d, weekLater, { only: [owner] });
+    expect(third.skippedUnchanged).toBeGreaterThanOrEqual(3);
+    const latest = (await db.select().from(agentBatch)).filter((b) =>
+      (b.items as { userId: string }[]).some((i) => i.userId === owner),
+    );
+    expect(latest).toHaveLength(1);
+    expect(budgetId).toBeTruthy();
+  });
+
+  it("AC-28.3 weekly runs pause from 80% of the monthly cap", async () => {
+    await usage.addToAppCounter(db, "ai_spend:2098-05", 8.5);
+    const { deps: d } = deps();
+    expect(await dispatch.submitWeekly(db, d, new Date("2098-05-10T09:00:00Z"))).toEqual({
+      weekly: "paused",
+      submitted: 0,
+      skippedUnchanged: 0,
+    });
+  });
+
+  it("budgets past their end date are closed", async () => {
+    const owner = await user();
+    const budgetId = await household(owner);
+    expect(await dispatch.closeEndedBudgets(db, "2028-01-05")).toBeGreaterThanOrEqual(1);
+    const [row] = await db.select({ status: budget.status }).from(budget).where(eq(budget.id, budgetId));
+    expect(row?.status).toBe("closed");
+  });
+
+  it("AC-04.7 the password reminder goes once, 7 days before expiry", async () => {
+    const owner = await user();
+    const now = new Date("2027-06-01T09:00:00Z");
+    await db
+      .insert(profile)
+      .values({ userId: owner, passwordChangedAt: new Date(now.getTime() - 175 * 24 * 60 * 60 * 1000) });
+    const { sent, deps: d } = deps();
+    await dispatch.remindPasswords(db, d, now);
+    await dispatch.remindPasswords(db, d, new Date(now.getTime() + 24 * 60 * 60 * 1000));
+    expect(sent.filter((e) => e.to === `it-${owner}@example.com`)).toHaveLength(1);
+  });
+
+  it("the owner is emailed once at 50% and once at 80% of the cap", async () => {
+    process.env.AI_OWNER_EMAIL = "owner@example.com";
+    try {
+      // A month no other run has used, so the counters start at zero.
+      const year = 3000 + Math.floor(Math.random() * 6000);
+      const now = new Date(`${year}-02-10T09:00:00Z`);
+      const key = `ai_spend:${year}-02`;
+      const { sent, deps: d } = deps();
+      await usage.addToAppCounter(db, key, 5.5);
+      expect(await dispatch.ownerMeterAlerts(db, d, now)).toEqual([0.5]);
+      expect(await dispatch.ownerMeterAlerts(db, d, now)).toEqual([]);
+      await usage.addToAppCounter(db, key, 3);
+      expect(await dispatch.ownerMeterAlerts(db, d, now)).toEqual([0.8]);
+      expect(sent.map((e) => e.subject)).toEqual([
+        "Budgety AI spend at 50% of the monthly cap",
+        "Budgety AI spend at 80% of the monthly cap",
+      ]);
+    } finally {
+      delete process.env.AI_OWNER_EMAIL;
+    }
   });
 });

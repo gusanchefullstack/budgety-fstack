@@ -21,7 +21,7 @@ import {
   type ReportTransaction,
 } from "@/lib/domain/reports";
 import { pdfFileName, reportPdfModel } from "@/lib/domain/reportPdf";
-import { recentActivity } from "@/lib/domain/dashboard";
+import { agentActivityText, recentActivity } from "@/lib/domain/dashboard";
 import { accuracyStep, bucketLabel, cellStyle, timingText } from "@/components/reports/bucketScale";
 
 const bucket = (month: number, expected: string, real: string, realDay: number | null): BucketView => {
@@ -499,7 +499,35 @@ describe("dashboard (AC-21.1, AC-21.4)", () => {
       [{ id: "i1", fileName: "jan.csv", imported: 4, finishedAt: new Date("2027-01-02T10:00:00Z") }],
       2,
     );
-    expect(events.map((e) => (e.kind === "import" ? e.import.id : e.transaction.id))).toEqual(["t2", "i1"]);
+    expect(
+      events.map((e) => (e.kind === "import" ? e.import.id : e.kind === "agent" ? "a" : e.transaction.id)),
+    ).toEqual(["t2", "i1"]);
+  });
+
+  it("AC-21.1 recent activity includes agent results with their warning count", () => {
+    const agent = (
+      agentKind: "analyzer" | "forecast",
+      trigger: "weekly" | "on_demand",
+      at: string,
+      warnings: number | null,
+    ) => ({
+      agent: agentKind,
+      trigger,
+      createdAt: new Date(at),
+      warnings,
+    });
+    const events = recentActivity([{ id: "t1", createdAt: new Date("2027-01-01T10:00:00Z") }], [], 3, [
+      agent("analyzer", "weekly", "2027-01-05T09:00:00Z", 3),
+      agent("forecast", "on_demand", "2027-01-04T09:00:00Z", null),
+    ]);
+    expect(events.map((e) => e.kind)).toEqual(["agent", "agent", "transaction"]);
+    expect(agentActivityText(agent("analyzer", "weekly", "2027-01-05", 3))).toBe(
+      "Weekly analysis ready: 3 warnings",
+    );
+    expect(agentActivityText(agent("analyzer", "on_demand", "2027-01-05", 1))).toBe(
+      "Analysis refreshed: 1 warning",
+    );
+    expect(agentActivityText(agent("forecast", "on_demand", "2027-01-05", null))).toBe("Forecast refreshed");
   });
 });
 

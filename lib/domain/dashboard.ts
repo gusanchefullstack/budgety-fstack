@@ -101,18 +101,41 @@ export const RECENT_ACTIVITY_LIMIT = 10;
 
 // AC-21.1: transactions recorded and statement imports finished, newest first, RECENT_ACTIVITY_LIMIT in all.
 export type FinishedImport = { id: string; fileName: string; imported: number; finishedAt: Date };
+// AC-21.1: an Analyzer, Forecast or Advisor result (weekly or refreshed).
+export type AgentActivity = {
+  agent: "analyzer" | "forecast" | "advisor";
+  trigger: "weekly" | "on_demand";
+  createdAt: Date;
+  warnings: number | null;
+};
+
 export type ActivityEvent<T> =
-  { kind: "transaction"; at: Date; transaction: T } | { kind: "import"; at: Date; import: FinishedImport };
+  | { kind: "transaction"; at: Date; transaction: T }
+  | { kind: "import"; at: Date; import: FinishedImport }
+  | { kind: "agent"; at: Date; agent: AgentActivity };
 
 export function recentActivity<T extends { createdAt: Date }>(
   transactions: T[],
   imports: FinishedImport[],
   limit = RECENT_ACTIVITY_LIMIT,
+  agents: AgentActivity[] = [],
 ): ActivityEvent<T>[] {
   return [
     ...transactions.map((t) => ({ kind: "transaction" as const, at: t.createdAt, transaction: t })),
     ...imports.map((i) => ({ kind: "import" as const, at: i.finishedAt, import: i })),
+    ...agents.map((a) => ({ kind: "agent" as const, at: a.createdAt, agent: a })),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, limit);
+}
+
+const agentNames = { analyzer: "Analysis", forecast: "Forecast", advisor: "Advice" } as const;
+export const agentPaths = { analyzer: "/analyzer", forecast: "/forecast", advisor: "/advisor" } as const;
+
+// "Weekly analysis ready: 3 warnings", "Forecast refreshed".
+export function agentActivityText(a: AgentActivity): string {
+  const name = agentNames[a.agent];
+  const head = a.trigger === "weekly" ? `Weekly ${name.toLowerCase()} ready` : `${name} refreshed`;
+  if (a.warnings === null) return head;
+  return `${head}: ${a.warnings === 0 ? "no warnings" : a.warnings === 1 ? "1 warning" : `${a.warnings} warnings`}`;
 }
