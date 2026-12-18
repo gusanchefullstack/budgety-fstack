@@ -1,9 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FileUpIcon, WalletIcon } from "lucide-react";
+import { BotIcon, FileUpIcon, WalletIcon } from "lucide-react";
 import { requireAppUser } from "@/lib/auth/session";
 import { requestLocale } from "@/lib/i18n/locale";
-import { dashboardFigures, RECENT_ACTIVITY_LIMIT, recentActivity } from "@/lib/domain/dashboard";
+import {
+  agentActivityText,
+  agentPaths,
+  dashboardFigures,
+  RECENT_ACTIVITY_LIMIT,
+  recentActivity,
+} from "@/lib/domain/dashboard";
+import { recentAgentResults } from "@/lib/data/agentResults";
+import { activeAlerts, needsReviewDismissedAt } from "@/lib/data/alerts";
 import { recentImports } from "@/lib/data/imports";
 import { formatDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/domain/entities";
@@ -20,23 +28,27 @@ import { allocatedTo } from "@/lib/data/reports";
 import { TransactionAmount } from "@/components/transactions/TransactionAmount";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertsCard } from "@/components/dashboard/AlertsCard";
 
 export const metadata = { title: "Dashboard · Budgety" };
 
 // S-08 (F-21): the budget covering today, figures in its base currency (AC-21.1, AC-21.2), charts (AC-21.4).
-// Alerts come in P8 (F-28).
+// Alerts (F-28): Analyzer warnings and the live Needs-review count (AC-28.1, D-117).
 export default async function DashboardPage(): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
   const today = todayIn(profile.timezone);
   const db = getDb();
-  const [locale, budget, counts, recentTx, imports] = await Promise.all([
+  const [locale, budget, counts, recentTx, imports, agentRuns, alerts, reviewDismissed] = await Promise.all([
     requestLocale(),
     getDashboardBudget(db, user.id, today),
     countTransactions(db, user.id),
     recentTransactions(db, user.id, RECENT_ACTIVITY_LIMIT),
     recentImports(db, user.id, RECENT_ACTIVITY_LIMIT),
+    recentAgentResults(db, user.id, RECENT_ACTIVITY_LIMIT),
+    activeAlerts(db, user.id),
+    needsReviewDismissedAt(db, user.id),
   ]);
-  const recent = recentActivity(recentTx, imports);
+  const recent = recentActivity(recentTx, imports, RECENT_ACTIVITY_LIMIT, agentRuns);
 
   if (!budget) {
     return (
@@ -154,30 +166,29 @@ export default async function DashboardPage(): Promise<ReactNode> {
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Alerts</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col gap-2 text-sm">
-              <li>
-                {needsReview > 0 ? (
-                  <Link
-                    href="/transactions?tab=review"
-                    className="text-primary underline-offset-4 hover:underline"
-                    data-testid="needs-review-link"
-                  >
-                    {needsReview === 1
-                      ? "1 transaction needs review"
-                      : `${needsReview} transactions need review`}
-                  </Link>
-                ) : (
-                  <span className="text-muted-foreground">No transactions need review.</span>
-                )}
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
+        <AlertsCard
+          enabled={profile.alertsInApp}
+          alerts={[
+            ...(needsReview > reviewDismissed
+              ? [
+                  {
+                    id: "needs-review",
+                    kind: "needs_review" as const,
+                    level: "info" as const,
+                    title:
+                      needsReview === 1
+                        ? "1 transaction needs review"
+                        : `${needsReview} transactions need review`,
+                    body: "Approve the suggested item or pick one yourself.",
+                    href: "/transactions?tab=review",
+                    createdAt: new Date(),
+                  },
+                ]
+              : []),
+            ...alerts,
+          ]}
+          needsReviewCount={needsReview}
+        />
         <Card>
           <CardHeader>
             <CardTitle>Over budget</CardTitle>
@@ -214,7 +225,28 @@ export default async function DashboardPage(): Promise<ReactNode> {
           ) : (
             <ul className="divide-y divide-border text-sm" aria-label="Recent activity">
               {recent.map((event) =>
-                event.kind === "import" ? (
+                event.kind === "agent" ? (
+                  <li key={`agent-${event.agent.agent}-${event.at.getTime()}`}>
+                    <Link
+                      href={agentPaths[event.agent.agent]}
+                      className="flex items-center justify-between gap-4 py-2 hover:bg-accent"
+                      data-testid="activity-agent"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <BotIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">{agentActivityText(event.agent)}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {new Intl.DateTimeFormat(locale, {
+                              dateStyle: "medium",
+                              timeZone: profile.timezone ?? undefined,
+                            }).format(event.at)}
+                          </span>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ) : event.kind === "import" ? (
                   <li key={`import-${event.import.id}`}>
                     <Link
                       href={`/import/${event.import.id}`}

@@ -18,6 +18,7 @@ import { Section } from "@/components/common/Section";
 import { EntityPageHeader } from "@/components/entities/EntityPageHeader";
 import { currencyOptions } from "@/components/entities/fieldSpecs";
 import { BudgetCategories } from "@/components/budgets/BudgetCategories";
+import { DraftBanner } from "@/components/budgets/DraftBanner";
 import { BudgetForm } from "@/components/budgets/BudgetForm";
 import { BudgetStatusBadge } from "@/components/budgets/BudgetStatusBadge";
 import { DeleteBudget } from "@/components/budgets/DeleteBudget";
@@ -107,6 +108,10 @@ export default async function BudgetPage({
         ) : null}
       </div>
 
+      {budget.status === "draft" ? (
+        <DraftBanner budgetId={budget.id} summary={budget.rationale?.summary ?? null} />
+      ) : null}
+
       {dropped > 0 ? <FormMessage tone="success" message={BUDGET_MESSAGES.unallocated(dropped)} /> : null}
 
       <div className="grid gap-3 sm:grid-cols-3" aria-label="Plan summary">
@@ -141,6 +146,7 @@ export default async function BudgetPage({
         locale={locale}
         today={today}
         editable={editable}
+        rationales={budget.rationale?.categories}
       />
       <BudgetCategories
         budget={budget}
@@ -149,6 +155,7 @@ export default async function BudgetPage({
         locale={locale}
         today={today}
         editable={editable}
+        rationales={budget.rationale?.categories}
       />
 
       {editable ? (

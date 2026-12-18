@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import type { AssistedDraft } from "@/lib/domain/assistedBudget";
 import { AssistedLines } from "./AssistedLines";
 import { ModePicker } from "./ModePicker";
+import { AutomaticBuilder } from "./AutomaticBuilder";
+import { AUTOMATIC_FAILED_MESSAGE } from "@/lib/domain/agentViews";
 
 type BudgetFormProps = {
   action: (state: EntityFormState<string>, formData: FormData) => Promise<EntityFormState<string>>;
@@ -82,6 +84,7 @@ export function BudgetForm({
   const values = { ...defaults, ...state.values };
   const errors = (state.errors ?? {}) as Record<string, string[] | undefined>;
   const v = (key: string) => values[key] ?? "";
+  const automatic = mode === "automatic";
 
   return (
     <form
@@ -94,7 +97,10 @@ export function BudgetForm({
       }}
     >
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessage message={state.error} tone="error" />
+      <FormMessage
+        message={automatic && state.error === AUTOMATIC_FAILED_MESSAGE ? undefined : state.error}
+        tone="error"
+      />
       <FormMessage message={state.message} tone="success" />
       {withModes ? <ModePicker hasHistory={Boolean(assisted)} onChange={setMode} /> : null}
       <fieldset className="grid gap-4 sm:grid-cols-2">
@@ -144,7 +150,7 @@ export function BudgetForm({
           )}
         </Field>
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className={cn("grid gap-4 sm:grid-cols-3", automatic && "hidden")}>
         <legend className="mb-1 text-sm font-semibold">Goal</legend>
         <p className="text-xs text-muted-foreground sm:col-span-3">
           How much you want to save (income − expenses) by the end date.
@@ -184,14 +190,18 @@ export function BudgetForm({
         </Field>
       </fieldset>
       {mode === "assisted" && assisted ? <AssistedLines draft={assisted} locale={locale} /> : null}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
-          Cancel
-        </Link>
-        <Button type="submit" disabled={pending} aria-busy={pending}>
-          {pending ? "Saving…" : submitLabel}
-        </Button>
-      </div>
+      {automatic ? (
+        <AutomaticBuilder pending={pending} error={state.error} />
+      ) : (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
+            Cancel
+          </Link>
+          <Button type="submit" disabled={pending} aria-busy={pending}>
+            {pending ? "Saving…" : submitLabel}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

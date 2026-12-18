@@ -20,11 +20,13 @@
     "build:agents": "for agent in agents/*/; do (cd \"$agent\" && eve build) || exit 1; done"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
     "@base-ui/react": "^1.9.0",
     "@neondatabase/auth": "0.7.0-beta",
     "@neondatabase/serverless": "^1.2.2",
     "@react-pdf/renderer": "4.9.2",
     "@vercel/blob": "^2.9.0",
+    "@vercel/schedules": "0.1.0",
     "@vis.gl/react-google-maps": "^1.10.2",
     "ai": "^7.1.6",
     "class-variance-authority": "^0.7.1",
