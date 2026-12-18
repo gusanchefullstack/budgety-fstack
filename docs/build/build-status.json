@@ -47,7 +47,7 @@
     {
       "id": "P6",
       "name": "Statement import",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "P7",
@@ -851,8 +851,8 @@
       "id": "F-14",
       "name": "Assisted budget creation (pre-filled from history)",
       "phase": "P6",
-      "status": "in_progress",
-      "note": "Built and verified with real services; tests green locally, CI pending",
+      "status": "done",
+      "note": "Done; CI green on PR #6",
       "criteria": [
         {
           "id": "AC-14.1",
@@ -1092,8 +1092,8 @@
       "id": "F-19",
       "name": "Statement import (pdf/csv/xlsx) with review of candidate entities",
       "phase": "P6",
-      "status": "in_progress",
-      "note": "Built and verified with real services; tests green locally, CI pending",
+      "status": "done",
+      "note": "Done; CI green on PR #6",
       "criteria": [
         {
           "id": "AC-19.1",
@@ -1440,7 +1440,7 @@
   ],
   "tests": {
     "last_run": "2026-12-17",
-    "where": "local (CI pending for P6)",
+    "where": "local + CI",
     "suites": [
       {
         "kind": "unit",
@@ -1661,6 +1661,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17 20:00",
+      "text": "P6 done: PR #6 opened, CI green (checks + e2e)"
+    },
     {
       "date": "2026-12-17 19:30",
       "text": "P6 wired to real data: statement import (CSV, XLSX, PDF via Haiku), review/confirm, duplicates, Assisted budgets. Unit 173, integration 71, e2e 114 green locally; verified in the dev app with real services"
