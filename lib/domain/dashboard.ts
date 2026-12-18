@@ -98,3 +98,21 @@ export function dashboardBudget<T extends { status: string; startDate: IsoDate; 
 
 // AC-21.1 recent activity: the last 10 events.
 export const RECENT_ACTIVITY_LIMIT = 10;
+
+// AC-21.1: transactions recorded and statement imports finished, newest first, RECENT_ACTIVITY_LIMIT in all.
+export type FinishedImport = { id: string; fileName: string; imported: number; finishedAt: Date };
+export type ActivityEvent<T> =
+  { kind: "transaction"; at: Date; transaction: T } | { kind: "import"; at: Date; import: FinishedImport };
+
+export function recentActivity<T extends { createdAt: Date }>(
+  transactions: T[],
+  imports: FinishedImport[],
+  limit = RECENT_ACTIVITY_LIMIT,
+): ActivityEvent<T>[] {
+  return [
+    ...transactions.map((t) => ({ kind: "transaction" as const, at: t.createdAt, transaction: t })),
+    ...imports.map((i) => ({ kind: "import" as const, at: i.finishedAt, import: i })),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, limit);
+}

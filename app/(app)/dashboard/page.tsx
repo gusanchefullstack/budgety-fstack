@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { WalletIcon } from "lucide-react";
+import { FileUpIcon, WalletIcon } from "lucide-react";
 import { requireAppUser } from "@/lib/auth/session";
 import { requestLocale } from "@/lib/i18n/locale";
-import { dashboardFigures, RECENT_ACTIVITY_LIMIT } from "@/lib/domain/dashboard";
+import { dashboardFigures, RECENT_ACTIVITY_LIMIT, recentActivity } from "@/lib/domain/dashboard";
+import { recentImports } from "@/lib/data/imports";
 import { formatDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/domain/entities";
 import { transactionTitle } from "@/lib/domain/transactions";
@@ -13,24 +14,29 @@ import { countTransactions, recentTransactions } from "@/lib/data/transactions";
 import { todayIn } from "@/lib/domain/dates";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { ProgressBar } from "@/components/dashboard/ProgressBar";
+import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
+import { budgetVsActual, defaultRangeEnd, monthlyTrend } from "@/lib/domain/reports";
+import { allocatedTo } from "@/lib/data/reports";
 import { TransactionAmount } from "@/components/transactions/TransactionAmount";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata = { title: "Dashboard · Budgety" };
 
-// S-08 (F-21): the budget covering today, figures in its base currency (AC-21.1, AC-21.2). Charts come in
-// P7 (AC-21.4) and alerts in P8 (F-28).
+// S-08 (F-21): the budget covering today, figures in its base currency (AC-21.1, AC-21.2), charts (AC-21.4).
+// Alerts come in P8 (F-28).
 export default async function DashboardPage(): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
   const today = todayIn(profile.timezone);
   const db = getDb();
-  const [locale, budget, counts, recent] = await Promise.all([
+  const [locale, budget, counts, recentTx, imports] = await Promise.all([
     requestLocale(),
     getDashboardBudget(db, user.id, today),
     countTransactions(db, user.id),
     recentTransactions(db, user.id, RECENT_ACTIVITY_LIMIT),
+    recentImports(db, user.id, RECENT_ACTIVITY_LIMIT),
   ]);
+  const recent = recentActivity(recentTx, imports);
 
   if (!budget) {
     return (
@@ -48,6 +54,9 @@ export default async function DashboardPage(): Promise<ReactNode> {
   }
 
   const figures = dashboardFigures(budget, today);
+  // AC-21.4: the budget so far, as the reports default to (all of it before it starts or once it ends).
+  const chartRange = { from: budget.startDate, to: defaultRangeEnd(budget, today) };
+  const allocated = await allocatedTo(db, user.id, budget.id, chartRange);
   const money = (amount: string) => formatMoney(amount, budget.baseCurrency, locale);
   const num = Number;
   const needsReview = counts.review;
@@ -137,6 +146,13 @@ export default async function DashboardPage(): Promise<ReactNode> {
         </Card>
       ) : null}
 
+      <DashboardCharts
+        trend={monthlyTrend({ range: chartRange, allocated })}
+        byCategory={budgetVsActual({ budget, range: chartRange })}
+        currency={budget.baseCurrency}
+        locale={locale}
+      />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -194,23 +210,53 @@ export default async function DashboardPage(): Promise<ReactNode> {
         </CardHeader>
         <CardContent>
           {recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No transactions yet.</p>
+            <p className="text-sm text-muted-foreground">No activity yet.</p>
           ) : (
             <ul className="divide-y divide-border text-sm" aria-label="Recent activity">
-              {recent.map((tx) => (
-                <li key={tx.id}>
-                  <Link
-                    href={`/transactions/${tx.id}`}
-                    className="flex items-center justify-between gap-4 py-2 hover:bg-accent"
-                  >
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{transactionTitle(tx)}</span>
-                      <span className="text-xs text-muted-foreground">{formatDate(tx.date, locale)}</span>
-                    </span>
-                    <TransactionAmount tx={tx} locale={locale} />
-                  </Link>
-                </li>
-              ))}
+              {recent.map((event) =>
+                event.kind === "import" ? (
+                  <li key={`import-${event.import.id}`}>
+                    <Link
+                      href={`/import/${event.import.id}`}
+                      className="flex items-center justify-between gap-4 py-2 hover:bg-accent"
+                      data-testid="activity-import"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <FileUpIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">Imported {event.import.fileName}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {new Intl.DateTimeFormat(locale, {
+                              dateStyle: "medium",
+                              timeZone: profile.timezone ?? undefined,
+                            }).format(event.at)}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="text-right text-muted-foreground tabular-nums">
+                        {event.import.imported === 1
+                          ? "1 transaction"
+                          : `${event.import.imported} transactions`}
+                      </span>
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={event.transaction.id}>
+                    <Link
+                      href={`/transactions/${event.transaction.id}`}
+                      className="flex items-center justify-between gap-4 py-2 hover:bg-accent"
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{transactionTitle(event.transaction)}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {formatDate(event.transaction.date, locale)}
+                        </span>
+                      </span>
+                      <TransactionAmount tx={event.transaction} locale={locale} />
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
           )}
         </CardContent>

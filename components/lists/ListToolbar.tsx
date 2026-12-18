@@ -22,7 +22,7 @@ type ListToolbarProps = {
 
 // A date that filters the list. The year arrives digit by digit (0002, 0020, …) while it's typed, so only a
 // complete date, or clearing it, changes the URL.
-function DateFilter({
+export function DateFilter({
   id,
   label,
   value,

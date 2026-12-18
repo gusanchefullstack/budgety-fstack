@@ -11,7 +11,7 @@
 | P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | done |
 | P5 | Transactions | F-16, F-17, F-18 (rule + manual Allocate, D-095), F-21 (live, no charts); carried in: transaction-form part of AC-10.4/11.4, transactions list for AC-12.x | screens first on sample data (D-037 check), then wired | transactions + immutability trigger, account balances (D-094), FX (Frankfurter, cached), rule allocation, reversal, Pending confirm (AC-18.5 via DB-inserted pending rows), bucket → its transactions (D-092), receipts (AG-07 on eve, direct Blob upload, HEIC, D-096), live dashboard | e2e: manual expense auto-allocates and updates bucket + dashboard; reversal nets 0; non-matching → Needs review → Allocate; receipt pre-fills (fake AG-07) | done |
 | P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | done |
-| P7 | Reports | F-22, F-21 charts | — | 6 reports, @react-pdf | unit report totals; e2e PDF export | not started |
+| P7 | Reports | F-22, F-21 charts | — | 7 reports (R7, D-111), @react-pdf | unit report totals; e2e PDF export | done |
 | P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | not started |
 | P9 | External integrations | F-07 Places, F-06 voice, F-26, F-20 | — | Places, ElevenLabs, Offer Scout + digest, Plaid Sandbox | real suggestions; voice; offers + digest; Plaid import | not started |
 
@@ -128,14 +128,14 @@
 | AC-20.2 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.2 …" | pending |
 | AC-20.3 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.3 …" | pending |
 | AC-20.4 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.4 …" | pending |
-| AC-21.1 | F-21 | unit dashboard › AC-21.1; e2e › dashboard shows goal, actuals, Needs-review count, recent transactions. Pending: alerts and agent results (P8), imports in the feed (P6) | pending (P6, P8) |
+| AC-21.1 | F-21 | unit dashboard › AC-21.1, recent activity; integration p7 › recent imports; e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8) | pending (P8) |
 | AC-21.2 | F-21 | unit › AC-21.2 ×2; e2e › dashboard in USD | pass |
 | AC-21.3 | F-21 | e2e › AC-21.3 welcome state | pass |
-| AC-21.4 | F-21 | P7 (charts) | pending (P7) |
-| AC-22.1 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.1 …" | pending |
-| AC-22.2 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.2 …" | pending |
-| AC-22.3 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.3 …" | pending |
-| AC-22.4 | F-22 | planned — unit + e2e: tests/unit/domain/reports.test.ts, tests/e2e/reports.spec.ts › "AC-22.4 …" | pending |
+| AC-21.4 | F-21 | unit tests/unit/reports.test.ts › AC-21.4; e2e tests/e2e/reports.spec.ts › AC-21.4 both charts, axe light + dark | pass |
+| AC-22.1 | F-22 | unit tests/unit/reports.test.ts › ranges + R1–R7 totals; integration tests/integration/p7.test.ts › AC-22.1 ×3; e2e tests/e2e/reports.spec.ts › AC-22.1 filters, another user's budget 404 | pass |
+| AC-22.2 | F-22 | unit › AC-22.2 PDF model ×5; integration › AC-22.2 PDF renders R1–R7; e2e › AC-22.2 Export PDF downloads a PDF | pass |
+| AC-22.3 | F-22 | unit › AC-22.3 empty ×5; e2e › AC-22.3 No data for this period | pass |
+| AC-22.4 | F-22 | unit › AC-22.4 accuracy, timing, not due, paid early; e2e › AC-22.4 R2 +10% / 4 days late | pass |
 | AC-23.1 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.1 …" | pending |
 | AC-23.2 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.2 …" | pending |
 | AC-23.3 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.3 …" | pending |
@@ -163,6 +163,47 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | Synthetic run 2026-12-17 (D-101), through AG-07 on the dev server, run twice: 3 PDF layouts (US checking with withdrawal/deposit columns; card statement with no-year dates across New Year and "CR" credits; 3-page EUR statement with comma decimals and carry-over lines) and their CSVs. PDFs: 134/134 transactions with the right date, amount and sign, none missed or extra, account, period and both balances right on all 3, 133/134 descriptions exact, counterparties 134/134. CSV column mapping (header + 8 rows, code parses the rest): 3/3 right, 134/134 rows. Cost: PDF ≈ 3.5k input tokens per page, $0.002–0.005 per statement, 10–22 s; CSV ≈ $0.0006, 2–4 s. Re-run: `node spikes/r03/run.mjs [folder]` (real statements in the git-ignored spikes/r03/real/) | PDFs go in chunks of ≤ 5 pages, sent in parallel (well under the 100k guardrail, keeps a 12-month PDF under a minute); keep "CSV/XLSX recommended" (AC-19.8). Real statements still to run (D-101) |
 
 ## Phase log
+### P7 — 2026-12-17 (CI green on PR #7)
+- **Done:** S-21 Reports, one page (D-109): picker R1–R7, budget + From/To filters in the URL, each report with total tiles, a chart and its table, "No data for this period" (AC-22.3) · R1 Budget vs actual · R2 Bucket execution redesigned as a strip per item (D-112) with "Show buckets" table (accuracy %, timing in days, AC-22.4) · R3 Monthly trend · R4 Savings and goal · R5 50/30/20 · R6 Cash flow by account (every confirmed movement, other currencies converted with the cached rate) · R7 Money flow Sankey (D-111) · brand icons in report rows (D-112) · Export PDF `GET /api/reports/[report]/pdf` with @react-pdf/renderer: title, budget, range, generation date, totals, a bar chart, the same tables, owner only (AC-22.2, D-110) · dashboard charts (AC-21.4) · finished imports in recent activity (part of AC-21.1).
+- **Range rule:** the default is the budget so far; a budget that hasn't started shows its whole period (so its plan is visible); a requested range is clipped to the budget.
+- **Mocked vs real:** all real; screens were checked on sample data first (D-037, two rounds), and the sample data is gone.
+- **Tests:** unit 207 ✓ (lib/domain 97.8% lines) · component 1 ✓ · integration 76 ✓ (5 new) · e2e 128 ✓, 2 skipped by design (7 new ×2 viewports, axe light + dark) · lint, format, typecheck, production build ✓. F-22 4/4, AC-21.4 ✓.
+- **Verified in the running app (dev data):** dashboard charts, R1, R2, R3, R6, R7, PDF downloads for R1, R2, R3, R7; another user's budget → 404.
+- **Bugs found and fixed:**
+  - A reversed transaction and its reversal (dated the day it was made, often outside the budget) were counted separately in date ranges; reports now leave reversed pairs out, like the bucket totals.
+  - A bucket kept the reversed payment's date as its real date; `refreshReal` now takes the latest payment that still stands (P5 test extended); migration 0006 recomputes buckets saved before the fix (dev + ci).
+  - R2 showed a bucket paid ahead of its period (rent paid early) as "Not due"; anything paid is now measured.
+  - R2 labelled every bucket without an accuracy "Not due", including past ones with nothing planned; those now show "—" (a muted cell, "Nothing planned" in the key), and the "Not due yet" tile counts only buckets not due.
+  - PDF fonts only draw WinAnsi: a currency symbol outside it (₹, ₩, ₪…) is written as its code, and other text it can't draw (e.g. non-Latin names) becomes "?".
+  - shadcn chart's class list had hex attribute selectors (AC-02.3 test); replaced with token-only selectors.
+- **Deviations:** seven reports instead of six (D-111); R6 converts a cross-currency transfer leg from the source amount (approximation).
+
+### P7 — plan (2026-12-17)
+Branch `p7-reports` from `p6-import`. Screens first on sample data for the user's check (D-037), then wired. No migration: reports read buckets, transactions, goals, categories and accounts.
+
+**Tasks**
+1. **Report maths (`lib/domain/reports.ts`, pure):** one function per report over plain rows, all in the budget's base currency (transactions use their stored base amount; account flows in other currencies convert with the cached FX rate, as in P5).
+   - R1 Budget vs Actual: category → item, expected vs real and difference, for buckets whose period starts in the range; income and expense totals.
+   - R2 Bucket execution: per item and bucket, expected and real amount and date, amount accuracy (real − expected) / expected and timing deviation real date − expected date in days (AC-22.4); "—" where there is no expected amount or no real date yet.
+   - R3 Monthly trend: income and expense per month in the range, and the net.
+   - R4 Savings rate and goal: per month (income − expense) / income; savings to date vs the target, and the optional income floor and expense cap.
+   - R5 50/30/20: expense share by the categories' needs/wants/savings mapping vs 50/30/20; unmapped categories shown apart with a link to set them.
+   - R6 Cash flow by account: per account, money in, money out, transfers in/out and net for the range.
+2. **Data (`lib/data/reports.ts`):** owner-scoped queries feeding those functions; the budget defaults to the active one, the range to the budget's start → today (clamped to the budget).
+3. **S-21 Reports:** one page (D-109): report picker R1–R6 and filters (budget, from, to) in the URL; each report shows totals, a chart (D-108) and its table; "No data for this period" when empty (AC-22.3); Export PDF.
+4. **PDF (AC-22.2, D-110):** `GET /api/reports/[report]/pdf` Node route handler with @react-pdf/renderer: title, budget, date range, generation date, the same figures as on screen in tables, plus a simple bar chart where the report has one; signed-in owner only; file name with the report and range.
+5. **Dashboard charts (AC-21.4):** monthly income vs expense and expected vs real by category on S-08, same chart components. Completed imports join the recent-activity feed (part of AC-21.1; alerts and agent results stay P8).
+6. **Charts (D-108):** shadcn Charts (Recharts 3.11.3, published 2026-11-29), theme tokens in both modes, with a table or text alternative for screen readers; @react-pdf/renderer 4.9.2 (2026-11-26).
+
+**Tests (named after the criterion)**
+| Criterion | Unit | Integration | e2e |
+|---|---|---|---|
+| AC-22.1 | each report's totals on fixed rows, base-currency conversion, range filtering | queries return only the owner's budget and the range; another user's budget refused | filters change the URL and the totals for seeded data |
+| AC-22.2 | PDF document built from the same report data (title, range, generation date) | route refuses another user's budget | Export PDF downloads a PDF (type, size, text checked) |
+| AC-22.3 | empty inputs give the empty result | — | "No data for this period" for an empty range |
+| AC-22.4 | accuracy and timing for over, under, early, late, missing | — | R2 shows the % and days columns |
+| AC-21.4 | monthly and per-category series | — | both charts on the dashboard, axe clean, light and dark |
+
 ### P6 — 2026-12-17 (CI green on PR #6)
 - **Done:** statement import S-20: upload (pdf/csv/xlsx ≤ 10 MB, checked in the browser and on the server: extension, own folder, magic bytes; 20 uploads/hour) straight to private Blob · AG-07 reads it after the response: PDF split into ≤ 5-page chunks read in parallel (pdf-lib); CSV parsed in code, XLSX with read-excel-file, the model maps the columns from 9 rows and names counterparties (D-104) · file deleted when reading ends, success or failure (AC-19.5) · staging in `import_job` / `import_row` (migration 0005, dev + ci): 12-month cutoff, duplicates by account + date + amount + description with an occurrence index (D-019), account matched by last 4 / bank / rows already held (D-105), payors and providers matched by name · review → confirm in one DB transaction (account, payors, providers, Pending transactions with dedupe hash), then confirmed and run through the allocation rule · unfinished imports resume or discard (D-102) · Import buttons on Accounts, Payors, Providers, Transactions · Assisted budgets from real history (D-103, D-106): enabled only with history, editable lines, created with categories, items and buckets · `sweepImportOrphans` (not scheduled yet).
 - **Mocked vs real:** all real; screens were checked on sample data first (D-037), and the sample data is gone.

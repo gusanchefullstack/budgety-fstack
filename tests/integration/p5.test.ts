@@ -267,6 +267,9 @@ describe("F-16 / F-18 transactions against Postgres", () => {
       date: "2027-04-02",
     });
     expect(await realOf(original.bucketId!)).toBe("0.0000");
+    // A cancelled payment leaves no real date behind (found in P7: R2 showed it as "13 days late").
+    const [b] = await db.select({ d: bucket.realDate }).from(bucket).where(eq(bucket.id, original.bucketId!));
+    expect(b!.d).toBeNull();
     expect(await balanceOf(acct)).toBe(1000);
     expect((await txs.reverseTransaction(db, owner, id, "2027-04-02")).kind).toBe("not_reversible");
     expect((await txs.reverseTransaction(db, owner, rev.id, "2027-04-02")).kind).toBe("not_reversible");
