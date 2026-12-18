@@ -26,6 +26,14 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // D-131: deployed previews sit behind Vercel Authentication; the automation bypass secret lets the suite in.
+    extraHTTPHeaders:
+      externalBaseUrl && process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+        ? {
+            "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+            "x-vercel-set-bypass-cookie": "true",
+          }
+        : undefined,
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
