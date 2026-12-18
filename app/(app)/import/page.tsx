@@ -48,7 +48,11 @@ export default async function ImportPage({
         start={startImportAction}
         target={{ prefix: statementPrefix(blobEnv(), user.id), fake: isFakeMode() }}
       />
-      <BankConnection connection={params.sample === "bank-connected" ? sampleBank : null} locale={locale} />
+      <BankConnection
+        connection={params.sample === "bank-connected" ? sampleBank : null}
+        locale={locale}
+        sample={sampleBank}
+      />
       <UnfinishedImports imports={unfinished} locale={locale} />
       <p className="text-xs text-muted-foreground">
         Your file is deleted as soon as it has been read; only the rows you import are kept.{" "}
