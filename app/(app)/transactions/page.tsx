@@ -29,6 +29,9 @@ import { TransactionTabs } from "@/components/transactions/TransactionTabs";
 import { TransactionStatusChip } from "@/components/transactions/TransactionStatusChip";
 import { TransactionAmount } from "@/components/transactions/TransactionAmount";
 import { ConfirmPending } from "@/components/transactions/ConfirmPending";
+import { AllocationSuggestionPanel } from "@/components/transactions/AllocationSuggestionPanel";
+import { cn } from "@/lib/utils";
+import { sampleSuggestion } from "@/lib/sample/agents";
 
 // Keeps the current tab on a list URL (the tab isn't part of the F-12 query spec).
 function withTab(href: string, tab: string): string {
@@ -165,11 +168,14 @@ export default async function TransactionsPage({
           <ConfirmPending rows={result.rows} locale={locale} />
         ) : (
           <ul className="flex flex-col gap-2" aria-label="Transactions">
-            {result.rows.map((tx) => (
-              <li key={tx.id}>
+            {result.rows.map((tx, index) => (
+              <li key={tx.id} className={cn(tab === "review" && "rounded-lg border")}>
                 <Link
                   href={`/transactions/${tx.id}`}
-                  className="flex items-center gap-3 rounded-lg border p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+                    tab !== "review" && "border",
+                  )}
                 >
                   <BrandIcon
                     name={tx.counterparty?.name ?? tx.account.name}
@@ -188,6 +194,13 @@ export default async function TransactionsPage({
                   </span>
                   <TransactionAmount tx={tx} locale={locale} />
                 </Link>
+                {tab === "review" ? (
+                  <AllocationSuggestionPanel
+                    transactionId={tx.id}
+                    suggestion={sampleSuggestion(index, tx.date)}
+                    locale={locale}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

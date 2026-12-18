@@ -5,8 +5,8 @@ import { NO_HISTORY } from "@/lib/domain/assistedBudget";
 
 type Mode = { value: string; label: string; description: string; icon: LucideIcon; available: boolean };
 
-// AC-13.1: three ways to create a budget. Assisted (P6) needs some history (AC-14.3); Automatic (AG-01)
-// arrives in P8 and shows as disabled with "Coming soon" until then.
+// AC-13.1: three ways to create a budget. Assisted (P6) needs some history (AC-14.3); Automatic (AG-01, P8)
+// drafts the budget for the user to approve (AC-15.1).
 const MODES: Mode[] = [
   {
     value: "manual",
@@ -27,7 +27,7 @@ const MODES: Mode[] = [
     label: "Automatic",
     description: "The Budget Builder drafts the whole budget for you to approve.",
     icon: BotIcon,
-    available: false,
+    available: true,
   },
 ];
 

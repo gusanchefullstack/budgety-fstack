@@ -13,8 +13,13 @@ import { getDb } from "@/lib/data/db";
 export const metadata = { title: "New budget · Budgety" };
 
 // S-10 (AC-13.1, AC-13.2): the period defaults to the rest of this year, or next year from Oct 1.
-export default async function NewBudgetPage(): Promise<ReactNode> {
+export default async function NewBudgetPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sample?: string }>;
+}): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
+  const { sample } = await searchParams;
   const today = todayIn(profile.timezone);
   const { start, end } = defaultBudgetDates(today);
   const [locale, assisted] = await Promise.all([requestLocale(), assistedDraft(getDb(), user.id, today)]);
@@ -24,6 +29,7 @@ export default async function NewBudgetPage(): Promise<ReactNode> {
       <BudgetForm
         action={saveBudgetAction}
         withModes
+        automaticFails={sample === "failed"}
         assisted={assisted}
         locale={locale}
         currencies={currencyOptions()}

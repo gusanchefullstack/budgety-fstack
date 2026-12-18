@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import type { AssistedDraft } from "@/lib/domain/assistedBudget";
 import { AssistedLines } from "./AssistedLines";
 import { ModePicker } from "./ModePicker";
+import { AutomaticBuilder } from "./AutomaticBuilder";
 
 type BudgetFormProps = {
   action: (state: EntityFormState<string>, formData: FormData) => Promise<EntityFormState<string>>;
@@ -23,6 +24,8 @@ type BudgetFormProps = {
   // S-10 Assisted: the suggestion from the user's history, or null when there is none (AC-14.3).
   assisted?: AssistedDraft | null;
   locale?: string;
+  // Sample stage (D-037): make the Automatic run fail, to check AC-15.3.
+  automaticFails?: boolean;
   submitLabel: string;
   cancelHref: string;
 };
@@ -74,6 +77,7 @@ export function BudgetForm({
   withModes,
   assisted,
   locale = "en-US",
+  automaticFails = false,
   submitLabel,
   cancelHref,
 }: BudgetFormProps): ReactNode {
@@ -82,6 +86,7 @@ export function BudgetForm({
   const values = { ...defaults, ...state.values };
   const errors = (state.errors ?? {}) as Record<string, string[] | undefined>;
   const v = (key: string) => values[key] ?? "";
+  const automatic = mode === "automatic";
 
   return (
     <form
@@ -144,7 +149,7 @@ export function BudgetForm({
           )}
         </Field>
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className={cn("grid gap-4 sm:grid-cols-3", automatic && "hidden")}>
         <legend className="mb-1 text-sm font-semibold">Goal</legend>
         <p className="text-xs text-muted-foreground sm:col-span-3">
           How much you want to save (income − expenses) by the end date.
@@ -184,14 +189,18 @@ export function BudgetForm({
         </Field>
       </fieldset>
       {mode === "assisted" && assisted ? <AssistedLines draft={assisted} locale={locale} /> : null}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
-          Cancel
-        </Link>
-        <Button type="submit" disabled={pending} aria-busy={pending}>
-          {pending ? "Saving…" : submitLabel}
-        </Button>
-      </div>
+      {automatic ? (
+        <AutomaticBuilder fail={automaticFails} />
+      ) : (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Link href={cancelHref} className={buttonVariants({ variant: "outline" })}>
+            Cancel
+          </Link>
+          <Button type="submit" disabled={pending} aria-busy={pending}>
+            {pending ? "Saving…" : submitLabel}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

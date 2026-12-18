@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FileUpIcon, WalletIcon } from "lucide-react";
+import { BotIcon, FileUpIcon, WalletIcon } from "lucide-react";
 import { requireAppUser } from "@/lib/auth/session";
 import { requestLocale } from "@/lib/i18n/locale";
 import { dashboardFigures, RECENT_ACTIVITY_LIMIT, recentActivity } from "@/lib/domain/dashboard";
@@ -20,11 +20,13 @@ import { allocatedTo } from "@/lib/data/reports";
 import { TransactionAmount } from "@/components/transactions/TransactionAmount";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertsCard } from "@/components/dashboard/AlertsCard";
+import { sampleAlerts } from "@/lib/sample/agents";
 
 export const metadata = { title: "Dashboard · Budgety" };
 
 // S-08 (F-21): the budget covering today, figures in its base currency (AC-21.1, AC-21.2), charts (AC-21.4).
-// Alerts come in P8 (F-28).
+// Alerts (F-28): sample data for the P8 screen check (D-037).
 export default async function DashboardPage(): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
   const today = todayIn(profile.timezone);
@@ -154,30 +156,28 @@ export default async function DashboardPage(): Promise<ReactNode> {
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Alerts</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col gap-2 text-sm">
-              <li>
-                {needsReview > 0 ? (
-                  <Link
-                    href="/transactions?tab=review"
-                    className="text-primary underline-offset-4 hover:underline"
-                    data-testid="needs-review-link"
-                  >
-                    {needsReview === 1
-                      ? "1 transaction needs review"
-                      : `${needsReview} transactions need review`}
-                  </Link>
-                ) : (
-                  <span className="text-muted-foreground">No transactions need review.</span>
-                )}
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
+        <AlertsCard
+          enabled={profile.alertsInApp}
+          alerts={[
+            ...(needsReview > 0
+              ? [
+                  {
+                    id: "needs-review",
+                    kind: "needs_review" as const,
+                    level: "info" as const,
+                    title:
+                      needsReview === 1
+                        ? "1 transaction needs review"
+                        : `${needsReview} transactions need review`,
+                    body: "Approve the suggested item or pick one yourself.",
+                    href: "/transactions?tab=review",
+                    createdAt: new Date(),
+                  },
+                ]
+              : []),
+            ...sampleAlerts(),
+          ]}
+        />
         <Card>
           <CardHeader>
             <CardTitle>Over budget</CardTitle>
@@ -213,6 +213,22 @@ export default async function DashboardPage(): Promise<ReactNode> {
             <p className="text-sm text-muted-foreground">No activity yet.</p>
           ) : (
             <ul className="divide-y divide-border text-sm" aria-label="Recent activity">
+              {/* Sample agent result (P8 screen check, AC-21.1). */}
+              <li>
+                <Link
+                  href="/analyzer"
+                  className="flex items-center justify-between gap-4 py-2 hover:bg-accent"
+                  data-testid="activity-agent"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <BotIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate">Weekly analysis ready: 3 warnings</span>
+                      <span className="text-xs text-muted-foreground">Analyzer · Forecast · Advisor</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
               {recent.map((event) =>
                 event.kind === "import" ? (
                   <li key={`import-${event.import.id}`}>
