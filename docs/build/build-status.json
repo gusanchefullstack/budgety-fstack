@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-17",
+  "updated": "2026-12-18 10:00",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -57,7 +57,7 @@
     {
       "id": "P8",
       "name": "AI agents",
-      "status": "not_started"
+      "status": "in_progress"
     },
     {
       "id": "P9",
@@ -1700,10 +1700,49 @@
       "id": "D-112",
       "text": "R2 bucket strip redesign; brand icons in report rows",
       "status": "Decided"
+    },
+    {
+      "id": "D-113",
+      "text": "AG-02 suggests when Needs review opens, cached per transaction",
+      "status": "Decided"
+    },
+    {
+      "id": "D-114",
+      "text": "Forecast: plan adjusted by pace",
+      "status": "Decided"
+    },
+    {
+      "id": "D-115",
+      "text": "Refresh runs own agent, counts 1 of 5, profile-timezone day",
+      "status": "Decided"
+    },
+    {
+      "id": "D-116",
+      "text": "Automatic Draft saved as a Draft budget",
+      "status": "Decided"
+    },
+    {
+      "id": "D-117",
+      "text": "Alert dismissal keys",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-118",
+      "text": "Analyzer warning rule",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-119",
+      "text": "Daily dispatcher on Vercel Schedules (private function)",
+      "status": "Assumed"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-18 10:00",
+      "text": "P8 plan written (AI agents, alerts, dispatcher); D-113 – D-119"
+    },
     {
       "date": "2026-12-17 21:30",
       "text": "P7 done: PR #7 opened, CI green (checks + e2e)"
