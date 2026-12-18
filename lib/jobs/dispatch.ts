@@ -18,6 +18,9 @@ import { capUsd, currentAiState, recordAiFailure, recordAiUsage } from "@/lib/ai
 import { AGENT_CODES, analystBatchParams, parseAnalystText, type AnalystFigures } from "@/lib/agents/analyst";
 import { figuresFor, mergeResult, storeAnalystResult } from "@/lib/agents/analystRuns";
 import { batchPort, type BatchPort, type BatchRequest } from "@/lib/agents/batch";
+import { offerScoutPort, type OfferScoutPort } from "@/lib/agents/offerScout";
+import { buildDigest, runOfferScout, usersWithDigest, usersWithFavorites } from "@/lib/data/offers";
+import { featureOn } from "@/lib/integrations/mode";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KINDS: AgentKind[] = ["analyzer", "forecast", "advisor"];
@@ -34,7 +37,7 @@ export type BatchItem = {
   figures: unknown;
 };
 
-export type DispatchDeps = { batch: BatchPort; send: typeof sendEmail };
+export type DispatchDeps = { batch: BatchPort; send: typeof sendEmail; scout?: OfferScoutPort };
 export type DispatchSummary = {
   closed: number;
   swept: number;
@@ -44,7 +47,11 @@ export type DispatchSummary = {
   weekly: "ran" | "paused";
   passwordReminders: number;
   ownerAlerts: number[];
+  offers: OffersSummary;
+  digests: number;
 };
+
+export type OffersSummary = { offers: "ran" | "paused" | "off"; scouted: number; found: number };
 
 // Each user gets their weekly run on one day of the week, spread by a hash of their id (D-119).
 export function weeklySlot(userId: string): number {
@@ -217,6 +224,82 @@ export async function submitWeekly(
   return { weekly: "ran", submitted: ok ? requests.length : 0, skippedUnchanged };
 }
 
+async function slotUsers(
+  db: Database,
+  now: Date,
+  only?: string[],
+): Promise<{ userId: string; timezone: string | null }[]> {
+  const slot = daySlot(now);
+  const rows = await db
+    .select({ userId: profile.userId, timezone: profile.timezone })
+    .from(profile)
+    .where(only ? inArray(profile.userId, only) : undefined);
+  return rows.filter((u) => weeklySlot(u.userId) === slot);
+}
+
+const SCOUT_CONCURRENCY = 5;
+
+// AC-26.1 weekly (D-122): the Offer Scout for users in today's slot with a favorite provider. Off until
+// FEATURE_OFFERS is on; paused from 80% of the monthly AI cap (AC-28.3).
+export async function scoutOffers(
+  db: Database,
+  deps: DispatchDeps,
+  now: Date,
+  options: { only?: string[] } = {},
+): Promise<OffersSummary> {
+  if (!featureOn("OFFERS")) return { offers: "off", scouted: 0, found: 0 };
+  if ((await currentAiState(db, now)) !== "ok") return { offers: "paused", scouted: 0, found: 0 };
+  const runDate = now.toISOString().slice(0, 10);
+  const inSlot = await slotUsers(db, now, options.only);
+  const tz = new Map(inSlot.map((u) => [u.userId, u.timezone]));
+  const users = await usersWithFavorites(db, [...tz.keys()]);
+  const port = deps.scout ?? offerScoutPort();
+  let scouted = 0;
+  let found = 0;
+  const run = async (userId: string) => {
+    if (!(await claim(db, "offer_scout", runDate, userId))) return;
+    found += await runOfferScout(db, port, userId, todayIn(tz.get(userId) ?? null, now), now);
+    scouted += 1;
+    await finish(db, "offer_scout", runDate, userId, true);
+  };
+  for (let i = 0; i < users.length; i += SCOUT_CONCURRENCY)
+    await Promise.all(users.slice(i, i + SCOUT_CONCURRENCY).map(run));
+  return { offers: "ran", scouted, found };
+}
+
+// AC-26.3 / D-123: one digest a week, in the user's slot, when "Weekly email digest" is on and there is
+// something new; claimed in job_run so a second run the same day sends nothing.
+export async function sendDigests(
+  db: Database,
+  deps: DispatchDeps,
+  now: Date,
+  options: { only?: string[] } = {},
+): Promise<number> {
+  if (!featureOn("OFFERS")) return 0;
+  const runDate = now.toISOString().slice(0, 10);
+  const users = await usersWithDigest(
+    db,
+    (await slotUsers(db, now, options.only)).map((u) => u.userId),
+  );
+  const appUrl = process.env.APP_URL ?? "";
+  let sent = 0;
+  for (const userId of users) {
+    if (!(await claim(db, "weekly_digest", runDate, userId))) continue;
+    try {
+      const email = await buildDigest(db, userId, appUrl, now);
+      if (email) {
+        await deps.send(email);
+        captureServerEvent(userId, "digest_sent", {});
+        sent += 1;
+      }
+      await finish(db, "weekly_digest", runDate, userId, true);
+    } catch {
+      await finish(db, "weekly_digest", runDate, userId, false);
+    }
+  }
+  return sent;
+}
+
 // AC-04.7: a reminder 7 days before the password expires, once per password.
 export async function remindPasswords(db: Database, deps: DispatchDeps, now: Date): Promise<number> {
   const rows = await db
@@ -304,7 +387,13 @@ export async function runDispatch(
     { weekly: "ran" as const, submitted: 0, skippedUnchanged: 0 },
     () => submitWeekly(db, deps, now),
   );
+  const offers = await step(
+    "offer scout",
+    { offers: "ran" as const, scouted: 0, found: 0 } as OffersSummary,
+    () => scoutOffers(db, deps, now),
+  );
+  const digests = await step("weekly digest", 0, () => sendDigests(db, deps, now));
   const passwordReminders = await step("password reminders", 0, () => remindPasswords(db, deps, now));
   const ownerAlerts = await step("owner meter", [] as number[], () => ownerMeterAlerts(db, deps, now));
-  return { closed, swept, collected, ...weekly, passwordReminders, ownerAlerts };
+  return { closed, swept, collected, ...weekly, passwordReminders, ownerAlerts, offers, digests };
 }

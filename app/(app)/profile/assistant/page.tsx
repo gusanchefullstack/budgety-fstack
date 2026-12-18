@@ -10,8 +10,13 @@ import { startChat } from "@/lib/domain/assistant";
 export const metadata = { title: "Profile assistant · Budgety" };
 
 // S-25 re-run of AG-08 (AC-08.1); a confirmed result replaces the current About me.
-export default async function ProfileAssistantPage(): Promise<ReactNode> {
+export default async function ProfileAssistantPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sample?: string }>;
+}): Promise<ReactNode> {
   const { user } = await requireAppUser();
+  const { sample } = await searchParams;
   const chat = await getChat(getDb(), user.id);
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
@@ -22,6 +27,11 @@ export default async function ProfileAssistantPage(): Promise<ReactNode> {
       <AssistantChat
         flow="profile"
         initial={{ messages: chat?.messages ?? startChat().messages, summary: chat?.pendingInsight ?? null }}
+        voice={
+          sample === "voice-used-up"
+            ? { available: false, minutesLeft: 0 }
+            : { available: true, minutesLeft: 12 }
+        }
         skip={
           <Link href="/profile" className={buttonVariants({ variant: "outline", size: "lg" })}>
             Back to profile

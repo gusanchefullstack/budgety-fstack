@@ -202,3 +202,61 @@ test.describe("P8 agents", () => {
     await expect(page.getByText("No alerts. You're all caught up.")).toBeVisible();
   });
 });
+
+test.describe("P9 Offer Scout (fake data in the DB)", () => {
+  test("AC-26.4 with no favorite providers the Offers tab says to star some", async ({ page }) => {
+    await onboardedUser(page, "offers-none");
+    await page.goto("/advisor?tab=offers");
+    await expect(page.getByTestId("offers-no-favorites")).toContainText("Star providers to get offers");
+    await expectNoAxeViolations(page);
+  });
+
+  test("AC-26.2 AC-28.1 the Offers tab lists each offer; a new offer shows in the dashboard Alerts card", async ({
+    page,
+  }) => {
+    const user = await onboardedUser(page, "offers-list");
+    const id = await userIdByEmail(user.email);
+    const [prov] = await query<{ id: string }>(
+      `insert into provider (user_id, name, category, domain, favorite) values ($1, 'Trader Joe''s', 'groceries', 'traderjoes.com', true) returning id`,
+      [id],
+    );
+    const [o] = await query<{ id: string }>(
+      `insert into offer (user_id, provider_id, title, summary, url, valid_until) values
+         ($1, $2, 'Member savings', 'Save 10% with the free card.', 'https://www.traderjoes.com/deals', '2099-01-31')
+       returning id`,
+      [id, prov!.id],
+    );
+    await query(
+      `insert into offer (user_id, title, summary, url, found_at) values
+         ($1, 'Free bike workshop', 'Fix your own bike for free.', 'https://example.org/bikes', now() - interval '20 days')`,
+      [id],
+    );
+    await query(
+      `insert into alert (user_id, kind, key, level, title, href) values ($1, 'offer', $2, 'info', 'New offer: Trader Joe''s: Member savings', '/advisor?tab=offers')`,
+      [id, `offer:${o!.id}`],
+    );
+
+    await page.goto("/advisor?tab=offers");
+    const offers = page.getByTestId("offer");
+    await expect(offers).toHaveCount(2);
+    const first = offers.first();
+    await expect(first).toContainText("Trader Joe's");
+    await expect(first).toContainText("New");
+    await expect(first).toContainText("Member savings");
+    await expect(first).toContainText("Save 10% with the free card.");
+    await expect(first).toContainText("Jan 31, 2099");
+    await expect(first.getByRole("link", { name: /View offer/ })).toHaveAttribute(
+      "href",
+      "https://www.traderjoes.com/deals",
+    );
+    await expect(offers.nth(1)).toContainText("For you");
+    await expect(offers.nth(1)).not.toContainText("New");
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+
+    // The Alerts card is on the dashboard of a user with a budget.
+    await seedBudget(id, prov!.id, nextYear);
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("alert-offer")).toContainText("Member savings");
+  });
+});

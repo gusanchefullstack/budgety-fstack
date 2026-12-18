@@ -26,6 +26,7 @@ export function addressFromGeocode(components: GeocodeComponent[], lat: number, 
   const city =
     pick(components, "locality") ||
     pick(components, "postal_town") ||
+    pick(components, "sublocality_level_1") ||
     pick(components, "administrative_area_level_2");
   return {
     street,

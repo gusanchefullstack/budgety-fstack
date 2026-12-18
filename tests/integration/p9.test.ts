@@ -1,0 +1,298 @@
+import { eq, inArray, isNull, and } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Database } from "@/lib/data/db";
+import type { Profile } from "@/db/schema";
+import {
+  agentLog,
+  alert,
+  profile as profileTable,
+  profileInsight,
+  provider,
+  usageCounter,
+} from "@/db/schema";
+import { emptyAddress } from "@/lib/domain/address";
+import { PLACES_DAILY_CALL_LIMIT, SEARCHED_CATEGORIES, type Point } from "@/lib/domain/places";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/analytics/server", () => ({ captureServerEvent: vi.fn() }));
+// Counts calls to the (fake) Places API while keeping its answers.
+const searchPlaces = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/integrations/places", async (importActual) => {
+  const actual = await importActual<typeof import("@/lib/integrations/places")>();
+  searchPlaces.mockImplementation(actual.searchPlaces);
+  return { searchPlaces };
+});
+
+let db: Database;
+const suggestions = await import("@/lib/data/suggestions");
+const points: Point[] = [];
+const callKeys: string[] = [];
+
+beforeAll(async () => {
+  const { createDb } = await import("@/lib/data/db");
+  db = createDb(process.env.DATABASE_URL_TEST ?? "");
+});
+
+beforeEach(() => searchPlaces.mockClear());
+
+afterAll(async () => {
+  for (const point of points) await suggestions.clearPlacesCache(db, point);
+  if (callKeys.length > 0)
+    await db
+      .delete(usageCounter)
+      .where(and(isNull(usageCounter.userId), inArray(usageCounter.key, callKeys)));
+});
+
+// A profile at a point no other test uses, so the global cache starts empty for it.
+function profileAt(): { profile: Profile; point: Point } {
+  const point = { lat: 10 + Math.random() * 50, lng: -120 + Math.random() * 40 };
+  points.push(point);
+  const home = {
+    ...emptyAddress,
+    street: "1 Main St",
+    city: "Somewhere",
+    country: "United States",
+    ...point,
+  };
+  return { profile: { homeAddress: home, jobAddress: null } as unknown as Profile, point };
+}
+
+function day(iso: string): Date {
+  const now = new Date(`${iso}T12:00:00Z`);
+  callKeys.push(suggestions.placesCallsKey(now));
+  return now;
+}
+
+describe("Places suggestions (F-07)", () => {
+  it("AC-07.4 a repeat lookup for the same address and categories is served from places_cache, with no API call", async () => {
+    const { profile } = profileAt();
+    const now = day("2031-01-10");
+    const first = await suggestions.suggestionsFor(db, profile, now);
+    expect(searchPlaces).toHaveBeenCalledTimes(SEARCHED_CATEGORIES.length);
+    expect(first?.map((suggestion) => suggestion.name)).toContain("Con Edison");
+
+    searchPlaces.mockClear();
+    // The page load and then saveFavoritesAction's check both read the cache.
+    expect(await suggestions.suggestionsFor(db, profile, now)).toEqual(first);
+    expect(await suggestions.suggestionsFor(db, profile, new Date(now.getTime() + 29 * 86_400_000))).toEqual(
+      first,
+    );
+    expect(searchPlaces).not.toHaveBeenCalled();
+  });
+
+  it("AC-07.4 a cached lookup older than 30 days searches again", async () => {
+    const { profile } = profileAt();
+    const now = day("2031-02-01");
+    await suggestions.suggestionsFor(db, profile, now);
+    searchPlaces.mockClear();
+    await suggestions.suggestionsFor(db, profile, day("2031-03-04"));
+    expect(searchPlaces).toHaveBeenCalledTimes(SEARCHED_CATEGORIES.length);
+  });
+
+  it("AC-07.4 a failed category is left out and not cached, so the next lookup retries only that category", async () => {
+    const { profile } = profileAt();
+    const now = day("2031-04-01");
+    searchPlaces.mockImplementationOnce(async () => {
+      throw new Error("HTTP 500");
+    });
+    const first = await suggestions.suggestionsFor(db, profile, now);
+    expect(first?.some((suggestion) => suggestion.category === "utilities")).toBe(false);
+    searchPlaces.mockClear();
+    const second = await suggestions.suggestionsFor(db, profile, now);
+    expect(searchPlaces).toHaveBeenCalledTimes(1);
+    expect(second?.some((suggestion) => suggestion.category === "utilities")).toBe(true);
+  });
+
+  it("R-06 past the daily Places call limit no search runs and no suggestions are shown", async () => {
+    const { profile } = profileAt();
+    const now = day("2031-05-01");
+    const usage = await import("@/lib/data/usage");
+    await usage.addToAppCounter(db, suggestions.placesCallsKey(now), PLACES_DAILY_CALL_LIMIT - 1);
+    expect(await suggestions.suggestionsFor(db, profile, now)).toEqual([]);
+    expect(searchPlaces).not.toHaveBeenCalled();
+    const [row] = await db
+      .select({ value: usageCounter.value })
+      .from(usageCounter)
+      .where(and(isNull(usageCounter.userId), eq(usageCounter.key, suggestions.placesCallsKey(now))));
+    expect(row?.value).toBe(PLACES_DAILY_CALL_LIMIT - 1);
+  });
+
+  it("AC-07.3 no home or job address gives no lookup", async () => {
+    const profile = { homeAddress: null, jobAddress: { ...emptyAddress } } as unknown as Profile;
+    expect(await suggestions.suggestionsFor(db, profile, day("2031-06-01"))).toBeNull();
+    expect(searchPlaces).not.toHaveBeenCalled();
+  });
+});
+
+describe("Offer Scout and weekly digest (F-26)", () => {
+  const users: string[] = [];
+  const DAY = 86_400_000;
+  let prevFlag: string | undefined;
+
+  beforeAll(() => {
+    prevFlag = process.env.FEATURE_OFFERS;
+    process.env.FEATURE_OFFERS = "true";
+  });
+  afterAll(async () => {
+    process.env.FEATURE_OFFERS = prevFlag;
+    const { deleteAuthUser } = await import("./support");
+    for (const id of users) await deleteAuthUser(db, id);
+  });
+
+  async function person(opts: { digest?: boolean; hobbies?: string[] } = {}): Promise<string> {
+    const { createAuthUser } = await import("./support");
+    const { ensureProfile } = await import("@/lib/data/profile");
+    const id = await createAuthUser(db, true);
+    users.push(id);
+    await ensureProfile(db, { userId: id, avatarUrl: null, passwordChangedAt: new Date() });
+    await db
+      .update(profileTable)
+      .set({ digestEmail: opts.digest ?? false, firstName: "Dana", timezone: "America/New_York" })
+      .where(eq(profileTable.userId, id));
+    if (opts.hobbies)
+      await db.insert(profileInsight).values({
+        userId: id,
+        family: [],
+        hobbies: opts.hobbies,
+        routines: { weekday: [], weekend: [] },
+        transcript: "",
+      });
+    return id;
+  }
+
+  async function favorite(
+    userId: string,
+    name: string,
+    domain: string | null,
+    pageUrl: string | null = null,
+  ) {
+    const [row] = await db
+      .insert(provider)
+      .values({ userId, name, category: "groceries", domain, favorite: true, offerPageUrl: pageUrl })
+      .returning({ id: provider.id });
+    return row!.id;
+  }
+
+  // A day in a far month (its own AI meter) that is this user's weekly slot.
+  async function slotDay(userId: string, month: string): Promise<Date> {
+    const { weeklySlot, daySlot } = await import("@/lib/jobs/dispatch");
+    let now = new Date(`${month}-01T09:00:00Z`);
+    while (daySlot(now) !== weeklySlot(userId)) now = new Date(now.getTime() + DAY);
+    return now;
+  }
+
+  it("AC-26.1 favoriting looks up the provider's offers page once and stores its URL, metered with the search", async () => {
+    const { discoverOffersPage } = await import("@/lib/data/offers");
+    const { fakeScout } = await import("@/lib/agents/offerScout");
+    const id = await person();
+    const pid = await favorite(id, "Trader Joe's", "traderjoes.com");
+    const now = new Date("2032-01-05T09:00:00Z");
+    expect(await discoverOffersPage(db, fakeScout, id, pid, now)).toBe("https://www.traderjoes.com/deals");
+    const [row] = await db.select({ url: provider.offerPageUrl }).from(provider).where(eq(provider.id, pid));
+    expect(row?.url).toBe("https://www.traderjoes.com/deals");
+    // Already has a page: no second lookup.
+    expect(await discoverOffersPage(db, fakeScout, id, pid, now)).toBeNull();
+    const logs = await db
+      .select()
+      .from(agentLog)
+      .where(and(eq(agentLog.userId, id), eq(agentLog.agent, "AG-06")));
+    expect(logs).toHaveLength(1);
+    expect(Number(logs[0]!.costUsd)).toBeGreaterThan(0.01);
+  });
+
+  it("AC-26.1 a failed lookup stores nothing and is logged", async () => {
+    const { discoverOffersPage } = await import("@/lib/data/offers");
+    const { fakeScout } = await import("@/lib/agents/offerScout");
+    const id = await person();
+    const pid = await favorite(id, "Failing Co", "failing.example");
+    expect(await discoverOffersPage(db, fakeScout, id, pid, new Date("2032-01-06T09:00:00Z"))).toBeNull();
+    const logs = await db
+      .select()
+      .from(agentLog)
+      .where(and(eq(agentLog.userId, id), eq(agentLog.level, "error")));
+    expect(logs.map((l) => l.message)).toEqual(["offers page lookup failed"]);
+  });
+
+  it("AC-26.1 AC-28.1 the weekly run stores offers once and raises one alert per new offer", async () => {
+    const { scoutOffers } = await import("@/lib/jobs/dispatch");
+    const { fakeScout } = await import("@/lib/agents/offerScout");
+    const { listOffers } = await import("@/lib/data/offers");
+    const id = await person({ hobbies: ["cycling"] });
+    await favorite(id, "Trader Joe's", "traderjoes.com", "https://www.traderjoes.com/deals");
+    await favorite(id, "Corner Market", null);
+    const now = await slotDay(id, "2032-02");
+    const deps = { batch: {} as never, send: vi.fn(), scout: fakeScout };
+    const first = await scoutOffers(db, deps, now, { only: [id] });
+    expect(first).toEqual({ offers: "ran", scouted: 1, found: 2 });
+    const offers = await listOffers(db, id, now);
+    expect(offers.map((o) => [o.provider?.name ?? null, o.title, o.isNew])).toEqual([
+      [null, "Free cycling class", true],
+      ["Trader Joe's", "Trader Joe's member savings", true],
+    ]);
+    const alerts = await db
+      .select()
+      .from(alert)
+      .where(and(eq(alert.userId, id), eq(alert.kind, "offer")));
+    expect(alerts).toHaveLength(2);
+    expect(alerts.every((a) => a.href === "/advisor?tab=offers")).toBe(true);
+
+    // The same day again does nothing; next week finds the same offers and adds no duplicates.
+    expect(await scoutOffers(db, deps, now, { only: [id] })).toEqual({ offers: "ran", scouted: 0, found: 0 });
+    const nextWeek = new Date(now.getTime() + 7 * DAY);
+    expect(await scoutOffers(db, deps, nextWeek, { only: [id] })).toEqual({
+      offers: "ran",
+      scouted: 1,
+      found: 0,
+    });
+    expect(await listOffers(db, id, nextWeek)).toHaveLength(2);
+  });
+
+  it("AC-28.3 the Offer Scout pauses from 80% of the monthly AI cap", async () => {
+    const { scoutOffers } = await import("@/lib/jobs/dispatch");
+    const { fakeScout } = await import("@/lib/agents/offerScout");
+    const { aiSpendKey } = await import("@/lib/domain/aiBudget");
+    const usage = await import("@/lib/data/usage");
+    const id = await person();
+    await favorite(id, "Trader Joe's", "traderjoes.com", "https://www.traderjoes.com/deals");
+    const now = await slotDay(id, "2032-03");
+    callKeys.push(aiSpendKey(now));
+    await usage.addToAppCounter(db, aiSpendKey(now), 8.5);
+    const scout = { ...fakeScout, scout: vi.fn(fakeScout.scout) };
+    expect(await scoutOffers(db, { batch: {} as never, send: vi.fn(), scout }, now, { only: [id] })).toEqual({
+      offers: "paused",
+      scouted: 0,
+      found: 0,
+    });
+    expect(scout.scout).not.toHaveBeenCalled();
+  });
+
+  it("AC-26.3 one digest a week when it is on; none when off, nothing new, or already sent", async () => {
+    const { scoutOffers, sendDigests } = await import("@/lib/jobs/dispatch");
+    const { fakeScout } = await import("@/lib/agents/offerScout");
+    const on = await person({ digest: true });
+    const off = await person({ digest: false });
+    for (const id of [on, off])
+      await favorite(id, "Trader Joe's", "traderjoes.com", "https://www.traderjoes.com/deals");
+    for (const id of [on, off]) {
+      const now = await slotDay(id, "2032-04");
+      const send = vi.fn();
+      await scoutOffers(db, { batch: {} as never, send, scout: fakeScout }, now, { only: [id] });
+      expect(await sendDigests(db, { batch: {} as never, send }, now, { only: [id] })).toBe(
+        id === on ? 1 : 0,
+      );
+      if (id === on) {
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(send.mock.calls[0]![0]).toMatchObject({
+          to: `it-${on}@example.com`,
+          subject: "Your Budgety week: 1 new offer",
+        });
+        // Same day again: already sent.
+        expect(await sendDigests(db, { batch: {} as never, send }, now, { only: [id] })).toBe(0);
+        // Two weeks on, nothing new and no other alerts: no email.
+        const later = new Date(now.getTime() + 14 * DAY);
+        expect(await sendDigests(db, { batch: {} as never, send }, later, { only: [id] })).toBe(0);
+        expect(send).toHaveBeenCalledTimes(1);
+      }
+    }
+  });
+});

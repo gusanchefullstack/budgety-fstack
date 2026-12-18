@@ -57,6 +57,20 @@
       "when": 1797599343206,
       "tag": "0007_p8_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797612426814,
+      "tag": "0008_p9_places",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797615588990,
+      "tag": "0009_p9_offers",
+      "breakpoints": true
     }
   ]
 }

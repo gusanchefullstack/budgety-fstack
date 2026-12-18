@@ -51,7 +51,7 @@
 | AC-07.1 | F-07 | unit providers.test › ≤ 10 per category, initials; e2e full flow | pass |
 | AC-07.2 | F-07 | integration p2.test › one favorite per selection; e2e full flow (DB check) | pass |
 | AC-07.3 | F-07 | e2e › no address message + link to S-05 | pass |
-| AC-07.4 | F-07 | P9 (real Places + cache) | pending |
+| AC-07.4 | F-07 | P9 (real Places + cache) | pass (local) |
 | AC-07.5 | F-07 | unit providers.test › same name + address; integration p2.test; e2e › no duplicate | pass |
 | AC-08.1 | F-08 | e2e profile.spec › fields, photo, assistant re-run, password change + log in | pass |
 | AC-08.2 | F-08 | e2e profile.spec › toggles and theme save immediately (reload + DB) | pass |
@@ -163,6 +163,48 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | Synthetic run 2026-12-17 (D-101), through AG-07 on the dev server, run twice: 3 PDF layouts (US checking with withdrawal/deposit columns; card statement with no-year dates across New Year and "CR" credits; 3-page EUR statement with comma decimals and carry-over lines) and their CSVs. PDFs: 134/134 transactions with the right date, amount and sign, none missed or extra, account, period and both balances right on all 3, 133/134 descriptions exact, counterparties 134/134. CSV column mapping (header + 8 rows, code parses the rest): 3/3 right, 134/134 rows. Cost: PDF ≈ 3.5k input tokens per page, $0.002–0.005 per statement, 10–22 s; CSV ≈ $0.0006, 2–4 s. Re-run: `node spikes/r03/run.mjs [folder]` (real statements in the git-ignored spikes/r03/real/) | PDFs go in chunks of ≤ 5 pages, sent in parallel (well under the 100k guardrail, keeps a 12-month PDF under a minute); keep "CSV/XLSX recommended" (AC-19.8). Real statements still to run (D-101) |
 
 ## Phase log
+### P9 — plan (2026-12-18)
+Branch `p9-integrations` from `p8-agents`. Screens first on sample data for the user's check (D-037), then wired in four slices, each a checkpoint: (1) Places suggestions, (2) Offer Scout, Offers tab and weekly digest, (3) Plaid Sandbox import, (4) voice input. Every integration has a deterministic fake for CI and e2e (D-079, D-121) and a feature flag (`FEATURE_OFFERS`, `FEATURE_PLAID`, `FEATURE_VOICE`) so it can ship dark. Decisions: D-120 – D-124.
+
+**Setup needed from the user (values go only in `.env.local`, never in chat):**
+- Google Cloud: enable "Places API (New)" on the project of the existing `GOOGLE_MAPS_SERVER_KEY` and add it to the key's API restrictions.
+- Plaid: a free account; Sandbox `PLAID_CLIENT_ID` and `PLAID_SECRET` (`PLAID_ENV=sandbox`).
+- ElevenLabs: an API key with speech-to-text access as `ELEVENLABS_API_KEY`.
+- `ENCRYPTION_KEY` (AES-256-GCM for Plaid tokens) is generated locally straight into `.env.local`, never printed.
+
+**Tasks**
+1. **Screens on sample data (D-037):** S-24 Offers tab (list, empty state "Star providers to get offers", paused message), S-20 "Connect bank" + connected-bank card with Refresh and Disconnect, the mic button and live transcript on the chat (S-06/S-25), and the digest email preview.
+2. **Places (F-07, AC-07.4):** Places API (New) Nearby Search from the server key, near home (or job) for the provider categories; results mapped to `ProviderSuggestion` with the website domain for logos. `places_cache` (query hash of rounded location + categories → payload, 30 days, D-068) so a repeat lookup makes no call; a daily call counter as a quota guard (R-06).
+3. **Offer Scout (F-26, AG-06, D-122):** on favoriting, one web search finds the provider's offers/news page and stores its URL on the provider. Weekly in the user's slot: fetch each stored page of the favorites and run at most 2 web searches from the profile's routines, hobbies and family; structured output → `offer` table, deduped by (user, url, title); each new offer adds an alert (AC-28.1). Paused from 80% of the AI cap with the Offers tab showing "AI features paused until next month" (AC-28.3). Token guardrail on every request (R-12).
+4. **Weekly digest (AC-26.3, D-123):** with "Weekly email digest" on, one Resend email in the user's slot listing new offers and active alerts; nothing new → no email; claimed in `job_run` so it is sent once per week.
+5. **Plaid Sandbox (F-20, AC-20.1 – 20.4):** `plaid` (node) + `react-plaid-link`. Route handlers for the link token and the public-token exchange; the access token encrypted with AES-256-GCM in `plaid_connection` (D-068). Linking imports the accounts and up to 12 months of transactions through `/transactions/sync` into the same review step as statements (F-19), as Pending until confirmed; Refresh continues from the stored cursor without duplicates; Disconnect and account deletion call `/item/remove` and delete the connection.
+6. **Voice (F-06, AC-06.4, D-120, D-124):** `@elevenlabs/react` `useScribe` with a single-use token from a server action; transcript into the chat box; no audio stored; 60 s per session; app-wide `voice_minutes:<month>` counter, mic hidden at 15.
+7. **CSP and env:** allow the Plaid Link, ElevenLabs websocket and Places photo hosts as needed; `.env.example` gains the new names.
+8. **Telemetry:** `offers_found {count}`, `digest_sent`, `bank_connected`, `voice_used` — no names, amounts or text.
+9. **Migration:** `offer`, `places_cache`, `plaid_connection`; `provider.offers_url`.
+
+**Progress**
+- Slice 1, Places (2026-12-18): `lib/integrations/places.ts` (Nearby Search on primary types, Text Search for utilities, D-125), `lib/domain/places.ts` (mapping, dedupe, cache key), `places_cache` (migration 0008) and the `places_calls:<day>` guard in `lib/data/suggestions.ts`; the onboarding page shows "Suggestions from Google Maps" and a "No suggestions found nearby" state. Live check near Herald Square: 51 suggestions in 1.6 s, repeat served from the cache in 0.1 s with no call. Local unit, integration, lint, format and typecheck pass; e2e passed except 4 import/transaction tests that timed out at 5 s because the test database answered in ~216 ms per query that day (import took 11.5 s); CI decides.
+
+- Slice 2, Offer Scout + digest (2026-12-18): `lib/agents/offerScout.ts` (Haiku 5.5 with web search/fetch and a JSON-schema answer; fake for CI), `lib/domain/offerScout.ts`, `lib/data/offers.ts`, `offer` table (migration 0009). Starring a provider looks up its offers page after the response; the dispatcher runs the scout and then the digest in each user's weekly slot, both behind `FEATURE_OFFERS` and claimed in `job_run`; new offers raise dashboard alerts; the Offers tab shows real offers, "Star providers to get offers", "No offers yet" and the paused note. Web search fees are added to the AI meter. Telemetry: offers_found, digest_sent (plus bank_connected, voice_used for later slices). Live check: CVS deals, a free bike workshop and NYC Parks family events; $0.047. Not built: dismissing an offer (spec § 6.1 says dismissable) — the alert can be dismissed.
+
+**Tests (named after the criterion)**
+| Criterion | Unit | Integration | e2e |
+|---|---|---|---|
+| AC-07.4 | cache key (rounding, category order) | p9 › second lookup served from `places_cache`, no API call | onboarding › real-shaped suggestions (fake Places) |
+| AC-06.4 | minute meter states | p9 › token refused at 15 minutes | profile › mic hidden when minutes are used up |
+| AC-26.1 | offer dedupe; prompt under token tier | p9 › favoriting stores the offers URL; weekly run stores offers + alerts; paused at 80% | — |
+| AC-26.2 | — | — | advisor › Offers tab lists offers |
+| AC-26.3 | digest content | p9 › one email when on, none when off or nothing new, once per week | — |
+| AC-26.4 | — | — | advisor › "Star providers to get offers" |
+| AC-20.1 | sync → import rows mapping | p9 › link + exchange (fake) imports accounts and transactions into review | import › Connect bank → review (fake Link) |
+| AC-20.2 | — | p9 › imported rows are Pending | import › confirm |
+| AC-20.3 | — | p9 › Refresh adds new rows, no duplicates | — |
+| AC-20.4 | token encryption round trip | p9 › Disconnect and account deletion remove the item | — |
+| AC-28.1 / AC-28.3 (rest) | — | p9 › new offers raise alerts; Offer Scout paused at 80% | advisor › paused message on Offers |
+
+**Exit criteria (running app):** real Places suggestions near the test address; favoriting a provider finds its offers page and the Offers tab shows offers after a run; the digest arrives at the test inbox; Plaid Sandbox "First Platypus Bank" imports into review and Refresh adds no duplicates; the mic transcribes into the chat.
+
 ### P8 — 2026-12-18 (done; CI green on PR #8)
 - **Done:** AI meter (`ai_spend:<month>`, ok / paused at 80% / stopped at the cap) and the shared 5-a-day Refresh limit · Analyzer, Forecast and Advisor (one `analyst` eve agent, three tasks) on real data: code computes every figure (D-118 warning rule, D-114 pace forecast, ranked advice) and the model writes only the words; a failed run keeps the last result · AG-02 suggestions in Needs review (code-ranked candidates, Approve / Change / Skip, nothing allocated before Approve) · AG-01 Automatic: history summary → Budget Builder → code-checked Draft with a summary and a reason per category; Approve checks overlap; Discard deletes · daily dispatcher on Vercel Schedules (private function): close ended budgets, collect and submit weekly batches (−50%) in per-user slots, skip unchanged budgets, password reminder, owner AI-meter emails · dashboard alerts with lasting Dismiss and agent rows in recent activity · all P8 sample data removed.
 - **Mocked vs real:** all real. CI and e2e use the deterministic fake agents and fake batch (`INTEGRATIONS_MODE=fake`); no live model in tests.

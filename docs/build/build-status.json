@@ -62,7 +62,7 @@
     {
       "id": "P9",
       "name": "External integrations",
-      "status": "not_started"
+      "status": "in_progress"
     }
   ],
   "features": [
@@ -417,8 +417,12 @@
         {
           "id": "AC-07.4",
           "text": "Repeating the same lookup (same address and categories) within the cache window doesn't call the Places API again.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › places › AC-07.4 cache key",
+            "integration › p9 › AC-07.4 repeat lookup served from places_cache (+ 30-day expiry, failed category retried)",
+            "e2e › onboarding › AC-07.1 suggestions (fake Places)"
+          ]
         },
         {
           "id": "AC-07.5",
@@ -1422,26 +1426,36 @@
         {
           "id": "AC-26.1",
           "text": "When a provider is favorited, AG-06 runs one web search to find its offers/news page and stores the URL. Weekly, it fetches each stored page of the user's favorites and runs at …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › offerScout › AC-26.1 rules and prompt",
+            "integration › p9 › AC-26.1 lookup on favoriting, failed lookup, weekly run"
+          ]
         },
         {
           "id": "AC-26.2",
           "text": "S-24 tab \"Offers\" lists each offer with its provider, title, summary, source link, valid-until date (if known) and found date.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › agents › AC-26.2 Offers tab lists each offer"
+          ]
         },
         {
           "id": "AC-26.3",
           "text": "With \"Weekly email digest\" on, the user receives one Resend email per week listing new offers and alerts. With it off, no email is sent.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › offerScout › AC-26.3 digest content",
+            "integration › p9 › AC-26.3 one digest a week"
+          ]
         },
         {
           "id": "AC-26.4",
           "text": "A user with no favorite providers sees \"Star providers to get offers\" on the Offers tab.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e › agents › AC-26.4 star providers message"
+          ]
         }
       ]
     },
@@ -1483,7 +1497,8 @@
           "status": "in_progress",
           "tests": [
             "e2e › Needs-review alert on dashboard",
-            "integration p8 › syncWarningAlerts"
+            "integration p8 › syncWarningAlerts",
+            "e2e › agents › AC-28.1 offer alert on dashboard"
           ],
           "note": "Offers part arrives with the Offer Scout in P9"
         },
@@ -1502,7 +1517,8 @@
           "status": "in_progress",
           "tests": [
             "integration p8 › paused at 80%, stopped at cap",
-            "unit › aiState thresholds"
+            "unit › aiState thresholds",
+            "integration › p9 › offers raise alerts; scout paused at 80%"
           ],
           "note": "Offer Scout pause arrives in P9"
         }
@@ -1788,6 +1804,31 @@
       "id": "D-119",
       "text": "Daily dispatcher on Vercel Schedules (private function)",
       "status": "Assumed"
+    },
+    {
+      "id": "D-120",
+      "text": "Voice = ElevenLabs realtime speech-to-text only",
+      "status": "Decided"
+    },
+    {
+      "id": "D-121",
+      "text": "Plaid fake in CI, real Sandbox locally",
+      "status": "Decided"
+    },
+    {
+      "id": "D-122",
+      "text": "Offer Scout: Messages API + web search/fetch in the weekly slot",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-123",
+      "text": "Digest skipped when nothing is new",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-124",
+      "text": "Voice meter: 1 minute per token, 60 s sessions",
+      "status": "Assumed"
     }
   ],
   "deployments": [],
@@ -1887,6 +1928,10 @@
     {
       "date": "2026-12-18 19:00",
       "text": "P8 done: CI green on PR #8. Live-model check of AG-01..05 passed after fixing analytics failing a successful run; ~$0.003 spent"
+    },
+    {
+      "date": "2026-12-18 19:30",
+      "text": "P9 plan written (branch p9-integrations); waiting for the user to confirm and set up Places, Plaid and ElevenLabs keys"
     }
   ]
 }

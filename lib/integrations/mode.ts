@@ -10,3 +10,9 @@ export function requireEnv(name: string): string {
   if (!value) throw new Error(`[integrations] ${name} is not set`);
   return value;
 }
+
+// P9 integrations ship dark until their flag is "true" (or "1") for the environment.
+export function featureOn(name: "OFFERS" | "PLAID" | "VOICE"): boolean {
+  const value = process.env[`FEATURE_${name}`]?.trim().toLowerCase();
+  return value === "true" || value === "1";
+}

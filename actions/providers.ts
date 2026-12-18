@@ -7,6 +7,8 @@ import { advanceOnboarding, getProfile } from "@/lib/data/profile";
 import { saveFavoriteSuggestions } from "@/lib/data/providers";
 import { suggestionsFor } from "@/lib/data/suggestions";
 import { captureServerEvent } from "@/lib/analytics/server";
+import { offerScoutPort } from "@/lib/agents/offerScout";
+import { discoverAfterFavoriting } from "@/lib/data/offers";
 
 async function finishOnboarding(userId: string): Promise<never> {
   await advanceOnboarding(getDb(), userId, "providers", "done");
@@ -20,12 +22,13 @@ export async function saveFavoritesAction(formData: FormData): Promise<void> {
   if (!user) redirect("/login");
   const db = getDb();
   const profile = await getProfile(db, user.id);
-  const available = profile ? (suggestionsFor(profile) ?? []) : [];
+  const available = profile ? ((await suggestionsFor(db, profile)) ?? []) : [];
   const chosen = new Set(formData.getAll("placeId").map(String));
   const selections = available.filter((suggestion) => chosen.has(suggestion.placeId));
   if (selections.length > 0) {
     await saveFavoriteSuggestions(db, user.id, selections);
     captureServerEvent(user.id, "entity_created", { type: "provider" });
+    discoverAfterFavoriting(db, offerScoutPort(), user.id);
   }
   return finishOnboarding(user.id);
 }

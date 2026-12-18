@@ -1,7 +1,9 @@
 import type { Address } from "@/db/schema/profile";
+import type { PlaceResult } from "@/lib/domain/places";
 import type { ProviderCategory, ProviderSuggestion } from "@/lib/domain/providers";
 
-// P2 stand-in for Google Places (spec P2: "Mock: Places suggestions"); P9 replaces it with real nearby results.
+// The fake Google Places (D-079): fixed providers in New York, used when INTEGRATIONS_MODE=fake (CI, e2e,
+// integration tests). fakePlaces answers in the Places (New) response shape so the real mapping and cache run.
 type Seed = { id: string; name: string; category: ProviderCategory; street: string; domain: string | null };
 
 const SEEDS: Seed[] = [
@@ -99,4 +101,27 @@ export function mockSuggestionsNear(near: Address): ProviderSuggestion[] {
     address: address(seed.street),
     domain: seed.domain,
   }));
+}
+
+// Same point the fake geocoder returns (lib/integrations/maps.ts).
+const FAKE_PLACE_POINT = { latitude: 40.7484, longitude: -73.9857 };
+
+export function fakePlaces(category: ProviderCategory): PlaceResult[] {
+  return SEEDS.filter((seed) => seed.category === category).map((seed) => {
+    const [number = "", ...route] = seed.street.split(" ");
+    return {
+      id: `mock-${seed.id}`,
+      displayName: { text: seed.name },
+      addressComponents: [
+        { longText: number, shortText: number, types: ["street_number"] },
+        { longText: route.join(" "), shortText: route.join(" "), types: ["route"] },
+        { longText: "New York", shortText: "New York", types: ["locality", "political"] },
+        { longText: "New York", shortText: "NY", types: ["administrative_area_level_1", "political"] },
+        { longText: "United States", shortText: "US", types: ["country", "political"] },
+        { longText: "10001", shortText: "10001", types: ["postal_code"] },
+      ],
+      location: FAKE_PLACE_POINT,
+      ...(seed.domain ? { websiteUri: `https://www.${seed.domain}/` } : {}),
+    };
+  });
 }
