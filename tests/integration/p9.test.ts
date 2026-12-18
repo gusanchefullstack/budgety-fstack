@@ -552,3 +552,55 @@ describe("Several banks (D-126)", () => {
     expect(port.exchange).not.toHaveBeenCalled();
   });
 });
+
+describe("Voice minutes (F-06 AC-06.4, D-124)", () => {
+  // The counter is app-wide, so each test uses a month of its own far in the future.
+  const months: Date[] = [];
+  const freshMonth = async () => {
+    const now = new Date(
+      Date.UTC(2100 + Math.floor(Math.random() * 800), Math.floor(Math.random() * 12), 15),
+    );
+    const { voiceKey } = await import("@/lib/data/voice");
+    await db
+      .delete(usageCounter)
+      .where(and(isNull(usageCounter.userId), eq(usageCounter.key, voiceKey(now))));
+    months.push(now);
+    return now;
+  };
+  afterAll(async () => {
+    const { voiceKey } = await import("@/lib/data/voice");
+    const keys = months.map(voiceKey);
+    if (keys.length)
+      await db.delete(usageCounter).where(and(isNull(usageCounter.userId), inArray(usageCounter.key, keys)));
+  });
+
+  it("AC-06.4 each mic session takes a minute; at 15 the mic is used up until next month", async () => {
+    const { takeVoiceMinute, voiceState } = await import("@/lib/data/voice");
+    const now = await freshMonth();
+    expect(await voiceState(db, now)).toEqual({ available: true, minutesLeft: 15 });
+    expect(await takeVoiceMinute(db, now)).toBe(14);
+    expect(await voiceState(db, now)).toEqual({ available: true, minutesLeft: 14 });
+    // Fifteen quick clicks at once: only the 14 minutes left are handed out.
+    const results = await Promise.all(Array.from({ length: 15 }, () => takeVoiceMinute(db, now)));
+    expect(results.filter((r) => r !== null)).toHaveLength(14);
+    expect(results.filter((r) => r === null)).toHaveLength(1);
+    expect(await voiceState(db, now)).toEqual({ available: false, minutesLeft: 0 });
+    expect(await takeVoiceMinute(db, now)).toBeNull();
+    // A new month starts over.
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    months.push(next);
+    const { voiceKey } = await import("@/lib/data/voice");
+    await db
+      .delete(usageCounter)
+      .where(and(isNull(usageCounter.userId), eq(usageCounter.key, voiceKey(next))));
+    expect(await voiceState(db, next)).toEqual({ available: true, minutesLeft: 15 });
+  });
+
+  it("D-124 a failed token request gives the minute back", async () => {
+    const { refundVoiceMinute, takeVoiceMinute, voiceState } = await import("@/lib/data/voice");
+    const now = await freshMonth();
+    await takeVoiceMinute(db, now);
+    await refundVoiceMinute(db, now);
+    expect(await voiceState(db, now)).toEqual({ available: true, minutesLeft: 15 });
+  });
+});

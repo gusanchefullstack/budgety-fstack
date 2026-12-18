@@ -436,3 +436,14 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 - Run: `pnpm dev`.
 - Tests: `pnpm lint` · `pnpm typecheck` · `pnpm test:unit` (unit + component) · `pnpm test:coverage` · `pnpm test:integration` · `pnpm test:e2e` (builds and starts the app on :3100) · e2e against a deployed URL: `PLAYWRIGHT_BASE_URL=https://… pnpm test:e2e`.
 - DB: `pnpm db:generate` · `pnpm db:migrate` (dev branch; set MIGRATION_DATABASE_URL for another branch).
+
+### P9 slice 4 — voice input (2026-12-18)
+
+- **Real:** ElevenLabs realtime speech-to-text (`@elevenlabs/react` 1.26.6, `useScribe`, model `scribe_v2_realtime`) on S-06 and S-25 behind `FEATURE_VOICE`. Server Action `startVoiceAction` takes one of the month's 15 app-wide minutes in one statement (`voice_minutes:<YYYY-MM>`, UTC), then mints a single-use token; a failed token request gives the minute back and is written to `agent_logs`. The button stops each session after 60 s and puts the transcript in the answer box; nothing is sent until the user presses Send.
+- **Fake (D-079):** `INTEGRATIONS_MODE=fake` returns a fake token and the button plays a set transcript; no microphone, no ElevenLabs.
+- **Removed:** the P9 sample hooks (`lib/sample/integrations.ts`, `?sample=voice-used-up`) and `ELEVENLABS_AGENT_ID` from `.env.example`.
+- **Live check:** a real single-use token is issued. Two findings: (1) the token's `max_session_duration_seconds` didn't close an idle session, so the button's own 60 s stop is the limit (D-124 updated); (2) ElevenLabs logs every session on this plan; turning logging off (`enable_logging=false`) is refused outside the enterprise or trial tier. Budgety stores no audio; ElevenLabs keeps its own logs under its policy.
+- **Fixed on the way:** the chat's `<ol role="log">` broke list semantics (axe `listitem`); the log role is now on a wrapper.
+- **Tests:** unit 3 (token request, refused token, month key); integration 2 (15-minute limit under 15 concurrent clicks, new month, refund); e2e 2 on desktop, run in order because the counter is shared (transcript into the answer box and minute taken; used up hides the mic, axe clean).
+- **Still to do by the user:** try the real microphone once on localhost (needs speaking; not automatable).
+

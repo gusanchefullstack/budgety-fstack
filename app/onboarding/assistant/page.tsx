@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button";
 import { requireOnboardingPage } from "@/lib/auth/session";
 import { getChat } from "@/lib/data/assistant";
 import { getDb } from "@/lib/data/db";
+import { assistantVoice } from "@/lib/data/voice";
 import { startChat } from "@/lib/domain/assistant";
 
 export const metadata = { title: "About you · Budgety" };
 
-// S-06 (AC-05.1, AC-06.1 – AC-06.2, AC-06.5).
+// S-06 (AC-05.1, AC-06.1 – AC-06.2, AC-06.4, AC-06.5).
 export default async function OnboardingAssistantPage(): Promise<ReactNode> {
   const { user } = await requireOnboardingPage("assistant");
-  const chat = await getChat(getDb(), user.id);
+  const db = getDb();
+  const [chat, { voice, fakeTranscript }] = await Promise.all([getChat(db, user.id), assistantVoice(db)]);
   return (
     <>
       <StepIndicator current="assistant" />
@@ -27,6 +29,8 @@ export default async function OnboardingAssistantPage(): Promise<ReactNode> {
       <AssistantChat
         flow="onboarding"
         initial={{ messages: chat?.messages ?? startChat().messages, summary: chat?.pendingInsight ?? null }}
+        voice={voice}
+        fakeTranscript={fakeTranscript}
         skip={
           <form action={skipAssistant}>
             <Button type="submit" variant="outline" size="lg" className="w-full">
