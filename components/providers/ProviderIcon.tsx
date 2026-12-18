@@ -1,14 +1,7 @@
 import type { ReactNode } from "react";
-import { initialsOf } from "@/lib/domain/providers";
+import { BrandIcon } from "@/components/entities/BrandIcon";
 
-// AC-07.1: brand logos arrive with Logo.dev in P3; until then (and whenever no logo exists) initials stand in.
-export function ProviderIcon({ name }: { name: string }): ReactNode {
-  return (
-    <span
-      aria-hidden
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground"
-    >
-      {initialsOf(name)}
-    </span>
-  );
+// AC-07.1: the suggestion's logo from Logo.dev, or its initials.
+export function ProviderIcon({ name, domain = null }: { name: string; domain?: string | null }): ReactNode {
+  return <BrandIcon name={name} domain={domain} />;
 }

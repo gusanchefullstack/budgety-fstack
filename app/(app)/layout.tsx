@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">): Promise
       <TopBar email={user.email} imageUrl={avatarSrc(profile.avatarUrl, profile.updatedAt.toISOString())} />
       <div className="flex flex-1">
         <Sidebar />
-        <main className="flex-1 p-4 md:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
       </div>
     </div>
   );

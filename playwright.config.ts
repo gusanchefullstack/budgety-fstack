@@ -53,6 +53,9 @@ export default defineConfig({
           NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
           BLOB_READ_WRITE_TOKEN: "",
           RESEND_API_KEY: "",
+          POSTHOG_PERSONAL_API_KEY: "",
+          // A dummy publishable token: logo URLs are built, and the tests intercept img.logo.dev.
+          NEXT_PUBLIC_LOGO_DEV_TOKEN: "pk_e2e_fake",
           EVE_SERVICE_TOKEN: randomBytes(32).toString("base64"),
         },
       },

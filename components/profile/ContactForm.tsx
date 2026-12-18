@@ -6,6 +6,7 @@ import { FormMessage } from "@/components/auth/FormMessage";
 import { AddressFieldset } from "@/components/profile/AddressFieldset";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldErrors } from "@/components/common/FieldErrors";
 import { Label } from "@/components/ui/label";
 import type { Address } from "@/db/schema/profile";
 import { emptyAddress } from "@/lib/domain/address";
@@ -33,17 +34,6 @@ type ContactFormProps = {
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30";
-
-function Errors({ id, errors }: { id: string; errors?: string[] }): ReactNode {
-  if (!errors?.length) return null;
-  return (
-    <ul id={id} role="alert" className="text-sm text-destructive">
-      {errors.map((error) => (
-        <li key={error}>{error}</li>
-      ))}
-    </ul>
-  );
-}
 
 // S-05 and the contact part of S-25 (F-05).
 export function ContactForm({ flow, defaults, timezones, mapsKey, fakeMap }: ContactFormProps): ReactNode {
@@ -82,7 +72,7 @@ export function ContactForm({ flow, defaults, timezones, mapsKey, fakeMap }: Con
             aria-invalid={invalid("firstName")}
             aria-describedby={errors.firstName ? "firstName-errors" : undefined}
           />
-          <Errors id="firstName-errors" errors={errors.firstName} />
+          <FieldErrors id="firstName-errors" errors={errors.firstName} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="lastName">Last name *</Label>
@@ -94,7 +84,7 @@ export function ContactForm({ flow, defaults, timezones, mapsKey, fakeMap }: Con
             aria-invalid={invalid("lastName")}
             aria-describedby={errors.lastName ? "lastName-errors" : undefined}
           />
-          <Errors id="lastName-errors" errors={errors.lastName} />
+          <FieldErrors id="lastName-errors" errors={errors.lastName} />
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
           <Label htmlFor="email">Email</Label>
@@ -128,7 +118,7 @@ export function ContactForm({ flow, defaults, timezones, mapsKey, fakeMap }: Con
               aria-describedby={errors.phone ? "phone-errors" : undefined}
             />
           </div>
-          <Errors id="phone-errors" errors={errors.phone} />
+          <FieldErrors id="phone-errors" errors={errors.phone} />
         </div>
       </div>
 
@@ -174,7 +164,7 @@ export function ContactForm({ flow, defaults, timezones, mapsKey, fakeMap }: Con
             </option>
           ))}
         </select>
-        <Errors id="timezone-errors" errors={errors.timezone} />
+        <FieldErrors id="timezone-errors" errors={errors.timezone} />
       </div>
 
       <Button type="submit" size="lg" className="w-full" disabled={pending} aria-busy={pending}>

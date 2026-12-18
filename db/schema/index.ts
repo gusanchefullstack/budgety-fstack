@@ -6,3 +6,6 @@ export * from "@/db/schema/jobRun";
 export * from "@/db/schema/profileInsight";
 export * from "@/db/schema/assistantChat";
 export * from "@/db/schema/provider";
+export * from "@/db/schema/account";
+export * from "@/db/schema/payor";
+export * from "@/db/schema/transaction";

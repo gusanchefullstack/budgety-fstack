@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-16 23:25",
+  "updated": "2026-12-17",
   "sources": {
     "specs": "specs-draft-0.2",
     "architecture": "architecture-design-draft-0.2",
@@ -29,7 +29,8 @@
     {
       "id": "P3",
       "name": "Entities",
-      "status": "not_started"
+      "status": "done",
+      "note": "F-10/F-11/F-12 carry criteria that later phases finish (transaction forms P5, transactions list P5, budgets list P4)."
     },
     {
       "id": "P4",
@@ -487,38 +488,54 @@
       "id": "F-09",
       "name": "Accounts CRUD",
       "phase": "P3",
-      "status": "not_started",
-      "note": "",
+      "status": "done",
       "criteria": [
         {
           "id": "AC-09.1",
           "text": "Creating an account with every required field adds it to S-14 with its brand icon.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e entities.spec › AC-09.1 AC-09.2 AC-09.5 (icon src from Logo.dev, intercepted)",
+            "unit › logoUrl",
+            "integration p3 › create",
+            "e2e › Brand icons (404 → initials; no name lookup for providers)"
+          ]
         },
         {
           "id": "AC-09.2",
           "text": "Saving without a currency shows \"Currency is required\". The currency picker accepts any ISO 4217 code.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit entities.test › any ISO 4217 code, Currency is required",
+            "e2e › Currency is required"
+          ]
         },
         {
           "id": "AC-09.3",
           "text": "Editing changes the stored values. Deleting an account that has transactions is blocked with \"This account has transactions. Archive it instead\"; an account with no transactions…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p3 › delete blocked by transactions, FK blocks raw delete",
+            "e2e › AC-09.3 AC-09.4"
+          ]
         },
         {
           "id": "AC-09.4",
           "text": "An archived account is hidden by default and shown with the \"Archived\" filter.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p3 › archived hidden, Archived filter, not in pickers",
+            "e2e › AC-09.3 AC-09.4"
+          ]
         },
         {
           "id": "AC-09.5",
           "text": "The balance is shown in the account's own currency, formatted for the user's locale.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › formatMoney de-DE/en-US/ja-JP",
+            "e2e › German browser shows 1.234,56 €"
+          ]
         }
       ]
     },
@@ -526,32 +543,44 @@
       "id": "F-10",
       "name": "Payors CRUD",
       "phase": "P3",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "CRUD, archive and favorites done; \"not offered in transaction forms\" proven at data level, UI check with the P5 forms.",
       "criteria": [
         {
           "id": "AC-10.1",
           "text": "Creating a payor with every required field adds it to S-16 with its brand icon.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e entities.spec › F-10",
+            "integration p3 › create/edit"
+          ]
         },
         {
           "id": "AC-10.2",
           "text": "Saving without a currency or category shows \"Currency is required\" / \"Category is required\". The currency picker accepts any ISO 4217 code.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › payor Currency/Category required",
+            "e2e › F-10"
+          ]
         },
         {
           "id": "AC-10.3",
           "text": "Editing changes the stored values. Deleting a payor that has transactions is blocked with \"This payor has transactions. Archive it instead\"; a payor with no transactions can be …",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p3 › delete only without transactions",
+            "e2e › F-10"
+          ]
         },
         {
           "id": "AC-10.4",
           "text": "An archived payor is hidden by default, shown with the \"Archived\" filter, and not offered in transaction forms.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "integration p3 › hidden by default, Archived filter, listSelectablePayors excludes archived",
+            "e2e › F-10. Transaction-form part: P5"
+          ]
         }
       ]
     },
@@ -559,38 +588,53 @@
       "id": "F-11",
       "name": "Providers CRUD, with favorite flag",
       "phase": "P3",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "CRUD, archive and favorites done; \"not offered in transaction forms\" proven at data level, UI check with the P5 forms.",
       "criteria": [
         {
           "id": "AC-11.1",
           "text": "Creating a provider with every required field adds it to S-18 with its brand icon.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "e2e entities.spec › F-11",
+            "integration p3"
+          ]
         },
         {
           "id": "AC-11.2",
           "text": "Saving without a currency or category shows \"Currency is required\" / \"Category is required\". The currency picker accepts any ISO 4217 code.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "unit › provider Currency/Category required",
+            "e2e › F-11"
+          ]
         },
         {
           "id": "AC-11.3",
           "text": "Editing changes the stored values. Deleting a provider that has transactions is blocked with \"This provider has transactions. Archive it instead\"; a provider with no transaction…",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p3 › delete blocked by transactions",
+            "e2e › F-11"
+          ]
         },
         {
           "id": "AC-11.4",
           "text": "An archived provider is hidden by default, shown with the \"Archived\" filter, and not offered in transaction forms.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "integration p3 › archived leaves pickers",
+            "e2e › F-11. Transaction-form part: P5"
+          ]
         },
         {
           "id": "AC-11.5",
           "text": "Clicking ★ on a provider row toggles `favorite`, and the \"Favorites\" filter shows only starred providers.",
-          "status": "pending",
-          "tests": []
+          "status": "pass",
+          "tests": [
+            "integration p3 › toggle + Favorites filter",
+            "e2e › ★ and Favorites filter"
+          ]
         }
       ]
     },
@@ -598,44 +642,65 @@
       "id": "F-12",
       "name": "List controls: search, filter, sort, pagination for accounts, payors, providers, transactions, budgets",
       "phase": "P3",
-      "status": "not_started",
-      "note": "",
+      "status": "in_progress",
+      "note": "Done and tested on accounts, payors and providers; transactions (P5) and budgets (P4) lists pending.",
       "criteria": [
         {
           "id": "AC-12.1",
           "text": "Every list (accounts, payors, providers, transactions, budgets) has a text search on name/description that filters as the user types (debounced at 300 ms).",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "e2e entities.spec › F-12 ×3 lists (debounced search)",
+            "integration p3 › search incl. % and _",
+            "unit › escapeLike. Transactions (P5), budgets (P4) pending"
+          ]
         },
         {
           "id": "AC-12.2",
           "text": "Each list has filters for its key fields (for example, transactions: type, status, account, date range; providers: category, favorite).",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "integration p3 › type/currency/category/favorite filters",
+            "e2e › Status, Favorites filters. Transactions, budgets pending"
+          ]
         },
         {
           "id": "AC-12.3",
           "text": "A sort dropdown offers at least name and date created (and amount and date for transactions), ascending or descending.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "unit › sort whitelist",
+            "integration p3 › name/created/balance",
+            "e2e › Newest first ×3. Transactions, budgets pending"
+          ]
         },
         {
           "id": "AC-12.4",
           "text": "Pagination shows 20 rows per page by default (options 10/20/50), with the total count.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "unit › sizes 10/20/50",
+            "integration p3 › 20 per page + total, clamped page",
+            "e2e › 10 per page, page 3, total ×3. Transactions, budgets pending"
+          ]
         },
         {
           "id": "AC-12.5",
           "text": "Search, filter, sort and page are stored in the URL query, so reloading keeps the view.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "unit › URL round-trip",
+            "e2e › reload keeps search and page ×3. Transactions, budgets pending"
+          ]
         },
         {
           "id": "AC-12.6",
           "text": "No results shows \"No matches\" with a \"Clear filters\" action.",
           "status": "pending",
-          "tests": []
+          "tests": [
+            "unit › clearFilters",
+            "e2e › No matches + Clear filters ×3. Transactions, budgets pending"
+          ]
         }
       ]
     },
@@ -1239,26 +1304,26 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-16 23:20",
-    "where": "CI (PR #2)",
+    "last_run": "2026-12-17",
+    "where": "local",
     "suites": [
       {
         "kind": "unit",
-        "passed": 68,
+        "passed": 87,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain lines 99.3%"
+        "coverage": "lib/domain lines 98.3%"
       },
       {
         "kind": "integration",
-        "passed": 15,
+        "passed": 27,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 60,
+        "passed": 78,
         "failed": 0,
         "skipped": 2,
         "coverage": null
@@ -1325,10 +1390,38 @@
       "id": "D-082",
       "text": "How account deletion removes analytics data (AC-08.4)",
       "status": "Decided"
+    },
+    {
+      "id": "D-083",
+      "text": "When the transaction table is created, and how it references entities",
+      "status": "Decided"
+    },
+    {
+      "id": "D-084",
+      "text": "How an account gets its brand icon (spec F-09 has no website field; architecture has `domain`)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-085",
+      "text": "What \"any ISO 4217 code\" means for the currency picker (D-006)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-086",
+      "text": "Which locale formats money and dates (AC-09.5); the profile has no locale field",
+      "status": "Decided"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-17",
+      "text": "P3 done: CI green on PR #3; real Logo.dev logos checked in the dev app (desktop and mobile)"
+    },
+    {
+      "date": "2026-12-17",
+      "text": "P3 built: accounts, payors, providers with list controls; 12/20 criteria pass, 8 wait on P4/P5 lists and forms; CI pending"
+    },
     {
       "date": "2026-12-16 23:25",
       "text": "P2 done: CI green on PR #2; account deletion also deletes the PostHog person (D-082)"

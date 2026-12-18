@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { getDb } from "@/lib/data/db";
+import { isForeignKeyViolation } from "@/lib/data/errors";
 import { ensureProfile, hasPasswordAccount } from "@/lib/data/profile";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { isPasswordExpired } from "@/lib/domain/passwordAge";
@@ -38,11 +39,6 @@ export async function loadAppUser(): Promise<AppUser | null> {
   const { profile, created } = ensured;
   if (created && !hasPassword) captureServerEvent(user.id, "signed_up", { method: "google" });
   return { user, profile };
-}
-
-function isForeignKeyViolation(error: unknown): boolean {
-  const cause = error instanceof Error && "cause" in error ? error.cause : error;
-  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23503";
 }
 
 export async function requireAppUser(): Promise<AppUser> {
