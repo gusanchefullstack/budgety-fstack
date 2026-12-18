@@ -5,6 +5,7 @@ import { requireAppUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/data/db";
 import { connectBank, disconnectBank, syncConnection, type SyncResult } from "@/lib/data/plaid";
 import type { BankConnectionView } from "@/lib/domain/offers";
+import { MAX_BANKS } from "@/lib/domain/plaid";
 import { featureOn } from "@/lib/integrations/mode";
 import { plaidPort } from "@/lib/integrations/plaid";
 
@@ -42,26 +43,34 @@ export async function connectBankAction(
   if (typeof publicToken !== "string" || publicToken.length === 0 || publicToken.length > 200)
     return { error: FAILED };
   const result = await connectBank(getDb(), plaidPort(), user.id, publicToken, { waitMs: 20_000 });
-  if (result.kind === "exists") return { error: "A bank is already connected. Disconnect it first." };
+  if (result.kind === "limit") return { error: `You can connect up to ${MAX_BANKS} banks.` };
+  if (result.kind === "duplicate") return { error: `${result.institution} is already connected.` };
   if (result.kind === "error") return { error: FAILED };
   revalidatePath("/import");
   return { view: result.view, message: syncMessage(result.sync) };
 }
 
-export async function refreshBankAction(): Promise<{ message?: string; error?: string; syncedAt?: string }> {
+const isId = (id: unknown): id is string =>
+  typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+export async function refreshBankAction(
+  connectionId: string,
+): Promise<{ message?: string; error?: string; syncedAt?: string }> {
   const { user } = await requireAppUser();
   if (!featureOn("PLAID")) return { error: OFF };
-  const sync = await syncConnection(getDb(), plaidPort(), user.id, { waitMs: 5_000 });
-  if (sync.kind === "none") return { error: "No bank is connected." };
+  if (!isId(connectionId)) return { error: "That bank isn't connected." };
+  const sync = await syncConnection(getDb(), plaidPort(), user.id, connectionId, { waitMs: 5_000 });
+  if (sync.kind === "none") return { error: "That bank isn't connected." };
   if (sync.kind === "error") return { error: FAILED };
   revalidatePath("/import");
   return { message: syncMessage(sync), syncedAt: new Date().toISOString() };
 }
 
-export async function disconnectBankAction(): Promise<{ error?: string }> {
+export async function disconnectBankAction(connectionId: string): Promise<{ error?: string }> {
   const { user } = await requireAppUser();
   if (!featureOn("PLAID")) return { error: OFF };
-  const result = await disconnectBank(getDb(), plaidPort(), user.id);
+  if (!isId(connectionId)) return { error: "That bank isn't connected." };
+  const result = await disconnectBank(getDb(), plaidPort(), user.id, connectionId);
   if (typeof result === "object") return { error: FAILED };
   revalidatePath("/import");
   return {};

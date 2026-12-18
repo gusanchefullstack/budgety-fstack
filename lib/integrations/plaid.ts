@@ -218,7 +218,49 @@ function fakeNew(itemId: string): PlaidTxInfo[] {
   ];
 }
 
+// A second fake bank (public token "fake-public-…-2"), with eight accounts, for connecting several banks (D-126).
+export const FAKE_INSTITUTION_2 = "First Gingham Credit Union";
+const GINGHAM_ACCOUNTS = [
+  ["chk", "Everyday Checking", "1010", "depository", "checking", 820],
+  ["sav", "Rainy Day Savings", "2020", "depository", "savings", 3400],
+  ["cd", "12-Month CD", "3030", "depository", "cd", 5000],
+  ["mm", "Money Market", "4040", "depository", "money market", 12000],
+  ["hsa", "Health Savings", "5050", "depository", "hsa", 950],
+  ["kid", "Kids Savings", "6060", "depository", "savings", 310],
+  ["visa", "Gingham Visa", "7070", "credit", "credit card", 260],
+  ["rew", "Rewards Card", "8080", "credit", "credit card", 75],
+  ["auto", "Auto Loan", "9090", "loan", "auto", 14200],
+] as const;
+
 const itemOf = (accessToken: string) => accessToken.replace(/^fake-access-/, "fake-item-");
+const isGingham = (accessToken: string) => accessToken.startsWith("fake-access-b-");
+
+function ginghamHistory(itemId: string): PlaidTxInfo[] {
+  return [
+    {
+      transactionId: `${itemId}-tx-1`,
+      accountId: `${itemId}-chk`,
+      date: daysAgo(12),
+      amount: 54.3,
+      name: "TRADER JOES",
+      merchantName: "Trader Joe's",
+      category: "FOOD_AND_DRINK",
+      pending: false,
+      currency: "USD",
+    },
+    {
+      transactionId: `${itemId}-tx-2`,
+      accountId: `${itemId}-visa`,
+      date: daysAgo(6),
+      amount: 39.99,
+      name: "COMCAST",
+      merchantName: "Comcast",
+      category: "RENT_AND_UTILITIES",
+      pending: false,
+      currency: "USD",
+    },
+  ];
+}
 
 export const fakePlaid: PlaidPort = {
   async createLinkToken() {
@@ -226,11 +268,24 @@ export const fakePlaid: PlaidPort = {
   },
   async exchange(publicToken) {
     if (!publicToken.startsWith("fake-public")) throw new PlaidCallError("INVALID_PUBLIC_TOKEN", "exchange");
-    const id = randomUUID();
+    const id = (publicToken.endsWith("-2") ? "b-" : "") + randomUUID();
     return { accessToken: `fake-access-${id}`, itemId: `fake-item-${id}` };
   },
   async item(accessToken) {
     const itemId = itemOf(accessToken);
+    if (isGingham(accessToken))
+      return {
+        institution: FAKE_INSTITUTION_2,
+        accounts: GINGHAM_ACCOUNTS.map(([suffix, name, mask, type, subtype, current]) => ({
+          accountId: `${itemId}-${suffix}`,
+          name,
+          mask,
+          type,
+          subtype,
+          currency: "USD",
+          current,
+        })),
+      };
     return {
       institution: FAKE_INSTITUTION,
       accounts: FAKE_ACCOUNTS.map((a) => ({
@@ -247,8 +302,13 @@ export const fakePlaid: PlaidPort = {
   async sync(accessToken, cursor) {
     const itemId = itemOf(accessToken);
     if (cursor === null)
-      return { added: fakeHistory(itemId), nextCursor: "c1", hasMore: false, status: "complete" };
-    if (cursor === "c1")
+      return {
+        added: isGingham(accessToken) ? ginghamHistory(itemId) : fakeHistory(itemId),
+        nextCursor: "c1",
+        hasMore: false,
+        status: "complete",
+      };
+    if (cursor === "c1" && !isGingham(accessToken))
       return { added: fakeNew(itemId), nextCursor: "c2", hasMore: false, status: "complete" };
     return { added: [], nextCursor: cursor, hasMore: false, status: "complete" };
   },

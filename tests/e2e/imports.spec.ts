@@ -173,7 +173,7 @@ test.describe("P9 Plaid Sandbox (fake bank, D-079)", () => {
     const userId = await userIdByEmail(user.email);
     await page.goto("/import");
     await page.getByTestId("connect-bank").click();
-    const star = page.getByRole("list", { name: "Connected accounts" });
+    const star = page.getByRole("list", { name: "Connected accounts at First Platypus Bank" });
     await expect(star.getByRole("listitem")).toHaveCount(3, { timeout: 30_000 });
     await expect(star).toContainText("Plaid Checking");
     await expect(page.getByTestId("bank-status")).toHaveText("Connected: 3 accounts linked to Budgety");
@@ -243,7 +243,63 @@ test.describe("P9 Plaid Sandbox (fake bank, D-079)", () => {
 
     await page.getByRole("button", { name: "Disconnect" }).click();
     await page.getByTestId("confirm-disconnect").click();
-    await expect(page.getByTestId("connect-bank")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("bank-connection")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Connect a bank" })).toBeVisible();
     expect(await query(`select id from plaid_connection where user_id = $1`, [userId])).toHaveLength(0);
+  });
+
+  test("D-126 D-127 a second bank gets its own card with all eight accounts on its star", async ({
+    page,
+  }, info) => {
+    await onboardedUser(page, "plaid-two");
+    await page.goto("/import");
+    await page.getByTestId("connect-bank").click();
+    await expect(page.getByTestId("bank-connection")).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Connect another bank" })).toBeVisible();
+    await page.getByTestId("connect-bank").click();
+    await expect(page.getByTestId("bank-connection")).toHaveCount(2, { timeout: 30_000 });
+    const star = page.getByRole("list", { name: "Connected accounts at First Gingham Credit Union" });
+    await expect(star.getByRole("listitem")).toHaveCount(8);
+    await expect(star).not.toContainText("Auto Loan");
+    await expect(star).not.toContainText("more");
+    const card = page.getByTestId("bank-connection").nth(1);
+    await expect(card.getByTestId("bank-sync-message")).toHaveText(
+      "2 transactions ready to review in 2 imports.",
+    );
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+    // No icon or label on the star overlaps another account's icon or label.
+    const boxes = await star.getByRole("listitem").evaluateAll((items) =>
+      items.flatMap((li, n) =>
+        [li.firstElementChild!, li.lastElementChild!].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { n, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        }),
+      ),
+    );
+    for (const a of boxes)
+      for (const b of boxes) {
+        if (a.n >= b.n) continue;
+        const overlap =
+          a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        expect(overlap, `accounts ${a.n} and ${b.n} overlap`).toBe(false);
+      }
+    await page
+      .getByTestId("bank-connection")
+      .first()
+      .screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/platypus-${info.project.name}.png` });
+    await card.screenshot({
+      path: `${process.env.SHOT_DIR ?? "test-results"}/gingham-${info.project.name}.png`,
+    });
+
+    // Refresh and Disconnect act on their own bank.
+    await card.getByTestId("refresh-bank").click();
+    await expect(card.getByTestId("bank-sync-message")).toHaveText("No new transactions.", {
+      timeout: 15_000,
+    });
+    await card.getByRole("button", { name: "Disconnect" }).click();
+    await page.getByTestId("confirm-disconnect").click();
+    await expect(page.getByTestId("bank-connection")).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.getByTestId("bank-connection")).toContainText("First Platypus Bank");
   });
 });

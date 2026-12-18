@@ -6,14 +6,15 @@ import { startImportAction } from "@/actions/imports";
 import { EntityPageHeader } from "@/components/entities/EntityPageHeader";
 import { ImportStepper } from "@/components/imports/ImportStepper";
 import { StatementUpload } from "@/components/imports/StatementUpload";
-import { BankConnection } from "@/components/imports/BankConnection";
+import { BankConnections } from "@/components/imports/BankConnection";
 import { UnfinishedImports } from "@/components/imports/UnfinishedImports";
 import { getDb } from "@/lib/data/db";
 import { listUnfinishedImports } from "@/lib/data/imports";
 import { statementPrefix } from "@/lib/domain/imports";
 import { blobEnv } from "@/lib/integrations/blob";
 import { featureOn, isFakeMode } from "@/lib/integrations/mode";
-import { bankConnectionView } from "@/lib/data/plaid";
+import { bankConnectionViews } from "@/lib/data/plaid";
+import { MAX_BANKS } from "@/lib/domain/plaid";
 import {
   connectBankAction,
   createLinkTokenAction,
@@ -43,7 +44,7 @@ export default async function ImportPage({
     searchParams,
     requestLocale(),
     listUnfinishedImports(getDb(), user.id),
-    plaid ? bankConnectionView(getDb(), user.id) : null,
+    plaid ? bankConnectionViews(getDb(), user.id) : [],
   ]);
   const back = BACK[String(params.from ?? "")] ?? BACK.transactions!;
   return (
@@ -58,10 +59,11 @@ export default async function ImportPage({
         target={{ prefix: statementPrefix(blobEnv(), user.id), fake: isFakeMode() }}
       />
       {plaid ? (
-        <BankConnection
-          connection={bank}
+        <BankConnections
+          connections={bank}
           locale={locale}
           fake={isFakeMode()}
+          max={MAX_BANKS}
           actions={{
             createLinkToken: createLinkTokenAction,
             connect: connectBankAction,

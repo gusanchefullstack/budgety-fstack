@@ -31,32 +31,83 @@ type Phase = "idle" | "connecting" | "importing" | "connected";
 export type BankActions = {
   createLinkToken: () => Promise<{ token?: string; error?: string }>;
   connect: (publicToken: string) => Promise<{ view?: BankConnectionView; message?: string; error?: string }>;
-  refresh: () => Promise<{ message?: string; error?: string; syncedAt?: string }>;
-  disconnect: () => Promise<{ error?: string }>;
+  refresh: (connectionId: string) => Promise<{ message?: string; error?: string; syncedAt?: string }>;
+  disconnect: (connectionId: string) => Promise<{ error?: string }>;
 };
 
-// S-20 (F-20): connect a bank through Plaid Link (Sandbox, AC-20.1), Refresh (AC-20.3), Disconnect (AC-20.4).
-// While linking, a line with moving dots joins Budgety and the bank; once linked, the accounts appear as a star
-// around Budgety, each spoke drawing out in turn. In fake mode (CI, D-079) Plaid Link isn't opened: the fake
-// Sandbox item is linked directly.
-export function BankConnection({
-  connection,
+// S-20 (F-20): connect banks through Plaid Link (Sandbox, AC-20.1), up to `max` (D-126); each has its own card
+// with Refresh (AC-20.3) and Disconnect (AC-20.4). While linking, a line with moving dots joins Budgety and the
+// bank; once linked, its accounts appear as a star around Budgety, each spoke drawing out in turn. In fake mode
+// (CI, D-079) Plaid Link isn't opened: a fake Sandbox bank is linked directly.
+export function BankConnections({
+  connections,
   locale,
   fake,
+  max,
   actions,
 }: {
-  connection: BankConnectionView | null;
+  connections: BankConnectionView[];
   locale: string;
   fake: boolean;
+  max: number;
   actions: BankActions;
 }): ReactNode {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>(connection ? "connected" : "idle");
-  const [bank, setBank] = useState<BankConnectionView | null>(connection);
-  const [justConnected, setJustConnected] = useState(false);
+  const [banks, setBanks] = useState(connections);
+  const [fresh, setFresh] = useState<{ id: string; message: string | null } | null>(null);
+  return (
+    <div className="flex flex-col gap-4">
+      {banks.map((bank) => (
+        <ConnectedBank
+          key={bank.id}
+          bank={bank}
+          locale={locale}
+          animate={fresh?.id === bank.id}
+          message={fresh?.id === bank.id ? fresh.message : null}
+          actions={actions}
+          onRefreshed={(syncedAt) =>
+            setBanks((list) => list.map((b) => (b.id === bank.id ? { ...b, lastSyncedAt: syncedAt } : b)))
+          }
+          onDisconnected={() => {
+            setBanks((list) => list.filter((b) => b.id !== bank.id));
+            router.refresh();
+          }}
+        />
+      ))}
+      {banks.length < max ? (
+        <ConnectCard
+          another={banks.length > 0}
+          fakeToken={fake ? `fake-public-sandbox-${banks.length + 1}` : null}
+          actions={actions}
+          onConnected={(view, message) => {
+            setBanks((list) => [...list, view]);
+            setFresh({ id: view.id, message });
+            router.refresh();
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground" data-testid="bank-limit">
+          You&apos;ve connected {max} banks, the most Budgety links. Disconnect one to add another.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ConnectCard({
+  another,
+  fakeToken,
+  actions,
+  onConnected,
+}: {
+  another: boolean;
+  fakeToken: string | null;
+  actions: BankActions;
+  onConnected: (view: BankConnectionView, message: string | null) => void;
+}): ReactNode {
+  const [phase, setPhase] = useState<Phase>("idle");
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [institution, setInstitution] = useState("your bank");
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fail = (text: string) => {
@@ -69,19 +120,16 @@ export function BankConnection({
     setPhase("importing");
     const result = await actions.connect(publicToken);
     if (!result.view) return fail(result.error ?? "We couldn't connect the bank.");
-    setBank(result.view);
-    setMessage(result.message ?? null);
-    setJustConnected(true);
-    setPhase("connected");
-    router.refresh();
+    setPhase("idle");
+    setInstitution("your bank");
+    onConnected(result.view, result.message ?? null);
   };
 
   const connect = async () => {
     setError(null);
     setPhase("connecting");
-    if (fake) {
-      setInstitution("First Platypus Bank");
-      await finish("fake-public-sandbox");
+    if (fakeToken) {
+      await finish(fakeToken);
       return;
     }
     const result = await actions.createLinkToken();
@@ -89,36 +137,17 @@ export function BankConnection({
     setLinkToken(result.token);
   };
 
-  if (phase === "connected" && bank)
-    return (
-      <ConnectedBank
-        bank={bank}
-        locale={locale}
-        animate={justConnected}
-        message={message}
-        actions={actions}
-        onRefreshed={(syncedAt) => setBank({ ...bank, lastSyncedAt: syncedAt })}
-        onDisconnected={() => {
-          setBank(null);
-          setJustConnected(false);
-          setMessage(null);
-          setPhase("idle");
-          router.refresh();
-        }}
-      />
-    );
-
   const busy = phase !== "idle";
   return (
     <section
-      aria-labelledby="bank-heading"
+      aria-labelledby="bank-connect-heading"
       className="flex flex-col gap-4 rounded-xl border p-4"
       data-testid="bank-connect"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex flex-1 flex-col gap-1 text-sm">
-          <h2 id="bank-heading" className="font-medium">
-            Connect a bank
+          <h2 id="bank-connect-heading" className="font-medium">
+            {another ? "Connect another bank" : "Connect a bank"}
           </h2>
           <p className="text-muted-foreground">
             Import accounts and up to 12 months of transactions. You review them before anything is added.
@@ -260,7 +289,7 @@ function ConnectedBank({
   const refresh = () =>
     startRefresh(async () => {
       setError(null);
-      const result = await actions.refresh();
+      const result = await actions.refresh(bank.id);
       if (result.error) return setError(result.error);
       setNote(result.message ?? null);
       if (result.syncedAt) onRefreshed(new Date(result.syncedAt));
@@ -269,7 +298,7 @@ function ConnectedBank({
   const disconnect = () =>
     startDisconnect(async () => {
       setError(null);
-      const result = await actions.disconnect();
+      const result = await actions.disconnect(bank.id);
       if (result.error) return setError(result.error);
       onDisconnected();
     });
@@ -278,13 +307,13 @@ function ConnectedBank({
     : "never";
   return (
     <section
-      aria-labelledby="bank-heading"
+      aria-labelledby={`bank-${bank.id}`}
       className="flex flex-col gap-4 rounded-xl border p-4"
       data-testid="bank-connection"
     >
       <div className="flex items-start gap-3">
         <div className="flex flex-1 flex-col gap-1 text-sm">
-          <h2 id="bank-heading" className="font-medium">
+          <h2 id={`bank-${bank.id}`} className="font-medium">
             {bank.institution}
           </h2>
           <p className="text-muted-foreground">Last refreshed {synced}</p>
@@ -306,7 +335,7 @@ function ConnectedBank({
           {error}
         </p>
       ) : null}
-      <AccountStar accounts={bank.accounts} animate={animate} />
+      <AccountStar accounts={bank.accounts} institution={bank.institution} animate={animate} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" data-testid="refresh-bank" onClick={refresh} disabled={refreshing}>
           <RefreshCwIcon
@@ -351,21 +380,29 @@ const KIND_ICON = {
 } as const;
 const STEP = 0.35;
 
-// Budgety in the middle, one spoke per account, on a fixed square so spokes are true lengths. Nodes start at the
-// top and go clockwise; labels sit on the outer side of each node so spokes never cross them.
-const STAGE = 288;
-const RADIUS = 100;
-const MAX_NODES = 6;
+// Budgety in the middle, one spoke per account, on a fixed stage so spokes are true lengths. Each account's icon
+// sits exactly on the ring; its label goes above it on the upper half and below it on the lower half, so spokes
+// never cross a label. Up to six accounts start at the top; seven or eight (D-127) turn the ring by half a step,
+// widen it a little and narrow the labels, so no label sits beside a neighbour's icon. The stage is 288 px
+// wide, so it fits a 320 px screen.
+const STAGE_W = 288;
+const ICON_HALF = 20;
+const LABEL_ROOM = 48; // three short lines and the gap
+
+const MAX_NODES = 8;
+const RING = { regular: { radius: 100, turn: 0 }, dense: { radius: 108, turn: Math.PI / 8 } };
 
 function AccountStar({
   accounts,
+  institution,
   animate,
 }: {
   accounts: BankConnectionView["accounts"];
+  institution: string;
   animate: boolean;
 }): ReactNode {
-  const c = STAGE / 2;
-  // More than six crowd the star: five, then one "+N more" node (every account still gets its own review).
+  const cx = STAGE_W / 2;
+  // More than eight: seven, then one "+N more" node (every account still gets its own review).
   const shown: BankConnectionView["accounts"] =
     accounts.length > MAX_NODES
       ? [
@@ -373,31 +410,39 @@ function AccountStar({
           { name: `+${accounts.length - MAX_NODES + 1} more`, mask: null, kind: "other" },
         ]
       : accounts;
-  const nodes = shown.map((account, index) => {
-    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / shown.length;
+  const dense = shown.length > 6;
+  const ring = dense ? RING.dense : RING.regular;
+  const placed = shown.map((account, index) => {
+    const angle = -Math.PI / 2 + ring.turn + (index * 2 * Math.PI) / shown.length;
     return {
       account,
-      x: c + RADIUS * Math.cos(angle),
-      y: c + RADIUS * Math.sin(angle),
+      x: cx + ring.radius * Math.cos(angle),
+      dy: ring.radius * Math.sin(angle),
       upper: Math.sin(angle) < -0.2,
     };
   });
+  // The stage is as tall as what's on it: the highest label to the lowest one (and Budgety's own label).
+  const top = Math.min(-36, ...placed.map((n) => n.dy - ICON_HALF - (n.upper ? LABEL_ROOM : 0)));
+  const bottom = Math.max(48, ...placed.map((n) => n.dy + ICON_HALF + (n.upper ? 0 : LABEL_ROOM)));
+  const cy = -top;
+  const STAGE_H = Math.ceil(bottom - top);
+  const nodes = placed.map((n) => ({ ...n, y: cy + n.dy }));
   const delay = (index: number) => (animate ? { animationDelay: `${(index + 1) * STEP}s` } : undefined);
   return (
-    <div className="flex justify-center rounded-lg bg-muted/50 py-2" data-testid="account-star">
-      <div className="relative shrink-0" style={{ width: STAGE, height: STAGE }}>
+    <div className="flex justify-center rounded-lg bg-muted/50 py-3" data-testid="account-star">
+      <div className="relative shrink-0" style={{ width: STAGE_W, height: STAGE_H }}>
         <svg
           aria-hidden
           className="absolute inset-0"
-          width={STAGE}
-          height={STAGE}
-          viewBox={`0 0 ${STAGE} ${STAGE}`}
+          width={STAGE_W}
+          height={STAGE_H}
+          viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
         >
           {nodes.map((node, index) => (
             <line
               key={node.account.name}
-              x1={c}
-              y1={c}
+              x1={cx}
+              y1={cy}
               x2={node.x}
               y2={node.y}
               pathLength={1}
@@ -409,21 +454,23 @@ function AccountStar({
             />
           ))}
         </svg>
-        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
+        <div
+          className="absolute flex -translate-x-1/2 flex-col items-center gap-1"
+          style={{ left: cx, top: cy - 28 }}
+        >
           <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
             <PiggyBank aria-hidden className="size-7" />
           </span>
           <span className="rounded bg-background/80 px-1 text-xs font-medium">Budgety</span>
         </div>
-        <ul aria-label="Connected accounts">
+        <ul aria-label={`Connected accounts at ${institution}`}>
           {nodes.map((node, index) => {
             const Icon = KIND_ICON[node.account.kind];
             return (
               <li
                 key={node.account.name}
                 className={cn(
-                  "absolute flex w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-center",
-                  node.upper && "flex-col-reverse",
+                  "absolute size-10 -translate-x-1/2 -translate-y-1/2",
                   animate &&
                     "animate-in fade-in zoom-in-50 fill-mode-both duration-500 motion-reduce:animate-none",
                 )}
@@ -435,7 +482,13 @@ function AccountStar({
                     <CheckIcon aria-hidden className="size-2.5" />
                   </span>
                 </span>
-                <span className="flex flex-col text-xs leading-tight">
+                <span
+                  className={cn(
+                    "absolute left-1/2 flex -translate-x-1/2 flex-col text-center leading-tight",
+                    node.upper ? "bottom-full mb-1" : "top-full mt-1",
+                    dense ? "w-[72px] text-[11px]" : "w-28 text-xs",
+                  )}
+                >
                   <span className="font-medium">{node.account.name}</span>
                   {node.account.mask ? (
                     <span className="text-muted-foreground tabular-nums">

@@ -316,6 +316,14 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
     return id;
   }
 
+  async function connId(userId: string): Promise<string> {
+    const [row] = await db
+      .select({ id: plaidConnection.id })
+      .from(plaidConnection)
+      .where(eq(plaidConnection.userId, userId));
+    return row!.id;
+  }
+
   async function reviews(userId: string) {
     return db
       .select()
@@ -364,7 +372,13 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
       ["plaid", "First Platypus Bank · Plaid Saving ····1111", 1],
     ]);
     expect(await db.select().from(transaction).where(eq(transaction.userId, id))).toHaveLength(0);
-    expect(await connectBank(db, fakePlaid, id, "fake-public-sandbox")).toEqual({ kind: "exists" });
+    // D-126: the same bank twice is refused, and the extra item revoked.
+    const port = { ...fakePlaid, remove: vi.fn<(token: string) => Promise<void>>(async () => undefined) };
+    expect(await connectBank(db, port, id, "fake-public-sandbox")).toEqual({
+      kind: "duplicate",
+      institution: "First Platypus Bank",
+    });
+    expect(port.remove).toHaveBeenCalledTimes(1);
   });
 
   it("AC-20.2 AC-20.3 confirming creates the linked account at the bank's balance; a refresh stages only new rows", async () => {
@@ -388,7 +402,7 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
 
     // The refresh sends two new rows and one already imported: the checking review matches the account and
     // flags the repeat; nothing goes into the ledger until it is confirmed.
-    const refreshed = await syncConnection(db, fakePlaid, id);
+    const refreshed = await syncConnection(db, fakePlaid, id, await connId(id));
     expect(refreshed).toEqual({ kind: "ok", reviews: 2, transactions: 2 });
     const jobs = (await reviews(id)).filter((j) => j.id !== checking.id && j.createdAt > checking.createdAt);
     const newChecking = jobs.find((j) => j.fileName.includes("Checking"))!;
@@ -409,7 +423,11 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
     expect(await db.select().from(transaction).where(eq(transaction.userId, id))).toHaveLength(5);
 
     // Nothing new: no review.
-    expect(await syncConnection(db, fakePlaid, id)).toEqual({ kind: "ok", reviews: 0, transactions: 0 });
+    expect(await syncConnection(db, fakePlaid, id, await connId(id))).toEqual({
+      kind: "ok",
+      reviews: 0,
+      transactions: 0,
+    });
   });
 
   it("AC-20.3 two refreshes at once stage once", async () => {
@@ -418,7 +436,10 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
     const id = await person();
     await connectBank(db, fakePlaid, id, "fake-public-sandbox");
     const before = (await reviews(id)).length;
-    const results = await Promise.all([syncConnection(db, fakePlaid, id), syncConnection(db, fakePlaid, id)]);
+    const results = await Promise.all([
+      syncConnection(db, fakePlaid, id, await connId(id)),
+      syncConnection(db, fakePlaid, id, await connId(id)),
+    ]);
     expect(results.map((r) => r.kind).sort()).toEqual(["busy", "ok"]);
     expect((await reviews(id)).length).toBe(before + 2);
   });
@@ -431,12 +452,13 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
     await connectBank(db, port, id, "fake-public-sandbox");
     const checking = (await reviews(id)).find((j) => j.fileName.includes("Checking"))!;
     await confirmAll(id, checking.id, { kind: "new", name: "Checking" });
-    expect(await disconnectBank(db, port, id)).toBe("ok");
+    const cid = await connId(id);
+    expect(await disconnectBank(db, port, id, cid)).toBe("ok");
     expect(port.remove).toHaveBeenCalledTimes(1);
     expect(port.remove.mock.calls[0]![0]).toMatch(/^fake-access-/);
     expect(await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id))).toHaveLength(0);
     expect(await db.select().from(account).where(eq(account.userId, id))).toHaveLength(1);
-    expect(await disconnectBank(db, port, id)).toBe("none");
+    expect(await disconnectBank(db, port, id, cid)).toBe("none");
   });
 
   it("AC-20.4 a failed revoke keeps the connection to try again", async () => {
@@ -448,7 +470,7 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
       remove: vi.fn(async () => Promise.reject(new PlaidCallError("INTERNAL_SERVER_ERROR", "remove"))),
     };
     await connectBank(db, port, id, "fake-public-sandbox");
-    expect(await disconnectBank(db, port, id)).toEqual({ error: "INTERNAL_SERVER_ERROR" });
+    expect(await disconnectBank(db, port, id, await connId(id))).toEqual({ error: "INTERNAL_SERVER_ERROR" });
     expect(await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id))).toHaveLength(1);
   });
 
@@ -463,5 +485,70 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
     expect(port.remove).toHaveBeenCalledTimes(1);
     expect(await deleteUserAndData(db, id)).toBe(true);
     expect(await db.select().from(plaidConnection).where(eq(plaidConnection.userId, id))).toHaveLength(0);
+  });
+});
+
+describe("Several banks (D-126)", () => {
+  const users: string[] = [];
+  afterAll(async () => {
+    const { deleteAuthUser } = await import("./support");
+    for (const id of users) await deleteAuthUser(db, id);
+  });
+
+  it("AC-20.1 connects a second bank alongside the first; each refreshes and disconnects on its own", async () => {
+    const { createAuthUser } = await import("./support");
+    const { bankConnectionViews, connectBank, disconnectBank, syncConnection } =
+      await import("@/lib/data/plaid");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await createAuthUser(db, true);
+    users.push(id);
+    await connectBank(db, fakePlaid, id, "fake-public-sandbox-1");
+    const second = await connectBank(db, fakePlaid, id, "fake-public-sandbox-2");
+    expect(second.kind).toBe("ok");
+    if (second.kind !== "ok") return;
+    // D-127: eight bank and credit accounts; the auto loan isn't linked.
+    expect(second.view.accounts).toHaveLength(8);
+    expect(second.sync).toEqual({ kind: "ok", reviews: 2, transactions: 2 });
+    const views = await bankConnectionViews(db, id);
+    expect(views.map((v) => v.institution)).toEqual(["First Platypus Bank", "First Gingham Credit Union"]);
+
+    // Refreshing the first bank leaves the second alone.
+    expect(await syncConnection(db, fakePlaid, id, views[0]!.id)).toMatchObject({ kind: "ok", reviews: 2 });
+    expect(await syncConnection(db, fakePlaid, id, views[1]!.id)).toEqual({
+      kind: "ok",
+      reviews: 0,
+      transactions: 0,
+    });
+
+    // Another user's connection id does nothing.
+    const other = await createAuthUser(db, true);
+    users.push(other);
+    expect(await syncConnection(db, fakePlaid, other, views[0]!.id)).toEqual({ kind: "none" });
+    expect(await disconnectBank(db, fakePlaid, other, views[0]!.id)).toBe("none");
+
+    expect(await disconnectBank(db, fakePlaid, id, views[0]!.id)).toBe("ok");
+    expect((await bankConnectionViews(db, id)).map((v) => v.institution)).toEqual([
+      "First Gingham Credit Union",
+    ]);
+  });
+
+  it("D-126 allows up to five banks; the sixth is refused before Plaid is called", async () => {
+    const { createAuthUser } = await import("./support");
+    const { connectBank } = await import("@/lib/data/plaid");
+    const { seal } = await import("@/lib/crypto/secretBox");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const id = await createAuthUser(db, true);
+    users.push(id);
+    await db.insert(plaidConnection).values(
+      [1, 2, 3, 4, 5].map((n) => ({
+        userId: id,
+        itemId: `limit-${id}-${n}`,
+        accessTokenEnc: seal(`fake-access-limit-${n}`),
+        institution: `Bank ${n}`,
+      })),
+    );
+    const port = { ...fakePlaid, exchange: vi.fn(fakePlaid.exchange) };
+    expect(await connectBank(db, port, id, "fake-public-sandbox")).toEqual({ kind: "limit" });
+    expect(port.exchange).not.toHaveBeenCalled();
   });
 });

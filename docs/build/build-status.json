@@ -1205,7 +1205,9 @@
           "tests": [
             "unit › plaid › tokens sealed; account kinds; D-127 bank and credit only",
             "integration › p9 › AC-20.1 AC-20.2 linking stages one review per account",
-            "e2e › imports › AC-20.1 AC-20.2 Connect bank (desktop + mobile)"
+            "e2e › imports › AC-20.1 AC-20.2 Connect bank (desktop + mobile)",
+            "integration › p9 › several banks; limit of five",
+            "e2e › imports › D-126 D-127 second bank with eight accounts"
           ]
         },
         {
@@ -1851,17 +1853,21 @@
     },
     {
       "id": "D-126",
-      "text": "Plaid via Server Actions; one review per linked account; cursor moves with the staging",
-      "status": "Assumed"
+      "text": "Plaid via Server Actions; up to 5 banks per user; one review per linked account",
+      "status": "Decided"
     },
     {
       "id": "D-127",
-      "text": "Link bank and credit accounts only; star shows up to 6",
+      "text": "Link bank and credit accounts only; star shows up to 8",
       "status": "Assumed"
     }
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-18 17:00",
+      "text": "D-126 decided: up to 5 banks per user; star shows up to 8 accounts"
+    },
     {
       "date": "2026-12-18 15:30",
       "text": "P9 slice 3: Plaid Sandbox wired (connect, review, refresh, disconnect); live Sandbox check passed; D-126, D-127"

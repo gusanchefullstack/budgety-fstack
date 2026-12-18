@@ -5,6 +5,7 @@ import type { ExtractedRow } from "@/lib/domain/statements";
 // F-20: Plaid data in the shapes the import review already uses (D-102). Pure, so it is unit tested.
 
 export const PLAID_DAYS_REQUESTED = 365; // AC-20.1: up to 12 months.
+export const MAX_BANKS = 5; // D-126: banks a user can connect.
 
 export type PlaidAccountInfo = {
   accountId: string;

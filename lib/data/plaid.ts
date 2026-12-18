@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import {
   account,
   importJob,
@@ -8,6 +8,7 @@ import {
   provider,
   transaction,
   type LinkedAccount,
+  type PlaidConnection,
 } from "@/db/schema";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { open, seal } from "@/lib/crypto/secretBox";
@@ -20,6 +21,7 @@ import {
   accountLabel,
   balanceCents,
   isBudgetAccount,
+  MAX_BANKS,
   plaidRows,
   starKind,
   type PlaidAccountInfo,
@@ -40,25 +42,41 @@ export type SyncResult =
 
 export type ConnectResult =
   | { kind: "ok"; view: BankConnectionView; sync: SyncResult }
-  | { kind: "exists" }
+  | { kind: "limit" }
+  | { kind: "duplicate"; institution: string }
   | { kind: "error"; code: string };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isoDay = (d: Date) => d.toISOString().slice(0, 10) as IsoDate;
 
-export async function getConnection(db: Database, userId: string) {
-  const [row] = await db.select().from(plaidConnection).where(eq(plaidConnection.userId, userId)).limit(1);
+export async function listConnections(db: Database, userId: string) {
+  return db
+    .select()
+    .from(plaidConnection)
+    .where(eq(plaidConnection.userId, userId))
+    .orderBy(asc(plaidConnection.createdAt));
+}
+
+async function getConnection(db: Database, userId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(plaidConnection)
+    .where(and(eq(plaidConnection.id, id), eq(plaidConnection.userId, userId)));
   return row ?? null;
 }
 
-export async function bankConnectionView(db: Database, userId: string): Promise<BankConnectionView | null> {
-  const row = await getConnection(db, userId);
-  if (!row) return null;
+function viewOf(row: PlaidConnection): BankConnectionView {
   return {
+    id: row.id,
     institution: row.institution,
     accounts: row.accounts.map(({ name, mask, kind }) => ({ name, mask, kind })),
     lastSyncedAt: row.lastSyncAt,
   };
+}
+
+// D-126: every connected bank, oldest first.
+export async function bankConnectionViews(db: Database, userId: string): Promise<BankConnectionView[]> {
+  return (await listConnections(db, userId)).map(viewOf);
 }
 
 // Every page from `cursor`; a page that fails mid-way restarts the loop from the first cursor (Plaid's rule).
@@ -106,10 +124,11 @@ export async function syncConnection(
   db: Database,
   port: PlaidPort,
   userId: string,
+  connectionId: string,
   opts: { now?: Date; waitMs?: number } = {},
 ): Promise<SyncResult> {
   const now = opts.now ?? new Date();
-  const conn = await getConnection(db, userId);
+  const conn = await getConnection(db, userId, connectionId);
   if (!conn) return { kind: "none" };
   const accessToken = open(conn.accessTokenEnc);
   let pulled: Awaited<ReturnType<typeof pull>>;
@@ -227,7 +246,8 @@ export async function syncConnection(
   };
 }
 
-// AC-20.1: exchange Link's public token, keep the item (token sealed), then the first sync.
+// AC-20.1: exchange Link's public token, keep the item (token sealed), then the first sync. Up to MAX_BANKS
+// banks; the same bank twice is refused and the new item revoked, so its accounts can't arrive twice (D-126).
 export async function connectBank(
   db: Database,
   port: PlaidPort,
@@ -235,7 +255,8 @@ export async function connectBank(
   publicToken: string,
   opts: { now?: Date; waitMs?: number } = {},
 ): Promise<ConnectResult> {
-  if (await getConnection(db, userId)) return { kind: "exists" };
+  const existing = await listConnections(db, userId);
+  if (existing.length >= MAX_BANKS) return { kind: "limit" };
   let exchanged: { accessToken: string; itemId: string };
   let item: { institution: string; accounts: PlaidAccountInfo[] };
   try {
@@ -247,22 +268,30 @@ export async function connectBank(
     console.error("[plaid/connect]", code);
     return { kind: "error", code };
   }
-  await db.insert(plaidConnection).values({
-    userId,
-    itemId: exchanged.itemId,
-    accessTokenEnc: seal(exchanged.accessToken),
-    institution: item.institution,
-    accounts: item.accounts.map((a) => ({
-      plaidAccountId: a.accountId,
-      name: a.name,
-      mask: a.mask,
-      kind: starKind(a.type, a.subtype),
-    })),
-  });
+  const same = (a: string) => a.trim().toLowerCase() === item.institution.trim().toLowerCase();
+  if (existing.some((c) => same(c.institution))) {
+    await port.remove(exchanged.accessToken).catch(() => undefined);
+    return { kind: "duplicate", institution: item.institution };
+  }
+  const [row] = await db
+    .insert(plaidConnection)
+    .values({
+      userId,
+      itemId: exchanged.itemId,
+      accessTokenEnc: seal(exchanged.accessToken),
+      institution: item.institution,
+      accounts: item.accounts.map((a) => ({
+        plaidAccountId: a.accountId,
+        name: a.name,
+        mask: a.mask,
+        kind: starKind(a.type, a.subtype),
+      })),
+    })
+    .returning({ id: plaidConnection.id });
   captureServerEvent(userId, "bank_connected", {});
-  const sync = await syncConnection(db, port, userId, opts);
-  const view = await bankConnectionView(db, userId);
-  return { kind: "ok", view: view!, sync };
+  const sync = await syncConnection(db, port, userId, row!.id, opts);
+  const view = await getConnection(db, userId, row!.id);
+  return { kind: "ok", view: viewOf(view!), sync };
 }
 
 // AC-20.4: revoke the item at Plaid, then forget it. Imported accounts and transactions stay.
@@ -270,8 +299,9 @@ export async function disconnectBank(
   db: Database,
   port: PlaidPort,
   userId: string,
+  connectionId: string,
 ): Promise<"ok" | "none" | { error: string }> {
-  const conn = await getConnection(db, userId);
+  const conn = await getConnection(db, userId, connectionId);
   if (!conn) return "none";
   try {
     await port.remove(open(conn.accessTokenEnc));

@@ -54,6 +54,7 @@ export function digestEmail(input: {
 
 // F-20: the connected Sandbox bank on S-20.
 export type BankConnectionView = {
+  id: string;
   institution: string;
   accounts: { name: string; mask: string | null; kind: "checking" | "savings" | "credit" | "other" }[];
   lastSyncedAt: Date | null;
