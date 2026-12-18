@@ -62,7 +62,7 @@
     {
       "id": "P9",
       "name": "External integrations",
-      "status": "not_started"
+      "status": "in_progress"
     }
   ],
   "features": [
@@ -1788,6 +1788,31 @@
       "id": "D-119",
       "text": "Daily dispatcher on Vercel Schedules (private function)",
       "status": "Assumed"
+    },
+    {
+      "id": "D-120",
+      "text": "Voice = ElevenLabs realtime speech-to-text only",
+      "status": "Decided"
+    },
+    {
+      "id": "D-121",
+      "text": "Plaid fake in CI, real Sandbox locally",
+      "status": "Decided"
+    },
+    {
+      "id": "D-122",
+      "text": "Offer Scout: Messages API + web search/fetch in the weekly slot",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-123",
+      "text": "Digest skipped when nothing is new",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-124",
+      "text": "Voice meter: 1 minute per token, 60 s sessions",
+      "status": "Assumed"
     }
   ],
   "deployments": [],
@@ -1887,6 +1912,10 @@
     {
       "date": "2026-12-18 19:00",
       "text": "P8 done: CI green on PR #8. Live-model check of AG-01..05 passed after fixing analytics failing a successful run; ~$0.003 spent"
+    },
+    {
+      "date": "2026-12-18 19:30",
+      "text": "P9 plan written (branch p9-integrations); waiting for the user to confirm and set up Places, Plaid and ElevenLabs keys"
     }
   ]
 }
