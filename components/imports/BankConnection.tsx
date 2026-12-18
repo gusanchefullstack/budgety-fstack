@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CheckIcon, LandmarkIcon, PiggyBank, RefreshCwIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CoinsIcon,
+  CreditCardIcon,
+  LandmarkIcon,
+  PiggyBank,
+  RefreshCwIcon,
+  WalletIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +27,8 @@ import { cn } from "@/lib/utils";
 type Phase = "idle" | "connecting" | "importing" | "connected";
 
 // S-20 (F-20): connect a bank through Plaid Link (Sandbox, AC-20.1), Refresh (AC-20.3), Disconnect (AC-20.4).
-// While linking, a line with moving dots joins Budgety and the bank; once linked, each account joins in turn.
+// While linking, a line with moving dots joins Budgety and the bank; once linked, the accounts appear as a star
+// around Budgety, each spoke drawing out in turn.
 // Sample screens: `sample` plays the connection instead of opening Plaid Link.
 export function BankConnection({
   connection,
@@ -79,7 +88,7 @@ export function BankConnection({
       </div>
       {busy ? (
         <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4">
-          <LinkLine bankLabel={institution} state="active" />
+          <LinkLine bankLabel={institution} />
           <p role="status" className="text-center text-sm text-muted-foreground" data-testid="bank-status">
             {phase === "connecting" ? `Connecting to ${institution}…` : "Importing accounts…"}
           </p>
@@ -89,28 +98,22 @@ export function BankConnection({
   );
 }
 
-// Budgety ── • • • ── bank. "active": dots travel along the line; "done": a solid line with a check.
-function LinkLine({ bankLabel, state }: { bankLabel: string; state: "active" | "done" }): ReactNode {
+// Budgety ── • • • ── bank: dots travel along the line while Plaid links and imports.
+function LinkLine({ bankLabel }: { bankLabel: string }): ReactNode {
   return (
     <div className="flex items-center gap-3" aria-hidden>
       <Badge label="Budgety" className="bg-primary text-primary-foreground">
         <PiggyBank className="size-5" />
       </Badge>
       <div className="relative h-0.5 flex-1">
-        <div className={cn("absolute inset-0 rounded-full", state === "done" ? "bg-success" : "bg-border")} />
-        {state === "active" ? (
-          [0, 0.4, 0.8].map((delay) => (
-            <span
-              key={delay}
-              className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 animate-link-dot rounded-full bg-primary motion-reduce:left-1/2 motion-reduce:animate-none"
-              style={{ animationDelay: `${delay}s` }}
-            />
-          ))
-        ) : (
-          <span className="absolute top-1/2 left-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-success text-primary-foreground">
-            <CheckIcon className="size-3" />
-          </span>
-        )}
+        <div className="absolute inset-0 rounded-full bg-border" />
+        {[0, 0.4, 0.8].map((delay) => (
+          <span
+            key={delay}
+            className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 animate-link-dot rounded-full bg-primary motion-reduce:left-1/2 motion-reduce:animate-none"
+            style={{ animationDelay: `${delay}s` }}
+          />
+        ))}
       </div>
       <Badge label={bankLabel} className="bg-secondary text-secondary-foreground">
         <LandmarkIcon className="size-5" />
@@ -148,7 +151,6 @@ function ConnectedBank({
   const synced = bank.lastSyncedAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(bank.lastSyncedAt)
     : "never";
-  const step = 0.35;
   return (
     <section
       aria-labelledby="bank-heading"
@@ -169,51 +171,7 @@ function ConnectedBank({
           Connected: {bank.accounts.length} account{bank.accounts.length === 1 ? "" : "s"} linked to Budgety
         </p>
       ) : null}
-      <div className="flex flex-col gap-1 rounded-lg bg-muted/50 p-4">
-        <LinkLine bankLabel={bank.institution} state="done" />
-        {/* Each account hangs off Budgety: a rail down from the Budgety badge, a connector drawing in, a check. */}
-        <ul aria-label="Connected accounts" className="ml-10 flex flex-col">
-          {bank.accounts.map((account, index) => (
-            <li
-              key={account.name}
-              className={cn(
-                "relative flex items-center py-1.5 text-sm",
-                animate &&
-                  "animate-in fade-in slide-in-from-left-2 fill-mode-both duration-500 motion-reduce:animate-none",
-              )}
-              style={animate ? { animationDelay: `${(index + 1) * step}s` } : undefined}
-            >
-              {/* This account's piece of the rail: down to its connector, and on to the next account. */}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-0 left-0 w-0.5 bg-success/60",
-                  index === bank.accounts.length - 1 ? "h-1/2" : "h-full",
-                )}
-              />
-              <span
-                aria-hidden
-                className={cn(
-                  "h-0.5 w-5 origin-left bg-success/60",
-                  animate && "animate-draw-line motion-reduce:animate-none",
-                )}
-                style={animate ? { animationDelay: `${(index + 1) * step}s` } : undefined}
-              />
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-primary-foreground">
-                <CheckIcon aria-hidden className="size-3" />
-              </span>
-              <span className="ml-2 flex-1">{account.name}</span>
-              {account.mask ? (
-                <span className="text-muted-foreground tabular-nums">
-                  <span className="sr-only">ending in </span>
-                  <span aria-hidden>•••• </span>
-                  {account.mask}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <AccountStar accounts={bank.accounts} animate={animate} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" data-testid="refresh-bank">
           <RefreshCwIcon aria-hidden />
@@ -237,5 +195,107 @@ function ConnectedBank({
         </Dialog>
       </div>
     </section>
+  );
+}
+
+const KIND_ICON = {
+  checking: WalletIcon,
+  savings: CoinsIcon,
+  credit: CreditCardIcon,
+  other: LandmarkIcon,
+} as const;
+const STEP = 0.35;
+
+// Budgety in the middle, one spoke per account, on a fixed square so spokes are true lengths. Nodes start at the
+// top and go clockwise; labels sit on the outer side of each node so spokes never cross them.
+const STAGE = 288;
+const RADIUS = 100;
+
+function AccountStar({
+  accounts,
+  animate,
+}: {
+  accounts: BankConnectionView["accounts"];
+  animate: boolean;
+}): ReactNode {
+  const c = STAGE / 2;
+  const nodes = accounts.map((account, index) => {
+    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / accounts.length;
+    return {
+      account,
+      x: c + RADIUS * Math.cos(angle),
+      y: c + RADIUS * Math.sin(angle),
+      upper: Math.sin(angle) < -0.2,
+    };
+  });
+  const delay = (index: number) => (animate ? { animationDelay: `${(index + 1) * STEP}s` } : undefined);
+  return (
+    <div className="flex justify-center rounded-lg bg-muted/50 py-2" data-testid="account-star">
+      <div className="relative shrink-0" style={{ width: STAGE, height: STAGE }}>
+        <svg
+          aria-hidden
+          className="absolute inset-0"
+          width={STAGE}
+          height={STAGE}
+          viewBox={`0 0 ${STAGE} ${STAGE}`}
+        >
+          {nodes.map((node, index) => (
+            <line
+              key={node.account.name}
+              x1={c}
+              y1={c}
+              x2={node.x}
+              y2={node.y}
+              pathLength={1}
+              strokeDasharray="1"
+              strokeWidth={2}
+              strokeLinecap="round"
+              className={cn("stroke-success/60", animate && "animate-draw-spoke motion-reduce:animate-none")}
+              style={delay(index)}
+            />
+          ))}
+        </svg>
+        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+            <PiggyBank aria-hidden className="size-7" />
+          </span>
+          <span className="rounded bg-background/80 px-1 text-xs font-medium">Budgety</span>
+        </div>
+        <ul aria-label="Connected accounts">
+          {nodes.map((node, index) => {
+            const Icon = KIND_ICON[node.account.kind];
+            return (
+              <li
+                key={node.account.name}
+                className={cn(
+                  "absolute flex w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-center",
+                  node.upper && "flex-col-reverse",
+                  animate &&
+                    "animate-in fade-in zoom-in-50 fill-mode-both duration-500 motion-reduce:animate-none",
+                )}
+                style={{ left: node.x, top: node.y, ...delay(index) }}
+              >
+                <span className="relative flex size-10 items-center justify-center rounded-full border-2 border-success bg-background">
+                  <Icon aria-hidden className="size-5 text-foreground" />
+                  <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-success text-primary-foreground">
+                    <CheckIcon aria-hidden className="size-2.5" />
+                  </span>
+                </span>
+                <span className="flex flex-col text-xs leading-tight">
+                  <span className="font-medium">{node.account.name}</span>
+                  {node.account.mask ? (
+                    <span className="text-muted-foreground tabular-nums">
+                      <span className="sr-only">ending in </span>
+                      <span aria-hidden>•••• </span>
+                      {node.account.mask}
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }

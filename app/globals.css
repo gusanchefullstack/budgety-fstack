@@ -51,9 +51,9 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* S-20 bank connection (F-20): dots travelling along the link, and a connector line drawing in. */
+  /* S-20 bank connection (F-20): dots travelling along the link, and a spoke drawing out to each account. */
   --animate-link-dot: link-dot 1.6s ease-in-out infinite;
-  --animate-draw-line: draw-line 0.5s ease-out both;
+  --animate-draw-spoke: draw-spoke 0.5s ease-out both;
 }
 
 @keyframes link-dot {
@@ -71,12 +71,12 @@
   }
 }
 
-@keyframes draw-line {
+@keyframes draw-spoke {
   from {
-    transform: scaleX(0);
+    stroke-dashoffset: 1;
   }
   to {
-    transform: scaleX(1);
+    stroke-dashoffset: 0;
   }
 }
 

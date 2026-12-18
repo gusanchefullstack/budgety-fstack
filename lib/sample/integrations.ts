@@ -48,9 +48,9 @@ export const sampleOffers: OfferView[] = [
 export const sampleBank: BankConnectionView = {
   institution: "First Platypus Bank",
   accounts: [
-    { name: "Plaid Checking", mask: "0000" },
-    { name: "Plaid Saving", mask: "1111" },
-    { name: "Plaid Credit Card", mask: "3333" },
+    { name: "Plaid Checking", mask: "0000", kind: "checking" },
+    { name: "Plaid Saving", mask: "1111", kind: "savings" },
+    { name: "Plaid Credit Card", mask: "3333", kind: "credit" },
   ],
   lastSyncedAt: new Date("2026-12-18T14:05:00Z"),
 };
