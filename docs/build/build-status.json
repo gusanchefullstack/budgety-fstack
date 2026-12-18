@@ -57,7 +57,7 @@
     {
       "id": "P8",
       "name": "AI agents",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "P9",
@@ -889,7 +889,7 @@
       "name": "Automatic budget creation (Budget Builder agent AG-01)",
       "phase": "P8",
       "status": "done",
-      "note": "Local suite green; CI after push",
+      "note": "CI green on PR #8",
       "criteria": [
         {
           "id": "AC-15.1",
@@ -1319,7 +1319,7 @@
       "name": "Analyzer agent AG-03 (descriptive)",
       "phase": "P8",
       "status": "done",
-      "note": "Local suite green; CI after push",
+      "note": "CI green on PR #8",
       "criteria": [
         {
           "id": "AC-23.1",
@@ -1363,7 +1363,7 @@
       "name": "Forecaster agent AG-04 (predictive)",
       "phase": "P8",
       "status": "done",
-      "note": "Local suite green; CI after push",
+      "note": "CI green on PR #8",
       "criteria": [
         {
           "id": "AC-24.1",
@@ -1390,7 +1390,7 @@
       "name": "Advisor agent AG-05 (prescriptive)",
       "phase": "P8",
       "status": "done",
-      "note": "Local suite green; CI after push",
+      "note": "CI green on PR #8",
       "criteria": [
         {
           "id": "AC-25.1",
@@ -1511,11 +1511,11 @@
   ],
   "tests": {
     "last_run": "2026-12-18",
-    "where": "local (CI after push)",
+    "where": "local + CI (PR #8)",
     "suites": [
       {
         "kind": "unit",
-        "passed": 237,
+        "passed": 239,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 97.8% lines (gate ≥ 80%)"
@@ -1883,6 +1883,10 @@
     {
       "date": "2026-12-18 18:00",
       "text": "P8 wired: AI meter, AG-01..05, daily dispatcher, alerts; full local suite green (unit 237, integration 95, e2e 138); waiting for push and CI"
+    },
+    {
+      "date": "2026-12-18 19:00",
+      "text": "P8 done: CI green on PR #8. Live-model check of AG-01..05 passed after fixing analytics failing a successful run; ~$0.003 spent"
     }
   ]
 }
