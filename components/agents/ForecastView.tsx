@@ -124,42 +124,51 @@ export function ForecastView({ forecast, locale }: { forecast: Forecast; locale:
         <CardHeader>
           <CardTitle>By category</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-2 font-medium">Category</th>
-                <th className="py-2 text-right font-medium">Planned</th>
-                <th className="py-2 text-right font-medium">So far</th>
-                <th className="py-2 text-right font-medium">Projected</th>
-                <th className="py-2 text-right font-medium">Difference</th>
-                <th className="py-2 text-right font-medium">Pace</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {forecast.lines.map((l) => {
-                const diff = n(l.projected) - n(l.planned);
-                const worse = l.kind === "expense" ? diff > 0 : diff < 0;
-                return (
-                  <tr key={l.id} className="border-b last:border-0">
-                    <th scope="row" className="py-2 text-left font-normal">
-                      {l.category}
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {l.kind === "income" ? "Income" : "Expense"}
-                      </span>
-                    </th>
-                    <td className="py-2 text-right">{money(l.planned)}</td>
-                    <td className="py-2 text-right">{money(l.actualToDate)}</td>
-                    <td className="py-2 text-right font-medium">{money(l.projected)}</td>
-                    <td className={cn("py-2 text-right", worse && Math.abs(diff) > 0.005 && "text-warning")}>
-                      {diff === 0 ? "—" : `${diff > 0 ? "+" : "−"}${money(Math.abs(diff))}`}
-                    </td>
-                    <td className="py-2 text-right">{Math.round(l.pace * 100)}%</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <CardContent>
+          <div
+            className="overflow-x-auto rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            tabIndex={0}
+            role="region"
+            aria-label="Forecast by category table"
+          >
+            <table className="w-full min-w-[36rem] text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="py-2 font-medium">Category</th>
+                  <th className="py-2 text-right font-medium">Planned</th>
+                  <th className="py-2 text-right font-medium">So far</th>
+                  <th className="py-2 text-right font-medium">Projected</th>
+                  <th className="py-2 text-right font-medium">Difference</th>
+                  <th className="py-2 text-right font-medium">Pace</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {forecast.lines.map((l) => {
+                  const diff = n(l.projected) - n(l.planned);
+                  const worse = l.kind === "expense" ? diff > 0 : diff < 0;
+                  return (
+                    <tr key={l.id} className="border-b last:border-0">
+                      <th scope="row" className="py-2 text-left font-normal">
+                        {l.category}
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {l.kind === "income" ? "Income" : "Expense"}
+                        </span>
+                      </th>
+                      <td className="py-2 text-right">{money(l.planned)}</td>
+                      <td className="py-2 text-right">{money(l.actualToDate)}</td>
+                      <td className="py-2 text-right font-medium">{money(l.projected)}</td>
+                      <td
+                        className={cn("py-2 text-right", worse && Math.abs(diff) > 0.005 && "text-warning")}
+                      >
+                        {diff === 0 ? "—" : `${diff > 0 ? "+" : "−"}${money(Math.abs(diff))}`}
+                      </td>
+                      <td className="py-2 text-right">{Math.round(l.pace * 100)}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </CardContent>
       </Card>
 

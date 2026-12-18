@@ -101,7 +101,7 @@ test.describe("F-16 / F-18 / F-21 transactions", () => {
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByText("Household")).toBeVisible();
     await expect(page.getByRole("list", { name: "Recent activity" })).toContainText("March rent");
-    await expect(page.getByTestId("needs-review-link")).toHaveCount(0);
+    await expect(page.getByTestId("alert-needs_review")).toHaveCount(0);
     await expectNoAxeViolations(page);
     await expectFitsWidth(page);
 
@@ -141,6 +141,42 @@ test.describe("F-16 / F-18 / F-21 transactions", () => {
     await expect(page.getByText("No matches")).toBeVisible();
   });
 
+  test("AC-18.3 AC-18.4 a suggestion allocates only on Approve; Skip keeps the row in review", async ({
+    page,
+  }) => {
+    const { userId, landlordId } = await setup(page, "tx-suggest");
+    const { itemId } = await seedBudget(userId, landlordId, year);
+    for (const amount of ["980", "45.20"]) {
+      await page.goto("/transactions/new");
+      await fillExpense(page, amount, "Grocer", `Shop ${amount}`);
+      await page.getByRole("button", { name: "Save transaction" }).click();
+      await expect(page.getByTestId("transaction-status")).toHaveText("Needs review", { timeout: SAVE });
+    }
+
+    await page.goto("/transactions?tab=review");
+    const row = (name: string) =>
+      page.getByRole("list", { name: "Transactions" }).getByRole("listitem").filter({ hasText: name });
+    const first = row("Shop 980").getByTestId("allocation-suggestion");
+    await expect(first).toContainText("Home · Rent", { timeout: SAVE });
+    await expect(first).toContainText("Test: usually goes to Rent.");
+    // AC-18.4: nothing is allocated before Approve.
+    expect(await bucketReal(itemId, 3)).toBe(0);
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+
+    await row("Shop 45.20").getByRole("button", { name: "Skip" }).click();
+    await expect(row("Shop 45.20")).toContainText("Suggestion skipped.");
+
+    await first.getByRole("button", { name: "Approve" }).click();
+    // Once allocated it leaves Needs review.
+    await expect(row("Shop 980")).toHaveCount(0, { timeout: SAVE });
+    expect(await bucketReal(itemId, 3)).toBe(980);
+
+    await page.reload();
+    await expect(page.getByRole("list", { name: "Transactions" }).getByRole("listitem")).toHaveCount(1);
+    await expect(row("Shop 45.20")).toContainText("Suggestion skipped.");
+  });
+
   test("AC-18.2 D-095 an expense no item matches goes to Needs review and is allocated by hand", async ({
     page,
   }) => {
@@ -154,13 +190,15 @@ test.describe("F-16 / F-18 / F-21 transactions", () => {
     });
     await expect(page.getByTestId("transaction-status")).toHaveText("Needs review");
 
+    // AC-28.1: the dashboard's Needs-review alert leads to the tab.
     await page.goto("/dashboard");
-    await page.getByTestId("needs-review-link").click();
+    await page.getByTestId("alert-needs_review").getByRole("link").click();
     await expect(page).toHaveURL(/tab=review/);
     const rows = page.getByRole("list", { name: "Transactions" }).getByRole("listitem");
     await expect(rows).toHaveCount(1);
+    await expect(rows.first().getByTestId("allocation-suggestion")).toBeVisible({ timeout: SAVE });
     await expectNoAxeViolations(page);
-    await rows.first().getByRole("link").click();
+    await rows.first().getByRole("link").first().click();
 
     await page.getByLabel(/Item in Household/).selectOption({ label: "Rent" });
     await page.getByRole("button", { name: "Allocate" }).click();

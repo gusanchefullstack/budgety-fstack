@@ -19,7 +19,7 @@ export function DraftBanner({ budgetId, summary }: { budgetId: string; summary: 
       <BotIcon aria-hidden className="size-5 shrink-0 text-warning" />
       <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
         <p className="font-medium">Drafted by the Budget Builder. Review it, edit anything, then approve.</p>
-        {summary ? <p className="text-muted-foreground">{summary}</p> : null}
+        {summary ? <p>{summary}</p> : null}
         {error ? (
           <p role="alert" className="text-xs font-medium text-destructive">
             {error}
