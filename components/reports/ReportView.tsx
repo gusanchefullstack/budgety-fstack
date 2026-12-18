@@ -189,10 +189,10 @@ function BucketExecutionView({ report, f }: { report: R2; f: Format }): ReactNod
             label: "Average timing",
             value: timingText(avgTiming === null ? null : Math.round(avgTiming)),
           },
-          { label: "Not due yet", value: String(buckets.length - scored.length) },
+          { label: "Not due yet", value: String(buckets.filter((b) => b.notDue).length) },
         ]}
       />
-      <BucketLegend />
+      <BucketLegend unplanned={buckets.some((b) => !b.notDue && b.accuracy === null)} />
       {groups.map((group) => (
         <Section key={group.kind} title={group.kind === "income" ? "Income" : "Expenses"}>
           <ul className="flex flex-col divide-y" data-testid="bucket-items">
@@ -248,7 +248,11 @@ function BucketExecutionView({ report, f }: { report: R2; f: Format }): ReactNod
                             expectedDate: date(b.expectedDate),
                             real: money(b.real),
                             realDate: date(b.realDate),
-                            accuracy: b.accuracy === null ? "Not due" : percent(b.accuracy, f.locale, true),
+                            accuracy: b.notDue
+                              ? "Not due"
+                              : b.accuracy === null
+                                ? "—"
+                                : percent(b.accuracy, f.locale, true),
                             timing: timingText(b.timingDays),
                           },
                         }))}

@@ -26,14 +26,31 @@ export type PdfModel = {
   empty: boolean;
 };
 
-// The PDF's built-in fonts only cover Latin-1: keep text inside it.
+// The PDF's built-in fonts use WinAnsi (Latin-1 plus €, curly quotes and a few more): keep text inside it.
+// Typographic spaces and dashes get plain equivalents; anything else they can't draw becomes "?".
+const WIN_ANSI = /^[\x20-\x7e\xa0-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]*$/;
+
 function latin(text: string): string {
   return text
-    .replace(/[\u202f\u00a0]/g, " ")
+    .replace(/[\u202f\u00a0\u2009]/g, " ")
     .replace(/\u2212/g, "-")
     .replace(/\u2013|\u2014/g, "-")
     .replace(/\u2192/g, "->")
-    .replace(/\u2026/g, "...");
+    .replace(/\u2026/g, "...")
+    .replace(/[^\x20-\x7e\xa0-\xff€‚ƒ„‘’“”•˜™šœžŸŠŒŽ]/g, "?");
+}
+
+// A currency whose symbol the fonts can't draw (₹, ₩, ₪…) is written with its ISO code instead.
+function currencyFormat(locale: string, currency: string, options: Intl.NumberFormatOptions = {}) {
+  const symbol = new Intl.NumberFormat(locale, { style: "currency", currency, ...options });
+  const printable = WIN_ANSI.test(latinSpaces(symbol.format(1234.5)));
+  return printable
+    ? symbol
+    : new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "code", ...options });
+}
+
+function latinSpaces(text: string): string {
+  return text.replace(/[\u202f\u00a0\u2009]/g, " ").replace(/\u2212/g, "-");
 }
 
 // Same hues as the screen (D-108) in hex, since the PDF has no theme.
@@ -47,7 +64,7 @@ export function pdfFileName(id: ReportId, range: ReportRange): string {
   return `budgety-${REPORTS[id].code.toLowerCase()}-${slug}-${range.from}-to-${range.to}.pdf`;
 }
 
-export function reportPdfModel(args: {
+function buildPdfModel(args: {
   id: ReportId;
   report: Report;
   budgetName: string;
@@ -58,14 +75,10 @@ export function reportPdfModel(args: {
   timeZone?: string;
 }): PdfModel {
   const { id, report, currency, locale } = args;
-  const money = (v: string | number) =>
-    latin(new Intl.NumberFormat(locale, { style: "currency", currency }).format(Number(v)));
-  const signed = (v: string | number) =>
-    latin(
-      new Intl.NumberFormat(locale, { style: "currency", currency, signDisplay: "exceptZero" }).format(
-        Number(v),
-      ),
-    );
+  const moneyFormat = currencyFormat(locale, currency);
+  const signedFormat = currencyFormat(locale, currency, { signDisplay: "exceptZero" });
+  const money = (v: string | number) => latin(moneyFormat.format(Number(v)));
+  const signed = (v: string | number) => latin(signedFormat.format(Number(v)));
   const pct = (v: number | null, sign = false) =>
     v === null
       ? "-"
@@ -173,7 +186,7 @@ export function reportPdfModel(args: {
             date(b.expectedDate),
             money(b.real),
             date(b.realDate),
-            b.accuracy === null ? "Not due" : pct(b.accuracy, true),
+            b.notDue ? "Not due" : pct(b.accuracy, true),
             days(b.timingDays),
           ]),
         })),
@@ -390,4 +403,17 @@ export function reportPdfModel(args: {
       };
     }
   }
+}
+
+// Every string in the PDF, names typed by the user included, goes through the font filter.
+function printable<T>(value: T): T {
+  if (typeof value === "string") return latin(value) as T;
+  if (Array.isArray(value)) return value.map(printable) as T;
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, printable(v)])) as T;
+  return value;
+}
+
+export function reportPdfModel(args: Parameters<typeof buildPdfModel>[0]): PdfModel {
+  return printable(buildPdfModel(args));
 }

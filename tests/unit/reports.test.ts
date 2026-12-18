@@ -250,6 +250,12 @@ describe("R2 bucket execution (AC-22.4)", () => {
     ).toBe(false);
   });
 
+  it("AC-22.4 a past bucket with nothing expected is due but has no accuracy", () => {
+    const budget = budgetOf([category("Extra", "expense", "wants", [bucket(1, "0", "50", 9)])]);
+    const [b] = bucketExecution({ budget, range: INPUT.range, today: "2027-03-02" }).items[0]!.buckets;
+    expect(b).toMatchObject({ notDue: false, accuracy: null, timingDays: 4 });
+  });
+
   it("AC-22.4 a bucket paid ahead of its period is measured", () => {
     expect(
       notDue({ periodStart: "2027-04-01", expectedDate: "2027-04-05", realAmount: "900" }, "2027-03-02"),
@@ -452,6 +458,21 @@ describe("Export PDF (AC-22.2)", () => {
     });
     const text = JSON.stringify(m);
     expect([...text].every((c) => c.charCodeAt(0) <= 0xff || c === "€")).toBe(true);
+  });
+
+  it("AC-22.2 a currency symbol the PDF fonts can't draw is written as its code; other text is kept printable", () => {
+    const m = reportPdfModel({
+      id: "r3",
+      report: buildReport("r3", INPUT),
+      budgetName: "Hogar 家",
+      currency: "INR",
+      range: INPUT.range,
+      locale: "en-US",
+      generatedAt: new Date("2027-03-02T15:30:00Z"),
+      timeZone: "UTC",
+    });
+    expect(m.totals[0]!.value).toBe("INR 6,100.00");
+    expect(m.subtitle).toBe("Hogar ? · Jan 1, 2027 - Feb 28, 2027 · INR");
   });
 
   it("AC-22.2 the file name names the report and the range", () => {

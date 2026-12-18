@@ -183,8 +183,9 @@ export type BucketExecution = {
   expectedDate: IsoDate | null;
   real: string;
   realDate: IsoDate | null;
-  // (real − expected) / expected; null with nothing expected, or while the bucket isn't due: it hasn't
-  // started, or nothing is recorded yet and its expected date is still ahead.
+  // Nothing paid yet, and its period hasn't started or its expected date is still ahead.
+  notDue: boolean;
+  // (real − expected) / expected; null while not due, or when nothing was expected (no measure).
   accuracy: number | null;
   // real date − expected date, in days (negative = early); null while either is missing.
   timingDays: number | null;
@@ -241,6 +242,7 @@ export function bucketExecution(input: Pick<ReportInput, "budget" | "range" | "t
           expectedDate: b.expectedDate,
           real: b.realAmount,
           realDate: b.realDate,
+          notDue: notDue(b, input.today),
           accuracy: notDue(b, input.today) ? null : amountAccuracy(b.expectedAmount, b.realAmount),
           timingDays: timingDeviation(b.expectedDate, b.realDate),
         })),

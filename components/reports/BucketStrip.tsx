@@ -35,7 +35,8 @@ export function BucketStrip({ buckets, currency, locale }: BucketStripProps): Re
             data-tone={accuracyStep(b.accuracy).tone}
             className={cn(
               "h-7 rounded-[4px] transition-[outline]",
-              b.accuracy === null && "border border-dashed border-muted-foreground/50",
+              b.notDue && "border border-dashed border-muted-foreground/50",
+              !b.notDue && b.accuracy === null && "bg-muted",
               active === i && "outline-2 outline-offset-1 outline-foreground",
             )}
             style={cellStyle(b.accuracy)}
@@ -78,7 +79,11 @@ export function BucketStrip({ buckets, currency, locale }: BucketStripProps): Re
             </dd>
             <dt className="text-muted-foreground">Amount</dt>
             <dd className="text-right tabular-nums">
-              {shown.accuracy === null ? "Not due yet" : percent(shown.accuracy, locale, true)}
+              {shown.notDue
+                ? "Not due yet"
+                : shown.accuracy === null
+                  ? "Nothing planned"
+                  : percent(shown.accuracy, locale, true)}
             </dd>
             <dt className="text-muted-foreground">Timing</dt>
             <dd className="text-right">{timingText(shown.timingDays)}</dd>
@@ -89,8 +94,8 @@ export function BucketStrip({ buckets, currency, locale }: BucketStripProps): Re
   );
 }
 
-// The key, once above the strips.
-export function BucketLegend(): ReactNode {
+// The key, once above the strips. "Nothing planned" (a muted cell) only shows when some bucket has it.
+export function BucketLegend({ unplanned = false }: { unplanned?: boolean }): ReactNode {
   const swatch = (accuracy: number | null, label?: string) => (
     <span
       className={cn(
@@ -130,6 +135,12 @@ export function BucketLegend(): ReactNode {
         <span aria-hidden>{swatch(null)}</span>
         Not due yet
       </span>
+      {unplanned ? (
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block h-3.5 w-5 rounded-[3px] bg-muted" />
+          Nothing planned
+        </span>
+      ) : null}
     </div>
   );
 }

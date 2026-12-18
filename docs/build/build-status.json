@@ -52,7 +52,7 @@
     {
       "id": "P7",
       "name": "Reports",
-      "status": "done"
+      "status": "in_progress"
     },
     {
       "id": "P8",
@@ -1252,7 +1252,7 @@
       "id": "F-22",
       "name": "Reports (7) with PDF export",
       "phase": "P7",
-      "status": "done",
+      "status": "in_progress",
       "note": "R1–R6 plus R7 Money flow (D-111); R2 strip redesign and brand icons (D-112).",
       "criteria": [
         {
@@ -1462,7 +1462,7 @@
     "suites": [
       {
         "kind": "unit",
-        "passed": 205,
+        "passed": 207,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 97.8% lines (gate ≥ 80%)"
@@ -1706,7 +1706,7 @@
   "log": [
     {
       "date": "2026-12-17 21:10",
-      "text": "P7 wired to real data: R1–R7, PDF export, dashboard charts, imports in recent activity. Unit 205, integration 76, e2e 128 green locally; checked in the dev app"
+      "text": "P7 wired to real data: R1–R7, PDF export, dashboard charts, imports in recent activity; migration 0006 (dev + ci). Unit 207, integration 76, e2e 128 green locally; checked in the dev app. In progress until CI is green"
     },
     {
       "date": "2026-12-17 20:30",
