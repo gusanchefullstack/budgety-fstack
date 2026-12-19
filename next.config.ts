@@ -3,7 +3,8 @@ import { withEve } from "eve/next";
 
 // Architecture § 6 / D-129: a CSP without nonces (Next.js guide), with an allowlist for the services the browser
 // talks to: Google Maps (S-05/S-25 pin), PostHog, Plaid Link, ElevenLabs realtime speech-to-text (its audio
-// worklet loads from a blob: URL) and Logo.dev images. Server-side calls (Neon Auth, Claude, Resend, …) aren't
+// worklet loads from a blob: URL), Logo.dev images and Vercel Blob (the browser uploads statements and
+// receipts straight to https://vercel.com/api/blob/). Server-side calls (Neon Auth, Claude, Resend, …) aren't
 // affected.
 const isDev = process.env.NODE_ENV === "development";
 // Vercel adds its toolbar (vercel.live) to preview deployments only; allow it there, never in production.
@@ -15,7 +16,7 @@ const csp = [
   `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${toolbar("https://vercel.live")}`,
   "img-src 'self' blob: data: https:",
   `font-src 'self' data: https://fonts.gstatic.com${toolbar("https://vercel.live https://assets.vercel.com")}`,
-  `connect-src 'self'${isDev ? " ws:" : ""} https://maps.googleapis.com https://*.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.plaid.com https://api.elevenlabs.io wss://api.elevenlabs.io${toolbar("https://vercel.live wss://ws-us3.pusher.com")}`,
+  `connect-src 'self'${isDev ? " ws:" : ""} https://maps.googleapis.com https://*.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.plaid.com https://api.elevenlabs.io wss://api.elevenlabs.io https://vercel.com/api/blob/${toolbar("https://vercel.live wss://ws-us3.pusher.com")}`,
   `frame-src https://cdn.plaid.com${toolbar("https://vercel.live")}`,
   "worker-src 'self' blob:",
   "media-src 'self' blob:",

@@ -29,6 +29,8 @@ export function StatementUpload({ start, target }: StatementUploadProps): ReactN
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Upload progress (0–100), or null before the first progress event and while the import is created.
+  const [progress, setProgress] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const onFile = async (file: File | undefined) => {
@@ -40,8 +42,9 @@ export function StatementUpload({ start, target }: StatementUploadProps): ReactN
     }
     setError(null);
     setBusy(true);
+    setProgress(null);
     try {
-      const pathname = await uploadStatement(file, target);
+      const pathname = await uploadStatement(file, { ...target, onProgress: setProgress });
       const result = await start({ fileName: file.name, size: file.size, pathname });
       if ("error" in result) {
         setError(result.error);
@@ -52,6 +55,7 @@ export function StatementUpload({ start, target }: StatementUploadProps): ReactN
       setError("The upload failed. Check your connection and try again");
     } finally {
       setBusy(false);
+      setProgress(null);
       if (input.current) input.current.value = "";
     }
   };
@@ -93,7 +97,7 @@ export function StatementUpload({ start, target }: StatementUploadProps): ReactN
         accurate than a PDF.
       </p>
       <Button type="button" disabled={busy} aria-busy={busy} onClick={() => input.current?.click()}>
-        {busy ? "Uploading…" : "Choose file"}
+        {busy ? (progress === null ? "Uploading…" : `Uploading… ${progress}%`) : "Choose file"}
       </Button>
       <input
         ref={input}
