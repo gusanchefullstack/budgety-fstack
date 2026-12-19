@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOutIcon, SettingsIcon, UserRoundPenIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition, type ReactNode } from "react";
 import { signOutAction } from "@/actions/auth";
@@ -31,10 +32,19 @@ export function UserMenu({ email, imageUrl }: UserMenuProps): ReactNode {
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem onClick={() => router.push("/profile")}>Edit profile</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/settings")}>Settings</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/profile")}>
+          <UserRoundPenIcon aria-hidden />
+          Edit profile
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/settings")}>
+          <SettingsIcon aria-hidden />
+          Settings
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => startTransition(() => signOutAction())}>Logout</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => startTransition(() => signOutAction())}>
+          <LogOutIcon aria-hidden />
+          Logout
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
