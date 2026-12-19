@@ -8,6 +8,7 @@ import { captureServerEvent } from "@/lib/analytics/server";
 import { getDb } from "@/lib/data/db";
 import { confirmImport, createImportJob, discardImport, getImportJob } from "@/lib/data/imports";
 import { todayIn } from "@/lib/domain/dates";
+import { normalizeDomain } from "@/lib/domain/entities";
 import { isUuid } from "@/lib/domain/ids";
 import {
   IMPORT_MESSAGES,
@@ -72,8 +73,12 @@ export async function confirmImportAction(
       id: entityId,
       name: String(formData.get(`entity-name-${entityId}`) ?? "").trim(),
       category: String(formData.get(`entity-category-${entityId}`) ?? "other"),
-    }));
+      website: String(formData.get(`entity-website-${entityId}`) ?? "").trim(),
+    }))
+    .map(({ website, ...c }) => ({ ...c, website, domain: normalizeDomain(website) }));
   if (create.some((c) => !c.name)) return { error: "Give every new payor and provider a name" };
+  const badWebsite = create.find((c) => c.website && !c.domain);
+  if (badWebsite) return { error: `Enter a website like example.com for ${badWebsite.name}` };
 
   const db = getDb();
   const job = await getImportJob(db, user.id, id);

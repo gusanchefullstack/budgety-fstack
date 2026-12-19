@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isFakeMode, requireEnv } from "@/lib/integrations/mode";
 import { payorCategories } from "@/lib/domain/entities";
 import { providerCategories } from "@/lib/domain/providers";
+import { DETAILS_SAMPLES, type BrandItem, type RawBrandDetails } from "@/lib/domain/brandDetails";
 import type { ColumnMapping, RawStatement } from "@/lib/domain/statements";
 
 export const AGENT_NAME = "document-extractor";
@@ -81,6 +82,20 @@ export const counterpartiesSchema = z.object({
     )
     .max(400),
 });
+// D-134: what the agent knows or reads about each payor, provider or bank; lib/domain/brandDetails.ts checks it.
+export const brandDetailsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        index: z.number().int().min(0),
+        website: z.string().max(200).nullable().describe("Official website host, e.g. starbucks.com"),
+        country: z.string().max(2).nullable().describe("ISO 3166-1 alpha-2 code"),
+        city: z.string().max(60).nullable().describe("Only when printed on the lines"),
+        state: z.string().max(3).nullable().describe("State code, only when printed on the lines"),
+      }),
+    )
+    .max(100),
+});
 export type NamedCounterparty = { counterparty: string | null; category: string | null };
 
 export interface DocumentExtractorPort {
@@ -99,6 +114,8 @@ export interface DocumentExtractorPort {
   nameCounterparties(input: {
     lines: { description: string; direction: "in" | "out" }[];
   }): Promise<{ names: NamedCounterparty[]; usage: AgentUsage }>;
+  // Website, country and city of each, in the same order (unchecked).
+  brandDetails(input: { items: BrandItem[] }): Promise<{ details: RawBrandDetails[]; usage: AgentUsage }>;
 }
 
 // Same-domain service call, signed with the service token (as AG-08).
@@ -130,6 +147,8 @@ async function ask<T>(content: Content, schema: z.ZodType<T>): Promise<{ data: T
   if (!parsed.success) throw new Error(`[agents/${AGENT_NAME}] invalid structured output`);
   return { data: parsed.data, usage };
 }
+
+const NOTHING_KNOWN: RawBrandDetails = { website: null, country: null, city: null, state: null };
 
 const eveExtractor: DocumentExtractorPort = {
   async readReceipt({ image, mediaType }) {
@@ -185,6 +204,28 @@ const eveExtractor: DocumentExtractorPort = {
       if (item.index < names.length)
         names[item.index] = { counterparty: item.counterparty, category: item.category };
     return { names, usage };
+  },
+  async brandDetails({ items }) {
+    const list = items
+      .map((item, i) => {
+        const lines = item.descriptions.slice(0, DETAILS_SAMPLES).map((d) => d.slice(0, 120));
+        return `${i}. (${item.kind}${item.category ? `, ${item.category}` : ""}) ${item.name.slice(0, 120)}${
+          lines.length ? ` | lines: ${lines.join(" ; ")}` : ""
+        }`;
+      })
+      .join("\n");
+    const { data, usage } = await ask(
+      [
+        {
+          type: "text",
+          text: `[Give the website, country and city of each payor, provider or bank. Answer every index:]\n${list}`,
+        },
+      ],
+      brandDetailsSchema,
+    );
+    const details = items.map((): RawBrandDetails => ({ ...NOTHING_KNOWN }));
+    for (const { index, ...d } of data.items) if (index < details.length) details[index] = d;
+    return { details, usage };
   },
 };
 
@@ -313,6 +354,24 @@ const fakeExtractor: DocumentExtractorPort = {
   async nameCounterparties({ lines }) {
     return {
       names: lines.map((l) => ({ counterparty: fakeName(l.description), category: null })),
+      usage: { tokensIn: 0, tokensOut: 0 },
+    };
+  },
+  // Knows only the made-up "Northstar" brand, and reads its city from a line ending in "CITY ST".
+  async brandDetails({ items }) {
+    if (items.some((item) => item.name.includes("[simulate-failure]")))
+      throw new Error("[agents/fake] simulated failure");
+    return {
+      details: items.map((item) => {
+        if (!/^northstar/i.test(item.name)) return { ...NOTHING_KNOWN };
+        const place = item.descriptions[0]?.match(/ ([A-Z]+) ([A-Z]{2})$/);
+        return {
+          website: "https://www.northstar.example/",
+          country: "US",
+          city: place?.[1] ?? null,
+          state: place?.[2] ?? null,
+        };
+      }),
       usage: { tokensIn: 0, tokensOut: 0 },
     };
   },

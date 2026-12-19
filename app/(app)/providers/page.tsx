@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { StoreIcon } from "lucide-react";
 import { requireAppUser } from "@/lib/auth/session";
+import { countMissingDetails } from "@/lib/data/brandDetails";
 import { getDb } from "@/lib/data/db";
 import { countProviders, listProvidersPage } from "@/lib/data/providers";
 import { providerListSpec } from "@/lib/domain/entityLists";
@@ -14,6 +15,7 @@ import {
   toSearchString,
   type RawSearchParams,
 } from "@/lib/domain/listQuery";
+import { buttonVariants } from "@/components/ui/button";
 import { EntityListLayout } from "@/components/lists/EntityListLayout";
 import { BrandIcon } from "@/components/entities/BrandIcon";
 import { ArchivedBadge } from "@/components/entities/ArchivedBadge";
@@ -31,9 +33,10 @@ export default async function ProvidersPage({
   const { user } = await requireAppUser();
   const db = getDb();
   const query = parseListQuery(providerListSpec, await searchParams);
-  const [result, totalOwned] = await Promise.all([
+  const [result, totalOwned, missing] = await Promise.all([
     listProvidersPage(db, user.id, query),
     countProviders(db, user.id),
+    countMissingDetails(db, user.id, "provider"),
   ]);
   const shown = { ...query, page: result.page };
 
@@ -44,6 +47,13 @@ export default async function ProvidersPage({
       addHref="/providers/new"
       addLabel="Add provider"
       totalOwned={totalOwned}
+      headerAction={
+        missing > 0 ? (
+          <Link href="/providers/complete-details" className={buttonVariants({ variant: "outline" })}>
+            Complete details
+          </Link>
+        ) : null
+      }
       empty={{
         icon: StoreIcon,
         title: "No providers yet",

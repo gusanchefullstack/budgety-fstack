@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { HandCoinsIcon } from "lucide-react";
 import { requireAppUser } from "@/lib/auth/session";
+import { countMissingDetails } from "@/lib/data/brandDetails";
 import { getDb } from "@/lib/data/db";
 import { countPayors, listPayors } from "@/lib/data/payors";
 import { payorListSpec } from "@/lib/domain/entityLists";
@@ -13,6 +14,7 @@ import {
   toSearchString,
   type RawSearchParams,
 } from "@/lib/domain/listQuery";
+import { buttonVariants } from "@/components/ui/button";
 import { EntityListLayout } from "@/components/lists/EntityListLayout";
 import { BrandIcon } from "@/components/entities/BrandIcon";
 import { ArchivedBadge } from "@/components/entities/ArchivedBadge";
@@ -29,7 +31,11 @@ export default async function PayorsPage({
   const { user } = await requireAppUser();
   const db = getDb();
   const query = parseListQuery(payorListSpec, await searchParams);
-  const [result, totalOwned] = await Promise.all([listPayors(db, user.id, query), countPayors(db, user.id)]);
+  const [result, totalOwned, missing] = await Promise.all([
+    listPayors(db, user.id, query),
+    countPayors(db, user.id),
+    countMissingDetails(db, user.id, "payor"),
+  ]);
   const shown = { ...query, page: result.page };
 
   return (
@@ -39,6 +45,13 @@ export default async function PayorsPage({
       addHref="/payors/new"
       addLabel="Add payor"
       totalOwned={totalOwned}
+      headerAction={
+        missing > 0 ? (
+          <Link href="/payors/complete-details" className={buttonVariants({ variant: "outline" })}>
+            Complete details
+          </Link>
+        ) : null
+      }
       empty={{
         icon: HandCoinsIcon,
         title: "No payors yet",

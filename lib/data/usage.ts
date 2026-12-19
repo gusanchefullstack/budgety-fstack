@@ -35,9 +35,19 @@ export async function takeDailyRefresh(
   day: string,
   limit: number,
 ): Promise<number | null> {
+  return takeDailyUse(db, userId, `refresh:${day}`, limit);
+}
+
+// The same for any per-user daily allowance, by its own key.
+export async function takeDailyUse(
+  db: Database,
+  userId: string,
+  key: string,
+  limit: number,
+): Promise<number | null> {
   const rows = await db
     .insert(usageCounter)
-    .values({ userId, key: `refresh:${day}`, value: 1 })
+    .values({ userId, key, value: 1 })
     .onConflictDoUpdate({
       target: [usageCounter.userId, usageCounter.key],
       set: { value: sql`${usageCounter.value} + 1` },

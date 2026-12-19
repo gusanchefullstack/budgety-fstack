@@ -30,6 +30,8 @@ type EntityListLayoutProps = {
   clearHref: string;
   // Lists that can't be imported (budgets) show only the add link.
   importable?: boolean;
+  // Another header action, before Import.
+  headerAction?: ReactNode;
   // Shown between the header and the toolbar (the S-12 tabs).
   beforeToolbar?: ReactNode;
   // Replaces "No matches" when the current view is empty without any filter (an empty S-12 tab).
@@ -58,7 +60,8 @@ export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {totalOwned > 0 ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {props.headerAction}
             {importable ? <ImportButton from={listOf(addHref)} /> : null}
             <Link href={addHref} className={buttonVariants({ variant: "default" })}>
               {addLabel}

@@ -1,3 +1,4 @@
+import type { BrandDetails, BrandItem } from "@/lib/domain/brandDetails";
 import { addMonths, type IsoDate } from "@/lib/domain/dates";
 import { payorCategories, type AccountType } from "@/lib/domain/entities";
 import { providerCategories } from "@/lib/domain/providers";
@@ -661,6 +662,10 @@ export type StagedEntity = {
   matchId: string | null;
   matchName: string | null;
   count: number;
+  // D-134: suggested for a new one; absent when there is nothing to add.
+  details?: BrandDetails;
+  // AG-07 answered for it, even if it found nothing.
+  detailsChecked?: boolean;
 };
 export type StagedRow = {
   date: IsoDate;
@@ -736,6 +741,22 @@ export function stage(
       category: [...categories.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "other",
     })),
   };
+}
+
+// D-134: the new payors and providers of a staged import, each with its distinct lines, for AG-07.
+export function newEntityItems(staged: Staged): (BrandItem & { key: string })[] {
+  const lines = new Map<string, Set<string>>();
+  for (const r of staged.rows)
+    if (r.entityKey) lines.set(r.entityKey, (lines.get(r.entityKey) ?? new Set()).add(r.description));
+  return staged.entities
+    .filter((e) => !e.matchId)
+    .map((e) => ({
+      key: e.key,
+      kind: e.kind,
+      name: e.name,
+      category: e.category,
+      descriptions: [...(lines.get(e.key) ?? [])],
+    }));
 }
 
 // The keys of the transactions already in an account, numbered like withOccurrences, from their signed

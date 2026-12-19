@@ -33,6 +33,8 @@ export const provider = pgTable(
     favorite: boolean("favorite").notNull().default(false),
     offerPageUrl: text("offer_page_url"),
     placeId: text("place_id"),
+    // D-134: when AG-07's details were last settled (nothing found, or the user decided). Null = can be asked.
+    detailsCheckedAt: timestamp("details_checked_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

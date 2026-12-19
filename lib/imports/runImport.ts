@@ -10,6 +10,8 @@ import type { Database } from "@/lib/data/db";
 import { clearImportFile, existingKeysFor, failImport, getImportJob, saveStaging } from "@/lib/data/imports";
 import { addToAppCounter, getAppCounter, writeAgentLog } from "@/lib/data/usage";
 import { AI_PAUSED_MESSAGE, aiSpendKey, costUsd, isOverCap, monthlyCapUsd } from "@/lib/domain/aiBudget";
+import { findBrandDetails } from "@/lib/agents/brandDetails";
+import { DETAILS_MAX, hasDetails, type BrandItem } from "@/lib/domain/brandDetails";
 import type { IsoDate } from "@/lib/domain/dates";
 import { sniffStatement, statementKind, STATEMENT_MAX_BYTES, type StatementKind } from "@/lib/domain/imports";
 import {
@@ -19,6 +21,7 @@ import {
   dedupeKey,
   matchAccount,
   mergeChunks,
+  newEntityItems,
   pageChunks,
   parseCsv,
   mappingFailureDetail,
@@ -29,6 +32,7 @@ import {
   tableRows,
   withOccurrences,
   type Extracted,
+  type Staged,
 } from "@/lib/domain/statements";
 import { deletePathname, readPrivateBytes } from "@/lib/integrations/blob";
 
@@ -181,6 +185,35 @@ async function readSpreadsheet(
   };
 }
 
+// D-134: website, country and city for the new payors and providers, and the country of a new account's bank
+// (returned). Extra information only: when it can't be found the import goes on without it.
+async function addDetails(
+  db: Database,
+  userId: string,
+  runId: string,
+  result: Staged,
+  institution: string | null,
+): Promise<string | null> {
+  try {
+    const items = newEntityItems(result).slice(0, DETAILS_MAX);
+    const bank: BrandItem[] = institution
+      ? [{ kind: "bank", name: institution, category: null, descriptions: [] }]
+      : [];
+    const { details } = await findBrandDetails(db, userId, [...bank, ...items], runId);
+    const byKey = new Map(items.map((item, i) => [item.key, details[bank.length + i]!]));
+    for (const e of result.entities) {
+      const d = byKey.get(e.key);
+      if (!d) continue;
+      e.detailsChecked = true;
+      if (hasDetails(d)) e.details = d;
+    }
+    return bank.length ? (details[0]?.country ?? null) : null;
+  } catch (error) {
+    console.error("[imports/addDetails]", error instanceof Error ? error.message : "unknown error");
+    return null;
+  }
+}
+
 async function defaultCurrency(db: Database, userId: string): Promise<string> {
   const [latest] = await db
     .select({ currency: account.currency })
@@ -281,9 +314,11 @@ export async function runImport(
       }
     }
     const result = stage(extracted, { uploadDate, payors, providers, existingKeys: keys });
+    const country = await addDetails(db, userId, runId, result, match ? null : detected.institution);
     await saveStaging(db, jobId, {
       account: {
         ...detected,
+        country,
         kind: extracted.account?.kind ?? "other",
         suggestedName: suggestedAccountName(detected, job.fileName),
         matchId: match?.id ?? null,

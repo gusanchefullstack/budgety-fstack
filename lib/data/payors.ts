@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
 import { payor, transaction, type Payor } from "@/db/schema";
 import type { PayorCategory } from "@/lib/domain/entities";
@@ -86,7 +86,11 @@ export async function updatePayor(
 ): Promise<Payor | null> {
   const [row] = await db
     .update(payor)
-    .set(input)
+    .set({
+      ...input,
+      // D-134: under a new name, its details can be looked up again.
+      detailsCheckedAt: sql`case when ${payor.name} = ${input.name} then ${payor.detailsCheckedAt} end`,
+    })
     .where(and(eq(payor.id, id), eq(payor.userId, userId)))
     .returning();
   return row ?? null;
