@@ -409,6 +409,17 @@ export function applyMapping(
       const { cents, marked } = parseMarkedAmount(cell(r, m.amountColumn), m.decimalSeparator);
       return !marked && cents !== null && cents < 0;
     });
+  // When a column marks only one direction ("450.00 CR" next to plain "450.00"), the plain amounts are
+  // the other direction, whatever the model said about negatives.
+  const markers = { CR: 0, DR: 0 };
+  if (m.amountColumn !== null)
+    for (const r of rows) {
+      const marker = cell(r, m.amountColumn).match(/(?:^|[\d\s.])(CR|DR)\.?$|^(CR|DR)\.?\s/i);
+      const word = (marker?.[1] ?? marker?.[2])?.toUpperCase() as "CR" | "DR" | undefined;
+      if (word) markers[word]++;
+    }
+  const unmarkedSign: 1 | -1 | null =
+    markers.CR > 0 && markers.DR === 0 ? -1 : markers.DR > 0 && markers.CR === 0 ? 1 : null;
   // A type column counts only when its cells are mostly debit/credit words: a category or status
   // column picked by mistake would otherwise make every row unreadable.
   const typeCells = rows
@@ -438,7 +449,8 @@ export function applyMapping(
           const direction = typeDirection(cell(row, m.typeColumn));
           // An unknown type never gets a guessed sign: wrong signs look plausible in the review.
           cents = direction === null ? null : direction * Math.abs(cents);
-        } else if (m.negativeAmountMeans === "money_in") cents = -cents;
+        } else if (unmarkedSign !== null) cents = unmarkedSign * Math.abs(cents);
+        else if (m.negativeAmountMeans === "money_in") cents = -cents;
       }
     } else {
       const outAmount = parseMarkedAmount(cell(row, m.withdrawalColumn), m.decimalSeparator);

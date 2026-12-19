@@ -58,7 +58,8 @@ day, month and year, not the separator: 12-16-2026 and 12.16.2026 are MM/DD/YYYY
 DD/MM/YYYY. Use "other" only when the dates are not numbers (for example "16 Dec 2026"). When there is one amount column
 whose values are all unsigned and another column says which way each goes (DR/CR, Debit/Credit), give that
 column as the type column; otherwise leave it null. Lines above the table (titles, account summaries) have
-already been removed.
+already been removed. A card export often lists charges as plain positive amounts and payments
+as negative ones (or marks them CR): then a negative amount means money in.
 
 ## Counterparties
 
