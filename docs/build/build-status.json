@@ -1903,6 +1903,11 @@
       "id": "D-134",
       "text": "AI suggests websites, countries and cities for payors and providers; the user reviews them",
       "status": "Decided"
+    },
+    {
+      "id": "D-135",
+      "text": "The eve agents stay on Vercel (Pro) until the user decides otherwise",
+      "status": "Decided"
     }
   ],
   "deployments": [

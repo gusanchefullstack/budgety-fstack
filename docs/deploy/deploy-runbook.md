@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | Local dev | your machine | http://localhost:3000 | `pnpm dev` | Neon dev branch (`ep-noisy-lab…`), `.env.local` | $0 |
 | Preview | Vercel `iad1` (Washington, D.C.) | `https://budgety-fstack-git-<branch>-gustavo-sanchezs-projects.vercel.app` (Vercel Authentication) | every push to a PR branch | Neon `ci` branch (`ep-muddy-mode…`) + its Neon Auth (D-128) | included |
-| Production | Vercel `iad1` + Neon `main` (AWS us-east-1) | https://budgety.gustavosanchez.dev (`budgety-fstack.vercel.app` redirects here, 308) | merge to `main` | Neon `main` (`ep-billowing-wildflower…`) + Neon Auth, Vercel Blob (private), schedule `daily-dispatch` (09:00 UTC) | Vercel Pro $20 (D-132, launch month) · Neon, Resend, PostHog free tiers · Claude capped at $10 (`AI_MONTHLY_CAP_USD`) · Plaid sandbox, Google Maps and ElevenLabs within free allowances |
+| Production | Vercel `iad1` + Neon `main` (AWS us-east-1) | https://budgety.gustavosanchez.dev (`budgety-fstack.vercel.app` redirects here, 308) | merge to `main` | Neon `main` (`ep-billowing-wildflower…`) + Neon Auth, Vercel Blob (private), schedule `daily-dispatch` (09:00 UTC) | Vercel Pro $20 (D-132, D-135) · Neon, Resend, PostHog free tiers · Claude capped at $10 (`AI_MONTHLY_CAP_USD`) · Plaid sandbox, Google Maps and ElevenLabs within free allowances |
 
 Vercel team: `gustavo-sanchezs-projects` (Pro). Project: `budgety-fstack`.
 
@@ -53,7 +53,7 @@ Outside env vars:
 
 Project settings that live only in Vercel (not in the repo): environment variables, the custom domain and the `budgety-fstack.vercel.app` → custom domain redirect, Deployment Protection (Vercel Authentication on all except custom domains), and the automation bypass secret.
 
-**Function limit:** the five eve agents deploy as services that need at least 9 functions; the app itself needs 4. That exceeds Hobby's 12 per deployment, so the team is on Pro (D-132). Before going back to Hobby, replace eve with direct Claude calls, or every deploy fails with `exceeded_serverless_functions_per_deployment`.
+**Function limit:** the five eve agents deploy as services that need at least 9 functions; the app itself needs 4. That exceeds Hobby's 12 per deployment, so the team is on Pro (D-132) for as long as the agents stay (D-135). Before going back to Hobby, replace eve with direct Claude calls, or every deploy fails with `exceeded_serverless_functions_per_deployment`.
 
 ## Deploy
 **Preview** (automatic): push a branch and open a PR. Vercel builds it against the Neon `ci` branch, and CI runs lint, typecheck, unit, integration, e2e and build.

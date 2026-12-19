@@ -4,7 +4,7 @@
 > Changes from previous version: brought in line with the running system after P0–P9 and the first releases: Vercel Pro (D-132), eve agents as services (D-078), voice by speech-to-text (D-120), Plaid through Server Actions (D-126, D-127), Offer Scout by direct API calls (D-122), private schedule (D-119), previews on the Neon `ci` branch (D-128), CSP (D-129), statement reading rules (D-104, D-133), brand details (D-134), and the build decisions D-076 to D-125 that were pending here. What was planned but isn't in place is listed in § 11.1.
 
 ## 1. Summary
-Budgety is a **modular monolith**: one Next.js 16 App Router app on **Vercel Pro** in US East (D-052, D-056; Pro for the launch month because the agents exceed Hobby's 12 functions, D-132). The pure business rules (period rules, buckets, allocation, FX, metrics) live in `lib/domain/*`. Typed Drizzle queries scoped by user live in `lib/data/*`. Server Actions and route handlers stay thin. Data is in **Neon Postgres** (Free), with **Neon Auth** (managed Better Auth) for Google and email/password sign-in (D-053, D-054). Files go to private **Vercel Blob** and are deleted after extraction (D-055). There are eight AI agents, all on **Claude Haiku 5.5**: seven run on five **eve** services in the same repo, and the Offer Scout calls the Claude API directly (D-078, D-122). They are kept cheap by design: code computes the figures and the AI only explains (D-058); the Offer Scout fetches known pages before it searches (D-057); a hard **$10/month AI cap** applies, and non-essential AI pauses at 80% (D-069). One daily dispatcher runs every scheduled job (D-063). There are three environments: local dev, a Vercel preview per PR on the shared Neon `ci` branch, and prod (D-064, D-128). GitHub Actions checks every PR with unit, integration and e2e tests (D-065, D-066). Everything except Claude tokens and the Vercel Pro month ($20, D-132) runs on free tiers (D-050). Live since 2026-12-18 at budgety.gustavosanchez.dev.
+Budgety is a **modular monolith**: one Next.js 16 App Router app on **Vercel Pro** in US East (D-052, D-056; Pro because the agents exceed Hobby's 12 functions, D-132, D-135). The pure business rules (period rules, buckets, allocation, FX, metrics) live in `lib/domain/*`. Typed Drizzle queries scoped by user live in `lib/data/*`. Server Actions and route handlers stay thin. Data is in **Neon Postgres** (Free), with **Neon Auth** (managed Better Auth) for Google and email/password sign-in (D-053, D-054). Files go to private **Vercel Blob** and are deleted after extraction (D-055). There are eight AI agents, all on **Claude Haiku 5.5**: seven run on five **eve** services in the same repo, and the Offer Scout calls the Claude API directly (D-078, D-122). They are kept cheap by design: code computes the figures and the AI only explains (D-058); the Offer Scout fetches known pages before it searches (D-057); a hard **$10/month AI cap** applies, and non-essential AI pauses at 80% (D-069). One daily dispatcher runs every scheduled job (D-063). There are three environments: local dev, a Vercel preview per PR on the shared Neon `ci` branch, and prod (D-064, D-128). GitHub Actions checks every PR with unit, integration and e2e tests (D-065, D-066). Everything except Claude tokens and Vercel Pro ($20 a month, D-132) runs on free tiers (D-050). Live since 2026-12-18 at budgety.gustavosanchez.dev.
 
 ## 2. Context and quality attributes
 
@@ -481,7 +481,7 @@ Rollback: Vercel "Instant Rollback" to the previous deployment (schema stays com
 ## 10. Cost estimate
 | Item | ENV-staging / month | ENV-prod at launch / month | ENV-prod at 12 months / month | Source |
 |---|---|---|---|---|
-| Vercel (app, functions, Blob, schedules) | n/a (no staging) | $20 Pro for the launch month (D-132) | $0 on Hobby once the eve agents are replaced, else $20 | vercel.com/pricing |
+| Vercel (app, functions, Blob, schedules) | n/a (no staging) | $20 Pro while the eve agents stay (D-135) | $0 on Hobby once the eve agents are replaced, else $20 | vercel.com/pricing |
 | Neon Free (DB + Auth) | n/a | $0 | $0 (≈ 200 MB of 1 GB) | neon.com/pricing |
 | Claude API | n/a | ≈ $1.78 | ≈ $17.80 uncapped → **$10 cap** | platform.claude.com pricing |
 | Resend Free | n/a | $0 | $0 (~15 digests/day + resets, of 100/day) | resend.com/pricing |
@@ -502,7 +502,7 @@ What breaks first as load grows: (1) the AI cap above ≈ 45 active users (non-e
 | R-02 | Neon Auth capabilities | Resolved | Each Neon branch has its own Neon Auth instance and users. Production uses its own Google client and Resend as the sender; its trusted domain must be the live site, or sign-up is refused. |
 | R-03 | Statement extraction accuracy on Haiku 5.5 | Mostly resolved | Spike and P6 passed; a real Citi CSV first read 0 of 406 rows and now reads all 406 after D-133. Formats not seen yet can still fail, with the reason shown |
 | R-04 | AI cap reached above ≈ 45 users (at 100: pause ≈ day 14, essential AI stops ≈ day 25) | Features pause | Owner alerts; documented levers (raise the cap, Scout option C) |
-| R-05 | Vercel Hobby is for non-commercial use and allows 12 functions per deployment | Deploys refused | On Pro for the launch month (D-132); see § 11.1 |
+| R-05 | Vercel Hobby is for non-commercial use and allows 12 functions per deployment | Deploys refused | On Pro while the eve agents stay (D-132, D-135) |
 | R-06 | Google Maps needs a billing account; misconfigured quotas could incur charges | Unexpected cost | Per-API daily quotas + budget alert of $1 in Google Cloud; Places cache |
 | R-07 | Frankfurter coverage for some currencies/dates | Unallocatable foreign transactions | Fallback rule (§ 5.1); manual rate entry as a later option |
 | R-08 | Neon Free restore window may be short | Data recovery limits | Check in deploy; accept for MVP |
@@ -514,7 +514,7 @@ What breaks first as load grows: (1) the AI cap above ≈ 45 active users (non-e
 ### 11.1 Planned, not in place
 | Item | Today | Next step |
 |---|---|---|
-| eve agents on Hobby | Five services need at least 9 functions and the app 4, over Hobby's 12, so the team is on Pro (D-132) | Before the Pro month ends, replace them with direct Claude calls from the app (supersedes D-078 then) |
+| eve agents on Hobby | Five services need at least 9 functions and the app 4, over Hobby's 12, so the team is on Pro (D-132) | They stay, on Pro, until the user decides otherwise (D-135). Replacing them with direct Claude calls would allow Hobby again |
 | Required checks on `main` | CI runs on every PR, but `main` has no branch protection | Turn it on in GitHub |
 | `report_exported` event (AC-27.1) | Defined, never sent | Send it from the PDF route |
 | AI-paused message on the analyst pages (AC-28.3) | Built; the pause itself is tested, the page message isn't | Add an e2e test |
@@ -591,5 +591,5 @@ ui-registry.md       # living component registry (constitution)
 | D-128 | Previews | Neon `ci` branch |
 | D-129 | CSP | In `next.config.ts`, without nonces |
 | D-130, D-131 | Launch | P9 features on; smoke bypass secret |
-| D-132 | Vercel plan | Pro for the launch month |
+| D-132, D-135 | Vercel plan | Pro while the eve agents stay |
 | D-134 | Brand details | AG-07 suggests websites, checked in code, reviewed by the user |
