@@ -167,10 +167,34 @@ const cell = (row: string[], index: number | null) => (index === null ? "" : (ro
 
 // Every row through the mapping. A row with neither a date nor an amount is a header or footer and is
 // skipped; one with only one of them counts as unreadable.
+// The day/month order the date column actually supports. The model's format label describes separators
+// too (a Citi export writes 12-16-2026, which it may call "other"), so the label is only a hint: when it
+// reads fewer dates than the other order would, the column decides. Ties keep the label, then month first.
+export function resolveDateFormat(values: string[], hint: DateFormat): DateFormat {
+  const reads = (f: DateFormat) => values.filter((v) => parseDate(v, f) !== null).length;
+  const hinted = hint === "other" ? 0 : reads(hint);
+  const monthFirst = reads("MM/DD/YYYY");
+  const dayFirst = reads("DD/MM/YYYY");
+  if (hint !== "other" && hinted >= monthFirst && hinted >= dayFirst) return hint;
+  if (monthFirst === 0 && dayFirst === 0) return hint;
+  return dayFirst > monthFirst ? "DD/MM/YYYY" : "MM/DD/YYYY";
+}
+
 export function applyMapping(
   rows: string[][],
-  m: ColumnMapping,
-): { rows: ExtractedRow[]; unreadable: number } {
+  mapping: ColumnMapping,
+): { rows: ExtractedRow[]; unreadable: number; dateFormat: DateFormat } {
+  const body = rows.slice(mapping.hasHeader ? 1 : 0);
+  const m: ColumnMapping =
+    mapping.dateColumn === null
+      ? mapping
+      : {
+          ...mapping,
+          dateFormat: resolveDateFormat(
+            body.map((r) => cell(r, mapping.dateColumn)),
+            mapping.dateFormat,
+          ),
+        };
   const out: ExtractedRow[] = [];
   let unreadable = 0;
   const valid = (i: number | null) => i === null || (Number.isInteger(i) && i >= 0 && i < 100);
@@ -179,8 +203,8 @@ export function applyMapping(
     ![m.dateColumn, m.descriptionColumn, m.amountColumn, m.withdrawalColumn, m.depositColumn].every(valid) ||
     (m.amountColumn === null && m.withdrawalColumn === null && m.depositColumn === null)
   )
-    return { rows: [], unreadable: Math.max(0, rows.length - (m.hasHeader ? 1 : 0)) };
-  for (const row of rows.slice(m.hasHeader ? 1 : 0)) {
+    return { rows: [], unreadable: body.length, dateFormat: m.dateFormat };
+  for (const row of body) {
     const date = parseDate(cell(row, m.dateColumn), m.dateFormat);
     let cents: number | null;
     if (m.amountColumn !== null) {
@@ -204,7 +228,7 @@ export function applyMapping(
       category: null,
     });
   }
-  return { rows: out, unreadable };
+  return { rows: out, unreadable, dateFormat: m.dateFormat };
 }
 
 // ── PDFs ─────────────────────────────────────────────────────────────────────────────────────────────

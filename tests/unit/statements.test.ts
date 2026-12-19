@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyMapping,
+  resolveDateFormat,
   cleanStatement,
   cutoffDate,
   dedupeKey,
@@ -106,6 +107,39 @@ describe("applyMapping", () => {
       { ...mapping, amountColumn: null, withdrawalColumn: 2, depositColumn: 3 },
     );
     expect(rows.map((r) => r.cents)).toEqual([-120000, 2000]);
+  });
+
+  it("reads a Citi export (Status, dashed dates, Debit/Credit) even when the model calls the dates 'other'", () => {
+    const citi = [
+      ["Status", "Date", "Description", "Debit", "Credit"],
+      ["Cleared", "12-16-2026", "PGANDE WEB ONLINE", "73.20", "", ""],
+      ["Cleared", "12-15-2026", "UBER *TRIP", "7.00", "", ""],
+      ["Cleared", "12-01-2026", "ACME PAYROLL", "", "3000.00", ""],
+    ];
+    const result = applyMapping(citi, {
+      ...mapping,
+      dateColumn: 1,
+      dateFormat: "other",
+      descriptionColumn: 2,
+      amountColumn: null,
+      withdrawalColumn: 3,
+      depositColumn: 4,
+    });
+    expect(result.dateFormat).toBe("MM/DD/YYYY");
+    expect(result.unreadable).toBe(0);
+    expect(result.rows.map((r) => [r.date, r.cents])).toEqual([
+      ["2026-12-16", -7320],
+      ["2026-12-15", -700],
+      ["2026-12-01", 300000],
+    ]);
+  });
+
+  it("lets the date column overrule a wrong day/month order, and keeps the hint when both read", () => {
+    expect(resolveDateFormat(["16/12/2026", "03/12/2026"], "MM/DD/YYYY")).toBe("DD/MM/YYYY");
+    expect(resolveDateFormat(["12/16/2026", "12/03/2026"], "DD/MM/YYYY")).toBe("MM/DD/YYYY");
+    expect(resolveDateFormat(["03/04/2026", "05/06/2026"], "DD/MM/YYYY")).toBe("DD/MM/YYYY");
+    expect(resolveDateFormat(["03/04/2026"], "other")).toBe("MM/DD/YYYY");
+    expect(resolveDateFormat(["16 Dec 2026"], "other")).toBe("other");
   });
 
   it("flips the sign when negative means money in (card exports)", () => {

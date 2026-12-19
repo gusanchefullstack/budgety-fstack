@@ -38,7 +38,7 @@ async function meter(
   runId: string,
   step: string,
   usage: AgentUsage,
-  summary: Record<string, string | number | boolean>,
+  summary: Record<string, string | number | boolean | null | Record<string, number | null>>,
 ): Promise<void> {
   const cost = costUsd(usage.tokensIn, usage.tokensOut);
   await addToAppCounter(db, aiSpendKey(new Date()), cost);
@@ -127,8 +127,23 @@ async function readSpreadsheet(
   if (rows.length < 2) throw new Error("no rows");
   const extractor = documentExtractor();
   const { mapping, usage } = await extractor.mapColumns({ sample: sampleText(rows) });
-  await meter(db, userId, runId, "columns", usage, { rows: rows.length, format: kind });
   const mapped = applyMapping(rows, mapping);
+  // The mapping's outcome, without contents: enough to tell from the log why a file read nothing.
+  await meter(db, userId, runId, "columns", usage, {
+    rows: rows.length,
+    format: kind,
+    columns: {
+      date: mapping.dateColumn,
+      description: mapping.descriptionColumn,
+      amount: mapping.amountColumn,
+      withdrawal: mapping.withdrawalColumn,
+      deposit: mapping.depositColumn,
+    },
+    dateFormat: mapping.dateFormat,
+    dateFormatUsed: mapped.dateFormat,
+    read: mapped.rows.length,
+    unreadable: mapped.unreadable,
+  });
 
   // One line per distinct description and direction, in batches.
   const lines = new Map<string, { description: string; direction: "in" | "out" }>();
