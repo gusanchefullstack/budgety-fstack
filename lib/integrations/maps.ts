@@ -19,8 +19,16 @@ const FAKE_POINT = { lat: 40.7484, lng: -73.9857 };
 
 type GeocodeResponse = {
   status: string;
+  error_message?: string;
   results: { address_components: GeocodeComponent[]; geometry: { location: { lat: number; lng: number } } }[];
 };
+
+// ZERO_RESULTS is a normal "nothing there"; any other non-OK status (REQUEST_DENIED for a refused key,
+// OVER_QUERY_LIMIT, …) is a setup or quota problem and goes to the server logs, without the key.
+function logIfFailed(api: string, status: string, message?: string): void {
+  if (status !== "OK" && status !== "ZERO_RESULTS")
+    console.error(`[maps] ${api} ${status}: ${message ?? ""}`);
+}
 
 async function getJson<T>(url: URL): Promise<T> {
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -34,6 +42,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<Address 
   url.searchParams.set("latlng", `${lat},${lng}`);
   url.searchParams.set("key", requireEnv("GOOGLE_MAPS_SERVER_KEY"));
   const data = await getJson<GeocodeResponse>(url);
+  logIfFailed("reverse geocode", data.status, data.error_message);
   const first = data.results[0];
   if (data.status !== "OK" || !first) return null;
   return addressFromGeocode(first.address_components, lat, lng);
@@ -47,6 +56,7 @@ export async function geocodeAddress(address: Address): Promise<Address | null> 
   url.searchParams.set("address", query);
   url.searchParams.set("key", requireEnv("GOOGLE_MAPS_SERVER_KEY"));
   const data = await getJson<GeocodeResponse>(url);
+  logIfFailed("geocode", data.status, data.error_message);
   const first = data.results[0];
   if (data.status !== "OK" || !first) return null;
   // Keep what the user typed; only add the coordinates.
@@ -59,6 +69,7 @@ export async function timezoneAt(lat: number, lng: number, now: Date): Promise<s
   url.searchParams.set("location", `${lat},${lng}`);
   url.searchParams.set("timestamp", String(Math.floor(now.getTime() / 1000)));
   url.searchParams.set("key", requireEnv("GOOGLE_MAPS_SERVER_KEY"));
-  const data = await getJson<{ status: string; timeZoneId?: string }>(url);
+  const data = await getJson<{ status: string; timeZoneId?: string; errorMessage?: string }>(url);
+  logIfFailed("timezone", data.status, data.errorMessage);
   return data.status === "OK" && data.timeZoneId ? data.timeZoneId : null;
 }

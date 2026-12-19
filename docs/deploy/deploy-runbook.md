@@ -30,7 +30,8 @@ Names only. Values live in Vercel (Production and Preview) and in git-ignored lo
 | `ENCRYPTION_KEY` | Encrypts Plaid access tokens at rest | prod, preview (different values) | Vercel (sensitive). Rotating it orphans stored bank links: users must reconnect |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email | prod, preview | Vercel |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | Analytics and usage reads | prod, preview | Vercel |
-| `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, `GOOGLE_MAPS_SERVER_KEY` | Map pin, Places | prod, preview | Vercel. The browser key is restricted to the site's domains |
+| `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` | The map in the browser | prod, preview | Vercel. Website restriction: the site's domains (+ localhost) |
+| `GOOGLE_MAPS_SERVER_KEY` | Geocoding, Time Zone, Places (New), called from the server | prod, preview | Vercel. **A separate key**: no application restriction (Google refuses referrer-restricted keys from servers), API restriction to those three APIs |
 | `NEXT_PUBLIC_LOGO_DEV_TOKEN` | Merchant logos | prod, preview | Vercel |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` (`sandbox`) | Bank links | prod, preview | Vercel |
 | `ELEVENLABS_API_KEY` | Voice input | prod, preview | Vercel |
@@ -97,3 +98,4 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-18 | Preview | `bbf8c17` (deploy-prod) | — | Failed | Hobby function limit (12) exceeded by the eve agents; team moved to Pro (D-132) |
 | 2026-12-18 | Preview | `4bf289a` (deploy-prod) | 0000–0010 already on `ci` | Smoke passed (3/3) | CSP allows the Vercel toolbar on previews |
 | 2026-12-18 | Production | `4f83396` (merge of PR #12), `dpl_Bn39vCVKxZBvzBz9Bq5HoGctxsEd` | 0000–0010 applied to Neon `main` | Smoke passed (2 passed, 1 skipped) | First release. Sign-up first refused (`INVALID_ORIGIN`) until the trusted domain was fixed. No earlier production deployment to roll back to |
+| 2026-12-19 | Production | `f94a5e3` (redeploy), `dpl_AMutE9hhnAhektkAvusmKk8eEPtt` | — | Address lookup checked in the live app | New server-only Google key: the shared key's website restriction made Google refuse geocoding, timezone and Places from the server |
