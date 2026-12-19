@@ -61,6 +61,7 @@ export default defineConfig({
           // Every paid or shared service runs as a deterministic fake (D-079): no Claude, Maps, Blob or email.
           INTEGRATIONS_MODE: "fake",
           ANTHROPIC_API_KEY: "",
+          AI_MONTHLY_CAP_USD: "10",
           GOOGLE_MAPS_SERVER_KEY: "",
           NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: "",
           BLOB_READ_WRITE_TOKEN: "",

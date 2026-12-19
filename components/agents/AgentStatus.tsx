@@ -13,7 +13,8 @@ export function AiPausedNotice({ stopped, detail }: { stopped: boolean; detail?:
       <PauseCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="flex flex-col gap-1">
         <p className="font-medium">{AI_PAUSED_MESSAGE}</p>
-        <p className="text-muted-foreground">
+        {/* Not muted: muted text on the tinted background falls below 4.5:1. */}
+        <p>
           {detail ??
             (stopped
               ? "This month's AI budget is used up, so Refresh is off too. The last result stays below."

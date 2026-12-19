@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { eventSchemas, validateEventProperties } from "@/lib/analytics/events";
+import { REPORTS } from "@/lib/domain/reports";
 
 describe("AC-27.1 key events are defined", () => {
   it("has a schema for every key event", () => {
@@ -27,6 +28,11 @@ describe("AC-27.1 key events are defined", () => {
 
 describe("AC-27.2 no amounts, account numbers, names or free text in event properties", () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+  it("accepts every report the app can export", () => {
+    for (const { code } of Object.values(REPORTS))
+      expect(validateEventProperties("report_exported", { report: code })).toEqual({ report: code });
+  });
 
   it("accepts whitelisted properties", () => {
     expect(validateEventProperties("budget_created", { mode: "manual" })).toEqual({ mode: "manual" });
