@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.2 · architecture-design-draft-0.3 · no Figma design (D-048)
+> Built from: specs-draft-0.2 · architecture-design-draft-0.4 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -150,11 +150,11 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-26.2 | F-26 | e2e › agents › AC-26.2 Offers tab lists each offer | pass |
 | AC-26.3 | F-26 | unit › offerScout › AC-26.3 digest content; integration › p9 › AC-26.3 one digest a week | pass |
 | AC-26.4 | F-26 | e2e › agents › AC-26.4 star providers message | pass |
-| AC-27.1 | F-27 | unit tests/unit/analyticsEvents.test.ts › AC-27.1 | partial |
+| AC-27.1 | F-27 | unit tests/unit/analyticsEvents.test.ts › AC-27.1; integration reportExport.test › AC-27.1 report_exported | pass |
 | AC-27.2 | F-27 | unit tests/unit/analyticsEvents.test.ts › AC-27.2 | pass |
-| AC-28.1 | F-28 | e2e › Needs-review alert on dashboard; integration p8 › syncWarningAlerts; e2e › agents › AC-28.1 offer alert on dashboard | pass |
+| AC-28.1 | F-28 | e2e › Needs-review alert on dashboard; integration p8 › syncWarningAlerts; e2e › agents › AC-28.1 offer alert on dashboard, with and without a budget (D-138) | pass |
 | AC-28.2 | F-28 | e2e › AC-28.2 dismissed and stays dismissed; integration p8 › dismissed alert stays dismissed | pass |
-| AC-28.3 | F-28 | integration p8 › paused at 80%, stopped at cap; unit › aiState thresholds; integration › p9 › offers raise alerts; scout paused at 80% | partial |
+| AC-28.3 | F-28 | integration p8 › paused at 80%, stopped at cap; unit › aiState thresholds; integration › p9 › offers raise alerts; scout paused at 80%; e2e agents.spec › AC-28.3 paused message on four pages; component aiPaused.test | pass |
 
 ## Spikes
 | Spike | Question | Result | Decision |
@@ -165,13 +165,14 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | Synthetic run 2026-12-17 (D-101), through AG-07 on the dev server, run twice: 3 PDF layouts (US checking with withdrawal/deposit columns; card statement with no-year dates across New Year and "CR" credits; 3-page EUR statement with comma decimals and carry-over lines) and their CSVs. PDFs: 134/134 transactions with the right date, amount and sign, none missed or extra, account, period and both balances right on all 3, 133/134 descriptions exact, counterparties 134/134. CSV column mapping (header + 8 rows, code parses the rest): 3/3 right, 134/134 rows. Cost: PDF ≈ 3.5k input tokens per page, $0.002–0.005 per statement, 10–22 s; CSV ≈ $0.0006, 2–4 s. Re-run: `node spikes/r03/run.mjs [folder]` (real statements in the git-ignored spikes/r03/real/) | PDFs go in chunks of ≤ 5 pages, sent in parallel (well under the 100k guardrail, keeps a 12-month PDF under a minute); keep "CSV/XLSX recommended" (AC-19.8). Real statements still to run (D-101) |
 
 ## Phase log
-### After launch — 2026-12-19 (PRs #13–#20, all live)
+### After launch — 2026-12-19 (PRs #13–#21, all live)
 - **Uploads (PR #15):** the launch CSP blocked browser uploads to Vercel Blob. Uploads now show progress and stop after 2 minutes.
 - **Statement reading (PRs #17, #18, D-133):** a real Citi CSV read 0 of 406 rows because the model's date label was trusted. Code now reads the date order, decimals and signs from the data, removes lines above the table, and says why a file read nothing. 12 synthetic bank formats are covered by unit tests; the real agent mapped all 12.
 - **Brand details (PR #19, D-134):** AG-07 suggests a website, country and city for new payors and providers, shown in the import review and in "Complete details". Migration 0011. Live check on 32 made-up names: 18 right, 1 missed, 0 wrong, 13 correctly blank.
 - **Checked in production:** the same file imported again: 406 rows, 0 unreadable, 0 duplicates; 58 of 119 providers and 4 of 4 payors have a website; no runtime errors.
 - **Favicon:** the Next.js default is replaced by the app's piggy bank (`app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`), drawn from the same lucide icon and the light `--primary` color as `components/brand/Logo.tsx`.
-- **Known gaps:** listed in the architecture draft 0.3, § 11.1.
+- **Gaps closed (branch `close-gaps`):** exporting a report sends `report_exported` (its whitelist also lacked R7, so Money flow exports would have been dropped); the AI-paused message is tested on Analyzer, Forecast, Advice and Offers, which showed its detail text was too faint (4.34:1), now fixed; alerts show without a budget (D-138).
+- **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
 ### P9 — plan (2026-12-18)
 Branch `p9-integrations` from `p8-agents`. Screens first on sample data for the user's check (D-037), then wired in four slices, each a checkpoint: (1) Places suggestions, (2) Offer Scout, Offers tab and weekly digest, (3) Plaid Sandbox import, (4) voice input. Every integration has a deterministic fake for CI and e2e (D-079, D-121) and a feature flag (`FEATURE_OFFERS`, `FEATURE_PLAID`, `FEATURE_VOICE`) so it can ship dark. Decisions: D-120 – D-124.
