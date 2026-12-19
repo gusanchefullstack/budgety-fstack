@@ -8,7 +8,7 @@ import { daysBetween, isIsoDate, maxDate, minDate, type IsoDate } from "./dates"
 export const reportIds = ["r1", "r2", "r3", "r4", "r5", "r6", "r7"] as const;
 export type ReportId = (typeof reportIds)[number];
 
-export const REPORTS: Record<ReportId, { code: string; title: string; description: string }> = {
+export const REPORTS: Record<ReportId, { code: Uppercase<ReportId>; title: string; description: string }> = {
   r1: {
     code: "R1",
     title: "Budget vs actual",

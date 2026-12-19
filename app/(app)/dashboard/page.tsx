@@ -13,6 +13,7 @@ import {
 import { recentAgentResults } from "@/lib/data/agentResults";
 import { activeAlerts, needsReviewDismissedAt } from "@/lib/data/alerts";
 import { recentImports } from "@/lib/data/imports";
+import type { AlertView } from "@/lib/domain/agentViews";
 import { formatDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/domain/entities";
 import { transactionTitle } from "@/lib/domain/transactions";
@@ -50,18 +51,44 @@ export default async function DashboardPage(): Promise<ReactNode> {
   ]);
   const recent = recentActivity(recentTx, imports, RECENT_ACTIVITY_LIMIT, agentRuns);
 
+  const needsReview = counts.review;
+  const allAlerts: AlertView[] = [
+    ...(needsReview > reviewDismissed
+      ? [
+          {
+            id: "needs-review",
+            kind: "needs_review" as const,
+            level: "info" as const,
+            title:
+              needsReview === 1 ? "1 transaction needs review" : `${needsReview} transactions need review`,
+            body: "Approve the suggested item or pick one yourself.",
+            href: "/transactions?tab=review",
+            createdAt: new Date(),
+          },
+        ]
+      : []),
+    ...alerts,
+  ];
+  const alertsCard = (
+    <AlertsCard enabled={profile.alertsInApp} alerts={allAlerts} needsReviewCount={needsReview} />
+  );
+
   if (!budget) {
     return (
-      <section className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
-        <WalletIcon aria-hidden className="size-10 text-muted-foreground" />
-        <h1 className="text-2xl font-semibold">Welcome to Budgety</h1>
-        <p className="max-w-md text-sm text-muted-foreground">
-          Plan what you expect to earn and spend, then record transactions to see how you&apos;re doing.
-        </p>
-        <Link href="/budgets/new" className={buttonVariants()}>
-          Create your first budget
-        </Link>
-      </section>
+      <div className="flex flex-col gap-6">
+        <section className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
+          <WalletIcon aria-hidden className="size-10 text-muted-foreground" />
+          <h1 className="text-2xl font-semibold">Welcome to Budgety</h1>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Plan what you expect to earn and spend, then record transactions to see how you&apos;re doing.
+          </p>
+          <Link href="/budgets/new" className={buttonVariants()}>
+            Create your first budget
+          </Link>
+        </section>
+        {/* D-138: offers don't need a budget; with no alerts the welcome stays alone. */}
+        {profile.alertsInApp && allAlerts.length > 0 ? alertsCard : null}
+      </div>
     );
   }
 
@@ -71,7 +98,6 @@ export default async function DashboardPage(): Promise<ReactNode> {
   const allocated = await allocatedTo(db, user.id, budget.id, chartRange);
   const money = (amount: string) => formatMoney(amount, budget.baseCurrency, locale);
   const num = Number;
-  const needsReview = counts.review;
 
   return (
     <section className="flex flex-col gap-6">
@@ -166,29 +192,7 @@ export default async function DashboardPage(): Promise<ReactNode> {
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <AlertsCard
-          enabled={profile.alertsInApp}
-          alerts={[
-            ...(needsReview > reviewDismissed
-              ? [
-                  {
-                    id: "needs-review",
-                    kind: "needs_review" as const,
-                    level: "info" as const,
-                    title:
-                      needsReview === 1
-                        ? "1 transaction needs review"
-                        : `${needsReview} transactions need review`,
-                    body: "Approve the suggested item or pick one yourself.",
-                    href: "/transactions?tab=review",
-                    createdAt: new Date(),
-                  },
-                ]
-              : []),
-            ...alerts,
-          ]}
-          needsReviewCount={needsReview}
-        />
+        {alertsCard}
         <Card>
           <CardHeader>
             <CardTitle>Over budget</CardTitle>

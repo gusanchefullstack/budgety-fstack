@@ -3,7 +3,7 @@
   "updated": "2026-12-19",
   "sources": {
     "specs": "specs-draft-0.2",
-    "architecture": "architecture-design-draft-0.3",
+    "architecture": "architecture-design-draft-0.4",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -1487,15 +1487,16 @@
       "id": "F-27",
       "name": "PostHog product event tracking",
       "phase": "P1",
-      "status": "in_progress",
-      "note": "report_exported is defined but never sent; the other nine events are captured.",
+      "status": "done",
+      "note": "",
       "criteria": [
         {
           "id": "AC-27.1",
           "text": "Key events are captured: `signed_up`, `logged_in`, `onboarding_step_completed`, `entity_created` (with type), `budget_created` (with mode), `transaction_created` (with source), …",
-          "status": "in_progress",
+          "status": "pass",
           "tests": [
-            "unit tests/unit/analyticsEvents.test.ts › AC-27.1"
+            "unit tests/unit/analyticsEvents.test.ts › AC-27.1",
+            "integration reportExport.test › AC-27.1 report_exported"
           ]
         },
         {
@@ -1512,8 +1513,8 @@
       "id": "F-28",
       "name": "In-app alerts (agent warnings, items needing review)",
       "phase": "P8",
-      "status": "in_progress",
-      "note": "Two gaps: users without a budget don't see the Alerts card, and the AI-paused message on the analyst pages has no test.",
+      "status": "done",
+      "note": "",
       "criteria": [
         {
           "id": "AC-28.1",
@@ -1522,9 +1523,9 @@
           "tests": [
             "e2e › Needs-review alert on dashboard",
             "integration p8 › syncWarningAlerts",
-            "e2e › agents › AC-28.1 offer alert on dashboard"
-          ],
-          "note": "Offers part arrives with the Offer Scout in P9"
+            "e2e › agents › AC-28.1 offer alert on dashboard",
+            "e2e agents.spec › D-138 offer alert without a budget"
+          ]
         },
         {
           "id": "AC-28.2",
@@ -1538,20 +1539,21 @@
         {
           "id": "AC-28.3",
           "text": "When the month's AI spend reaches 80% of the $10 cap, the Offer Scout and the weekly scheduled runs pause, and the Analyzer, Forecast and Advisor pages and the Offers tab show \"…",
-          "status": "in_progress",
+          "status": "pass",
           "tests": [
             "integration p8 › paused at 80%, stopped at cap",
             "unit › aiState thresholds",
-            "integration › p9 › offers raise alerts; scout paused at 80%"
-          ],
-          "note": "Offer Scout pause arrives in P9"
+            "integration › p9 › offers raise alerts; scout paused at 80%",
+            "e2e agents.spec › AC-28.3 paused message on four pages",
+            "component aiPaused.test"
+          ]
         }
       ]
     }
   ],
   "tests": {
     "last_run": "2026-12-19",
-    "where": "CI on PR #20",
+    "where": "CI on PR #21",
     "suites": [
       {
         "kind": "unit",
@@ -1918,6 +1920,11 @@
       "id": "D-137",
       "text": "Architecture and deployment diagrams in Mermaid, one source each",
       "status": "Decided"
+    },
+    {
+      "id": "D-138",
+      "text": "Alerts show on the dashboard without a budget",
+      "status": "Decided"
     }
   ],
   "deployments": [
@@ -1989,6 +1996,13 @@
       "env": "ENV-prod",
       "version": "69eddf8",
       "result": "smoke passed; new favicon (PR #20)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "dd57604",
+      "result": "smoke passed; documentation only (PR #21)",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2148,6 +2162,10 @@
     {
       "date": "2026-12-19 19:30",
       "text": "PR #20 live: new favicon; logical diagram corrected; built and deployed decisions marked as applied"
+    },
+    {
+      "date": "2026-12-19 21:00",
+      "text": "Last open criteria closed: report export event, AI-paused message test, alerts without a budget (D-138)"
     }
   ]
 }

@@ -254,9 +254,57 @@ test.describe("P9 Offer Scout (fake data in the DB)", () => {
     await expectNoAxeViolations(page);
     await expectFitsWidth(page);
 
-    // The Alerts card is on the dashboard of a user with a budget.
+    // D-138: without a budget, the alerts sit under the welcome.
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Welcome to Budgety" })).toBeVisible();
+    await expect(page.getByTestId("alert-offer")).toContainText("Member savings");
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+
     await seedBudget(id, prov!.id, nextYear);
     await page.goto("/dashboard");
     await expect(page.getByTestId("alert-offer")).toContainText("Member savings");
+  });
+});
+
+// AC-28.3 on the real pages. The month's spend is one app-wide counter, so this runs on one project only and
+// stays in the "paused" range (80% to 100% of the cap), where everything the other tests do still works.
+test.describe("AC-28.3 AI paused at 80% of the monthly cap", () => {
+  const spendKey = `ai_spend:${new Date().toISOString().slice(0, 7)}`;
+  let before: string | null = null;
+  const setSpend = async (value: string | null) => {
+    await query(`delete from usage_counter where user_id is null and key = $1`, [spendKey]);
+    if (value !== null)
+      await query(`insert into usage_counter (user_id, key, value) values (null, $1, $2)`, [spendKey, value]);
+  };
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "shared monthly counter"));
+
+  test("AC-28.3 the Analyzer, Forecast, Advice and Offers pages say AI is paused", async ({ page }) => {
+    await onboardedUser(page, "ai-paused");
+    const [row] = await query<{ value: string }>(
+      `select value from usage_counter where user_id is null and key = $1`,
+      [spendKey],
+    );
+    before = row?.value ?? null;
+    try {
+      await setSpend("8.5");
+      for (const path of ["/analyzer", "/forecast", "/advisor", "/advisor?tab=offers"]) {
+        await page.goto(path);
+        await expect(page.getByTestId("ai-paused"), path).toContainText(
+          "AI features paused until next month",
+        );
+        await expectNoAxeViolations(page);
+      }
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto("/analyzer");
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      await expect(page.getByTestId("ai-paused")).toBeVisible();
+      await expectNoAxeViolations(page);
+    } finally {
+      await setSpend(before);
+    }
+    await page.goto("/analyzer");
+    await expect(page.getByRole("heading", { name: "Analyzer" })).toBeVisible();
+    await expect(page.getByTestId("ai-paused")).toHaveCount(0);
   });
 });

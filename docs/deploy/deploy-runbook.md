@@ -1,5 +1,5 @@
 # Budgety — Deploy runbook
-> Based on: architecture-design-draft-0.3 · last updated 2026-12-19 by fstack-deploy
+> Based on: architecture-design-draft-0.4 · last updated 2026-12-19 by fstack-deploy
 
 ## Environments
 | Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |
@@ -138,6 +138,7 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-19 | Production | `38b6f3e` (PR #18), `dpl_89BhE8rfLah6pGLQHkvEbbR7idWB` | — | Real import read 406 of 406 rows; smoke test not run | More bank export formats (D-133) |
 | 2026-12-19 | Production | `cdac0bd` (PR #19), `dpl_E9ox57mgqdX6ob1jPAdfaCVY6Pmi` | 0011 applied to Neon `main` before the merge | Real import read 406 of 406 rows and no runtime errors; smoke test not run | Website, country and city suggestions (D-134) |
 | 2026-12-19 | Production | `69eddf8` (PR #20), `dpl_4mGXgiDNv1PbsiAnmETQ9QQtH8sC` | — | Smoke passed (2 passed, 1 skipped); the three icon files match the repo | New favicon, project records |
+| 2026-12-19 | Production | `dd57604` (PR #21), `dpl_H3iu5uzL2f9sSufqm3DQruYSfBqL` | — | Smoke passed (2 passed, 1 skipped) | Documentation only |
 
 ## Data changes by hand
 | Date | Env | What | Why |

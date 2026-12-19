@@ -1,10 +1,11 @@
 import { renderToBuffer } from "@react-pdf/renderer";
+import { captureServerEvent } from "@/lib/analytics/server";
 import { loadAppUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/data/db";
 import { reportInput } from "@/lib/data/reports";
 import { todayIn } from "@/lib/domain/dates";
 import { pdfFileName, reportPdfModel } from "@/lib/domain/reportPdf";
-import { buildReport, isReportId } from "@/lib/domain/reports";
+import { buildReport, isReportId, REPORTS } from "@/lib/domain/reports";
 import { requestLocale } from "@/lib/i18n/locale";
 import { reportDocument } from "@/lib/pdf/ReportDocument";
 
@@ -38,6 +39,7 @@ export async function GET(
     timeZone: profile.timezone ?? undefined,
   });
   const pdf = await renderToBuffer(reportDocument(model));
+  captureServerEvent(user.id, "report_exported", { report: REPORTS[id].code }); // AC-27.1
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",

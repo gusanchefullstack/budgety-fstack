@@ -371,6 +371,8 @@ test.describe("F-16 / F-18 / F-21 transactions", () => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Welcome to Budgety" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Create your first budget" })).toBeVisible();
+    // Outside every budget nothing needs review, and with no alerts the card stays away (D-138).
+    await expect(page.getByText("Alerts", { exact: true })).toHaveCount(0);
 
     const context = await browser.newContext();
     const other = await context.newPage();

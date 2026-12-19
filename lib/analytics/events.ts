@@ -14,7 +14,7 @@ export const eventSchemas = {
   import_completed: z
     .object({ source: z.enum(["statement", "plaid"]), format: z.enum(["csv", "xlsx", "pdf", "plaid"]) })
     .strict(),
-  report_exported: z.object({ report: z.enum(["R1", "R2", "R3", "R4", "R5", "R6"]) }).strict(),
+  report_exported: z.object({ report: z.enum(["R1", "R2", "R3", "R4", "R5", "R6", "R7"]) }).strict(),
   agent_run: z
     .object({
       agent: z.enum(["AG-01", "AG-02", "AG-03", "AG-04", "AG-05", "AG-06", "AG-07", "AG-08"]),

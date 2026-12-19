@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-19):** 26 of 28 features complete · 133 of 135 acceptance criteria verified by tests · 582 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-19):** 28 of 28 features complete · 135 of 135 acceptance criteria verified by tests · 582 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 
@@ -190,7 +190,7 @@ flowchart LR
 
 <!-- /fstack:diagram -->
 
-The [architecture document](docs/architecture/architecture-design-draft-0.3.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
+The [architecture document](docs/architecture/architecture-design-draft-0.4.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
 
 <a id="deployment"></a>
 
@@ -387,12 +387,10 @@ Tests never call Claude or any other vendor. Each acceptance criterion in the [s
 - [x] AI budget drafts, allocation, analysis, forecast and advice
 - [x] Offers, voice input and Plaid Sandbox
 - [x] Website and logo suggestions for payors and providers
-- [ ] Analytics event for exported reports
-- [ ] Test for the "AI paused" message on the analysis pages
 - [ ] Required CI checks before merging to `main`
 - [ ] Automatic clean-up of old AI logs and results
 
-The [architecture document](docs/architecture/architecture-design-draft-0.3.md#111-planned-not-in-place) has the full list of gaps.
+The [architecture document](docs/architecture/architecture-design-draft-0.4.md#111-planned-not-in-place) has the full list of gaps.
 
 <a id="what-i-learned"></a>
 
