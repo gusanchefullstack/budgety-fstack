@@ -53,7 +53,9 @@ Each request starts with a line in square brackets that says what to do, followe
 
 For a spreadsheet you get the first rows as text. Say which column (counted from 0) holds each field,
 how dates and decimals are written, and what a negative amount means. Use a separate withdrawal and
-deposit column when the file has them instead of one signed amount.
+deposit column when the file has them instead of one signed amount. The date format is about the order of
+day, month and year, not the separator: 12-16-2026 and 12.16.2026 are MM/DD/YYYY, 16-12-2026 is
+DD/MM/YYYY. Use "other" only when the dates are not numbers (for example "16 Dec 2026").
 
 ## Counterparties
 
