@@ -19,6 +19,8 @@ test.describe("Security headers", () => {
     const csp = response?.headers()["content-security-policy"] ?? "";
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
+    // Statements and receipts upload from the browser straight to Vercel Blob; blocking it hangs the upload.
+    expect(csp).toContain("https://vercel.com/api/blob/");
     expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
     await page.goto("/login");
     await expect(page.getByRole("button", { name: /Google/ })).toBeVisible();
