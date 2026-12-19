@@ -1,9 +1,9 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "sources": {
     "specs": "specs-draft-0.2",
-    "architecture": "architecture-design-draft-0.2",
+    "architecture": "architecture-design-draft-0.3",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -389,8 +389,8 @@
       "id": "F-07",
       "name": "Provider suggestions near home/job, and favorites",
       "phase": "P2",
-      "status": "ui_mocked",
-      "note": "Favorites real; suggestions are sample data until Places in P9 (AC-07.4).",
+      "status": "done",
+      "note": "Real Google Places suggestions in production.",
       "criteria": [
         {
           "id": "AC-07.1",
@@ -562,7 +562,8 @@
           "status": "pass",
           "tests": [
             "e2e entities.spec › F-10",
-            "integration p3 › create/edit"
+            "integration p3 › create/edit",
+            "integration brandDetails.test, e2e completeDetails.spec › D-134 suggested details"
           ]
         },
         {
@@ -608,7 +609,8 @@
           "status": "pass",
           "tests": [
             "e2e entities.spec › F-11",
-            "integration p3"
+            "integration p3",
+            "integration brandDetails.test, e2e completeDetails.spec › D-134 suggested details"
           ]
         },
         {
@@ -1127,7 +1129,8 @@
           "tests": [
             "unit: AC-19.1 groups counterparties…; AC-19.1 matches by the last 4 digits…",
             "integration: AC-19.1 … a CSV is read into a review",
-            "e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; an XLSX export … is read and imported"
+            "e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; an XLSX export … is read and imported",
+            "e2e completeDetails.spec › D-134 websites suggested in the review"
           ]
         },
         {
@@ -1182,7 +1185,8 @@
           "tests": [
             "unit: AC-19.7 keeps what was read and marks the rest partial",
             "integration: AC-19.7 a file that can't be read fails without creating anything",
-            "e2e: AC-19.7 a file that can't be read shows the failure"
+            "e2e: AC-19.7 a file that can't be read shows the failure",
+            "unit bankFormats.test › D-133 twelve bank export formats"
           ]
         },
         {
@@ -1248,8 +1252,8 @@
       "id": "F-21",
       "name": "Dashboard: budget execution, goal progress, warnings, recent activity",
       "phase": "P5",
-      "status": "in_progress",
-      "note": "Live data with charts (P7). Alerts and agent activity in P8.",
+      "status": "done",
+      "note": "Live data, charts, alerts and agent activity.",
       "criteria": [
         {
           "id": "AC-21.1",
@@ -1484,12 +1488,12 @@
       "name": "PostHog product event tracking",
       "phase": "P1",
       "status": "in_progress",
-      "note": "All 10 events whitelisted; signed_up and logged_in are captured in P1, the rest when their features ship.",
+      "note": "report_exported is defined but never sent; the other nine events are captured.",
       "criteria": [
         {
           "id": "AC-27.1",
           "text": "Key events are captured: `signed_up`, `logged_in`, `onboarding_step_completed`, `entity_created` (with type), `budget_created` (with mode), `transaction_created` (with source), …",
-          "status": "pass",
+          "status": "in_progress",
           "tests": [
             "unit tests/unit/analyticsEvents.test.ts › AC-27.1"
           ]
@@ -1509,12 +1513,12 @@
       "name": "In-app alerts (agent warnings, items needing review)",
       "phase": "P8",
       "status": "in_progress",
-      "note": "Analyzer and Needs-review alerts done; offers in P9",
+      "note": "Two gaps: users without a budget don't see the Alerts card, and the AI-paused message on the analyst pages has no test.",
       "criteria": [
         {
           "id": "AC-28.1",
           "text": "Analyzer warnings, new offers and the Needs-review count appear in the dashboard Alerts card, while \"In-app alerts\" is on.",
-          "status": "in_progress",
+          "status": "pass",
           "tests": [
             "e2e › Needs-review alert on dashboard",
             "integration p8 › syncWarningAlerts",
@@ -1546,15 +1550,15 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-18",
-    "where": "local + CI (PR #8)",
+    "last_run": "2026-12-19",
+    "where": "CI on PR #19",
     "suites": [
       {
         "kind": "unit",
-        "passed": 239,
+        "passed": 301,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain 97.8% lines (gate ≥ 80%)"
+        "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
       },
       {
         "kind": "component",
@@ -1565,16 +1569,16 @@
       },
       {
         "kind": "integration",
-        "passed": 95,
+        "passed": 120,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 138,
+        "passed": 160,
         "failed": 0,
-        "skipped": 2,
+        "skipped": 4,
         "coverage": null
       }
     ]
@@ -1889,6 +1893,21 @@
       "id": "D-132",
       "text": "Vercel Pro for the launch month (eve agents exceed Hobby's 12 functions)",
       "status": "Decided"
+    },
+    {
+      "id": "D-133",
+      "text": "Statement files: the data decides dates, decimals and signs over the model's labels",
+      "status": "Decided"
+    },
+    {
+      "id": "D-134",
+      "text": "AI suggests websites, countries and cities for payors and providers; the user reviews them",
+      "status": "Decided"
+    },
+    {
+      "id": "D-135",
+      "text": "The eve agents stay on Vercel (Pro) until the user decides otherwise",
+      "status": "Decided"
     }
   ],
   "deployments": [
@@ -1905,9 +1924,78 @@
       "version": "4f83396",
       "result": "smoke passed (2 passed, 1 skipped)",
       "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "f94a5e3",
+      "result": "address lookup checked live (PR #13)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "8fb9b1a",
+      "result": "live; maps error logging (PR #14)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "e64ce27",
+      "result": "smoke passed; uploads fixed (PR #15)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "d717505",
+      "result": "live; smoke test change only (PR #16)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "5b427f7",
+      "result": "live; date order fix (PR #17)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "38b6f3e",
+      "result": "real import read 406 of 406 rows (PR #18)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "cdac0bd",
+      "result": "real import: 58 of 119 providers and 4 of 4 payors got a website (PR #19)",
+      "url": "https://budgety.gustavosanchez.dev"
     }
   ],
   "log": [
+    {
+      "date": "2026-12-19 18:30",
+      "text": "New favicon; architecture draft 0.3; deployment log and progress page brought up to date"
+    },
+    {
+      "date": "2026-12-19 18:10",
+      "text": "PR #19 live: website, country and city suggestions (D-134); migration 0011 on production"
+    },
+    {
+      "date": "2026-12-19 16:50",
+      "text": "PR #18 live: more bank export formats (D-133)"
+    },
+    {
+      "date": "2026-12-19 16:31",
+      "text": "PRs #16 and #17 live: smoke test on previews only; date order read from the data"
+    },
+    {
+      "date": "2026-12-19 15:37",
+      "text": "PR #15 live: statement uploads no longer blocked by the CSP"
+    },
     {
       "date": "2026-12-18 22:30",
       "text": "Production live at budgety.gustavosanchez.dev (PR #12); migrations 0000–0010 on Neon main; smoke passed"

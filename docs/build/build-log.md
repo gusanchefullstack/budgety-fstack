@@ -1,22 +1,24 @@
 # Budgety — Build log
-> Built from: specs-draft-0.2 · architecture-design-draft-0.2 · no Figma design (D-048)
+> Built from: specs-draft-0.2 · architecture-design-draft-0.3 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
 |---|---|---|---|---|---|---|
-| P0 | Foundations setup & spikes | git + GitHub repo; Next.js 16 + TS strict + ESLint (no raw colors, `@/` imports) + Prettier; shadcn/ui + `styles/tokens.css`; Vitest (unit, component, integration) + Playwright + axe; Neon project via Vercel Marketplace + Drizzle + first migration; `.env.example`; GitHub Actions CI; `ui-registry.md`; spikes R-01, R-02, R-11 | — | tooling | One trivial passing test per level locally and in CI; `pnpm build` green | not started |
-| P1 | Shell, theme, real auth | F-01, F-02, F-03, F-04, F-27 setup; tables `profile`, `agent_logs`, `usage_counter`, `job_run` | dashboard content | Neon Auth, theme, PostHog | e2e: sign up/in (email; Google manual check), reset, theme on every page, nav | not started |
-| P2 | Profile & onboarding | F-05, F-06 (text), F-07 UI, F-08; minimal Provider table | Places suggestions | profile, AG-08 on Haiku, Blob avatars, Maps pin/geocode/timezone, settings, deletion | e2e: S-05→S-06→S-07→dashboard; deletion purges | not started |
-| P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | not started |
+| P0 | Foundations setup & spikes | git + GitHub repo; Next.js 16 + TS strict + ESLint (no raw colors, `@/` imports) + Prettier; shadcn/ui + `styles/tokens.css`; Vitest (unit, component, integration) + Playwright + axe; Neon project via Vercel Marketplace + Drizzle + first migration; `.env.example`; GitHub Actions CI; `ui-registry.md`; spikes R-01, R-02, R-11 | — | tooling | One trivial passing test per level locally and in CI; `pnpm build` green | done |
+| P1 | Shell, theme, real auth | F-01, F-02, F-03, F-04, F-27 setup; tables `profile`, `agent_logs`, `usage_counter`, `job_run` | dashboard content | Neon Auth, theme, PostHog | e2e: sign up/in (email; Google manual check), reset, theme on every page, nav | done |
+| P2 | Profile & onboarding | F-05, F-06 (text), F-07 UI, F-08; minimal Provider table | Places suggestions | profile, AG-08 on Haiku, Blob avatars, Maps pin/geocode/timezone, settings, deletion | e2e: S-05→S-06→S-07→dashboard; deletion purges | done |
+| P3 | Entities | F-09, F-10, F-11, F-12 | — | CRUD, Logo.dev, favorites, list controls | e2e CRUD + search/filter/sort/page on 3 lists | done |
 | P4 | Budgets | F-13 | Assisted/Automatic disabled | bucket engine, overlap constraint | unit AC-13.8/13.9 exact buckets; e2e create budget + errors | done |
 | P5 | Transactions | F-16, F-17, F-18 (rule + manual Allocate, D-095), F-21 (live, no charts); carried in: transaction-form part of AC-10.4/11.4, transactions list for AC-12.x | screens first on sample data (D-037 check), then wired | transactions + immutability trigger, account balances (D-094), FX (Frankfurter, cached), rule allocation, reversal, Pending confirm (AC-18.5 via DB-inserted pending rows), bucket → its transactions (D-092), receipts (AG-07 on eve, direct Blob upload, HEIC, D-096), live dashboard | e2e: manual expense auto-allocates and updates bucket + dashboard; reversal nets 0; non-matching → Needs review → Allocate; receipt pre-fills (fake AG-07) | done |
 | P6 | Statement import | F-19, F-14 | — | AG-07 statements (spike R-03 first), dedupe, Assisted | e2e: csv + pdf fixture import, duplicates skipped | done |
 | P7 | Reports | F-22, F-21 charts | — | 7 reports (R7, D-111), @react-pdf | unit report totals; e2e PDF export | done |
-| P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | in progress (plan) |
-| P9 | External integrations | F-07 Places, F-06 voice, F-26, F-20 | — | Places, ElevenLabs, Offer Scout + digest, Plaid Sandbox | real suggestions; voice; offers + digest; Plaid import | not started |
+| P8 | AI agents | F-15, F-18 agent, F-23–F-25, F-28 | — | eve agents, dispatcher, Batch API, AI meter | e2e Automatic Draft → Approve; Needs review suggestion; 6th refresh refused | done |
+| P9 | External integrations | F-07 Places, F-06 voice, F-26, F-20 | — | Places, ElevenLabs, Offer Scout + digest, Plaid Sandbox | real suggestions; voice; offers + digest; Plaid import | done |
 
 ## Test traceability
-| Criterion | Feature | Test(s) (level: file › name) | Status (pass / fail / pending) |
+Taken from `build-status.json`, which the progress page is rendered from. Partial: see the feature's note there.
+
+| Criterion | Feature | Test(s) | Status |
 |---|---|---|---|
 | AC-01.1 | F-01 | e2e tests/e2e/home.spec.ts › AC-01.1 | pass |
 | AC-01.2 | F-01 | e2e tests/e2e/home.spec.ts › AC-01.2 | pass |
@@ -32,9 +34,9 @@
 | AC-04.1 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.1; unit tests/unit/onboarding.test.ts; integration tests/integration/profile.test.ts | pass |
 | AC-04.2 | F-04 | unit tests/unit/password.test.ts › AC-04.2; e2e tests/e2e/auth.spec.ts › AC-04.2 | pass |
 | AC-04.3 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.3; unit tests/unit/authErrors.test.ts › AC-04.3 | pass |
-| AC-04.4 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.4 (starts Google sign-in, returns via /welcome); unit tests/unit/onboarding.test.ts; manual Google round-trip | pass |
+| AC-04.4 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.4 (starts Google sign-in, returns via /welcome); unit tests/unit/onboarding.test.ts; manual 2026-12-16: Google sign-up on dev → onboarding step 1, Google avatar saved, no password | pass |
 | AC-04.5 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.5 (x2); unit tests/unit/authErrors.test.ts › AC-04.5 | pass |
-| AC-04.6 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.6 (via Resend SMTP on ci); manual Neon test email | pass |
+| AC-04.6 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.6 (same response, 3600 s token, single use, new password works; sent via Resend SMTP on the ci branch); manual: Neon test email via Resend delivered | pass |
 | AC-04.7 | F-04 | unit tests/unit/passwordAge.test.ts › AC-04.7; integration tests/integration/profile.test.ts › AC-04.7; e2e tests/e2e/auth.spec.ts › AC-04.7 | pass |
 | AC-04.8 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.8 | pass |
 | AC-05.1 | F-05 | e2e onboarding.spec › full S-05→S-07 flow; › Skip on S-06 and S-07 | pass |
@@ -46,28 +48,28 @@
 | AC-06.1 | F-06 | unit assistant.test › order, follow-up limits, ≤ 12 turns; e2e full flow (fake agent); manual: real Haiku on dev | pass |
 | AC-06.2 | F-06 | e2e full flow › summary edited before saving; unit › linesToList | pass |
 | AC-06.3 | F-06 | integration p2.test › insight stored and replaced; e2e › About me on S-25 | pass |
-| AC-06.4 | F-06 | P9 (voice) | pending |
+| AC-06.4 | F-06 | unit › voice › token request; month key; integration › p9 › voice minutes; refund; e2e › onboarding › P9 voice input (fake) | pass |
 | AC-06.5 | F-06 | e2e › fallback message + agent_logs error row | pass |
 | AC-07.1 | F-07 | unit providers.test › ≤ 10 per category, initials; e2e full flow | pass |
 | AC-07.2 | F-07 | integration p2.test › one favorite per selection; e2e full flow (DB check) | pass |
 | AC-07.3 | F-07 | e2e › no address message + link to S-05 | pass |
-| AC-07.4 | F-07 | P9 (real Places + cache) | pass (local) |
+| AC-07.4 | F-07 | unit › places › AC-07.4 cache key; integration › p9 › AC-07.4 repeat lookup served from places_cache (+ 30-day expiry, failed category retried); e2e › onboarding › AC-07.1 suggestions (fake Places) | pass |
 | AC-07.5 | F-07 | unit providers.test › same name + address; integration p2.test; e2e › no duplicate | pass |
 | AC-08.1 | F-08 | e2e profile.spec › fields, photo, assistant re-run, password change + log in | pass |
 | AC-08.2 | F-08 | e2e profile.spec › toggles and theme save immediately (reload + DB) | pass |
 | AC-08.3 | F-08 | unit › canConfirmDeletion; e2e › button disabled until DELETE | pass |
-| AC-08.4 | F-08 | integration p2.test › every FK cascades, all rows gone; e2e › rows gone; manual: Blob files gone on dev | pass |
+| AC-08.4 | F-08 | integration p2.test › every FK cascades, all rows gone; e2e › rows gone; manual: Blob files gone on dev; manual: PostHog person deleted on dev (D-082) | pass |
 | AC-08.5 | F-08 | e2e › old credentials fail like an unknown account; session ended | pass |
-| AC-09.1 | F-09 | e2e entities.spec › AC-09.1 AC-09.2 AC-09.5 (icon src from Logo.dev, intercepted); e2e › Brand icons (404 → initials; no name lookup for providers); unit › logoUrl; integration p3 › create | pass |
+| AC-09.1 | F-09 | e2e entities.spec › AC-09.1 AC-09.2 AC-09.5 (icon src from Logo.dev, intercepted); unit › logoUrl; integration p3 › create; e2e › Brand icons (404 → initials; no name lookup for providers) | pass |
 | AC-09.2 | F-09 | unit entities.test › any ISO 4217 code, Currency is required; e2e › Currency is required | pass |
 | AC-09.3 | F-09 | integration p3 › delete blocked by transactions, FK blocks raw delete; e2e › AC-09.3 AC-09.4 | pass |
 | AC-09.4 | F-09 | integration p3 › archived hidden, Archived filter, not in pickers; e2e › AC-09.3 AC-09.4 | pass |
 | AC-09.5 | F-09 | unit › formatMoney de-DE/en-US/ja-JP; e2e › German browser shows 1.234,56 € | pass |
-| AC-10.1 | F-10 | e2e entities.spec › F-10; integration p3 › create/edit | pass |
+| AC-10.1 | F-10 | e2e entities.spec › F-10; integration p3 › create/edit; integration brandDetails.test, e2e completeDetails.spec › D-134 suggested details | pass |
 | AC-10.2 | F-10 | unit › payor Currency/Category required; e2e › F-10 | pass |
 | AC-10.3 | F-10 | integration p3 › delete only without transactions; e2e › F-10 | pass |
 | AC-10.4 | F-10 | integration p3 › hidden by default, Archived filter; integration p5 › AC-10.4 / AC-11.4 refused on a new transaction; e2e entities.spec › F-10 | pass |
-| AC-11.1 | F-11 | e2e entities.spec › F-11; integration p3 | pass |
+| AC-11.1 | F-11 | e2e entities.spec › F-11; integration p3; integration brandDetails.test, e2e completeDetails.spec › D-134 suggested details | pass |
 | AC-11.2 | F-11 | unit › provider Currency/Category required; e2e › F-11 | pass |
 | AC-11.3 | F-11 | integration p3 › delete blocked by transactions; e2e › F-11 | pass |
 | AC-11.4 | F-11 | integration p3 › archived leaves pickers; integration p5 › AC-10.4 / AC-11.4 refused on a new transaction; e2e entities.spec › F-11 | pass |
@@ -94,12 +96,12 @@
 | AC-13.14 | F-13 | unit › AC-13.14 bucketFor · integration p4 › item edit moves/unallocates, budget dates (D-090) | pass |
 | AC-13.15 | F-13 | integration p4 › AC-13.15 · e2e › confirm dialog, transactions confirmed + notice | pass |
 | AC-13.16 | F-13 | e2e › frequency options | pass |
-| AC-14.1 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.1 …" | pending |
-| AC-14.2 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.2 …" | pending |
-| AC-14.3 | F-14 | planned — unit: tests/unit/domain/assisted-budget.test.ts › "AC-14.3 …" | pending |
-| AC-15.1 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.1 …" | pending |
-| AC-15.2 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.2 …" | pending |
-| AC-15.3 | F-15 | planned — unit (agent fixtures) + e2e: agents/budget-builder/evals, tests/e2e/budget-automatic.spec.ts › "AC-15.3 …" | pending |
+| AC-14.1 | F-14 | unit: AC-14.1 Assisted suggestion (frequency, median, one-offs); integration: AC-14.1 AC-14.2 suggests from confirmed history and creates the kept lines; e2e: … then suggests a budget | pass |
+| AC-14.2 | F-14 | unit: AC-14.2 the kept lines; e2e: AC-14.1 AC-14.2 edit a line, then create | pass |
+| AC-14.3 | F-14 | integration: AC-14.3 there is no suggestion without history; e2e: AC-13.1 / AC-14.3 Assisted disabled with the note | pass |
+| AC-15.1 | F-15 | e2e › Automatic drafts a budget with reasons; integration p8 › AC-15.1 Draft with rationales; unit › AC-15.1 Budget Builder output is checked by code | pass |
+| AC-15.2 | F-15 | e2e › Approve makes it active; integration p8 › AC-15.2 no allocations into a Draft; Approve checks overlap | pass |
+| AC-15.3 | F-15 | e2e › Automatic without history; integration p8 › AC-15.3 failed run saves nothing, writes agent_logs | pass |
 | AC-16.1 | F-16 | integration p5 › AC-16.1 / AC-16.7; e2e transactions.spec › AC-16.1 … | pass |
 | AC-16.2 | F-16 | unit transactions.test › AC-16.2 ×3; e2e › AC-16.2 … | pass |
 | AC-16.3 | F-16 | unit › AC-16.3; integration p5 › AC-16.3 (data layer and raw SQL trigger); e2e › no Edit or Delete on Allocated; edit and delete unallocated | pass |
@@ -113,46 +115,46 @@
 | AC-17.3 | F-17 | unit › AC-17.3; e2e › nothing saved until Save, unreadable message | pass |
 | AC-18.1 | F-18 | unit › AC-18.1; integration p5 › AC-18.1; e2e › Saved and allocated to Rent | pass |
 | AC-18.2 | F-18 | unit › AC-18.2; integration p5 › AC-18.2; e2e › Needs review + dashboard count | pass |
-| AC-18.3 | F-18 | P8 (AG-02 suggestions). P5 adds the manual Allocate part (D-095): integration + e2e transactions.spec › "AC-18.3 (manual)" | pending (P8) |
-| AC-18.4 | F-18 | P8 (AG-02 never allocates without Approve) | pending (P8) |
+| AC-18.3 | F-18 | e2e › AC-18.3 a suggestion allocates only on Approve; integration p8 › AG-02 suggestions; unit › AG-02 ranking and merge | pass |
+| AC-18.4 | F-18 | e2e › AC-18.4 bucket unchanged before Approve; integration p8 › AG-02 nothing allocated before Approve | pass |
 | AC-18.5 | F-18 | unit › AC-18.5; integration p5 › AC-18.5; e2e › AC-18.5 (Pending rows inserted in the DB until P6) | pass |
-| AC-19.1 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.1 …" | pending |
-| AC-19.2 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.2 …" | pending |
-| AC-19.3 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.3 …" | pending |
-| AC-19.4 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.4 …" | pending |
-| AC-19.5 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.5 …" | pending |
-| AC-19.6 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.6 …" | pending |
-| AC-19.7 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.7 …" | pending |
-| AC-19.8 | F-19 | planned — integration + e2e: tests/integration/statement-import.test.ts, tests/e2e/import.spec.ts › "AC-19.8 …" | pending |
-| AC-20.1 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.1 …" | pending |
-| AC-20.2 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.2 …" | pending |
-| AC-20.3 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.3 …" | pending |
-| AC-20.4 | F-20 | planned — integration (Plaid Sandbox): tests/integration/plaid.test.ts › "AC-20.4 …" | pending |
-| AC-21.1 | F-21 | unit dashboard › AC-21.1, recent activity; integration p7 › recent imports; e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8) | pending (P8) |
+| AC-19.1 | F-19 | unit: AC-19.1 groups counterparties…; AC-19.1 matches by the last 4 digits…; integration: AC-19.1 … a CSV is read into a review; e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; an XLSX export … is read and imported; e2e completeDetails.spec › D-134 websites suggested in the review | pass |
+| AC-19.2 | F-19 | integration: AC-19.2 confirming creates the account, payors, providers and confirmed transactions; e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported | pass |
+| AC-19.3 | F-19 | unit: AC-19.3 flags rows already in the account…; integration: AC-19.3 importing the same statement again…; re-imported CSV matched by its rows; e2e: AC-19.3 a re-imported statement shows duplicates excluded | pass |
+| AC-19.4 | F-19 | unit: AC-19.4 leaves out rows more than 12 months before the upload; integration: AC-19.1 AC-19.4 … (tooOld) | pass |
+| AC-19.5 | F-19 | integration: … the file is deleted; sweep clears files left behind | pass |
+| AC-19.6 | F-19 | unit: AC-19.6 rejects other types and files over 10 MB; e2e: AC-19.6 AC-19.8 the upload step … refuses other files | pass |
+| AC-19.7 | F-19 | unit: AC-19.7 keeps what was read and marks the rest partial; integration: AC-19.7 a file that can't be read fails without creating anything; e2e: AC-19.7 a file that can't be read shows the failure; unit bankFormats.test › D-133 twelve bank export formats | pass |
+| AC-19.8 | F-19 | e2e: AC-19.6 AC-19.8 the upload step recommends CSV/XLSX | pass |
+| AC-20.1 | F-20 | unit › plaid › tokens sealed; account kinds; D-127 bank and credit only; integration › p9 › AC-20.1 AC-20.2 linking stages one review per account; e2e › imports › AC-20.1 AC-20.2 Connect bank (desktop + mobile); integration › p9 › several banks; limit of five; e2e › imports › D-126 D-127 second bank with eight accounts | pass |
+| AC-20.2 | F-20 | unit › plaid › sign flip, pending skipped; integration › p9 › nothing in the ledger until confirmed; account at the bank's balance; e2e › imports › AC-20.1 AC-20.2 review then import | pass |
+| AC-20.3 | F-20 | integration › p9 › refresh stages only new rows; two refreshes stage once; e2e › imports › AC-20.3 AC-20.4 Refresh | pass |
+| AC-20.4 | F-20 | integration › p9 › disconnect revokes once; failed revoke kept; deletion revokes first; e2e › imports › AC-20.3 AC-20.4 Disconnect | pass |
+| AC-21.1 | F-21 | e2e › analysts: results in recent activity; e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8); integration p7 › AC-21.1 recent imports, owner only; unit dashboard › AC-21.1; unit › recent activity merges transactions and imports; unit › agentActivityText | pass |
 | AC-21.2 | F-21 | unit › AC-21.2 ×2; e2e › dashboard in USD | pass |
 | AC-21.3 | F-21 | e2e › AC-21.3 welcome state | pass |
-| AC-21.4 | F-21 | unit tests/unit/reports.test.ts › AC-21.4; e2e tests/e2e/reports.spec.ts › AC-21.4 both charts, axe light + dark | pass |
-| AC-22.1 | F-22 | unit tests/unit/reports.test.ts › ranges + R1–R7 totals; integration tests/integration/p7.test.ts › AC-22.1 ×3; e2e tests/e2e/reports.spec.ts › AC-22.1 filters, another user's budget 404 | pass |
-| AC-22.2 | F-22 | unit › AC-22.2 PDF model ×5; integration › AC-22.2 PDF renders R1–R7; e2e › AC-22.2 Export PDF downloads a PDF | pass |
-| AC-22.3 | F-22 | unit › AC-22.3 empty ×5; e2e › AC-22.3 No data for this period | pass |
-| AC-22.4 | F-22 | unit › AC-22.4 accuracy, timing, not due, paid early; e2e › AC-22.4 R2 +10% / 4 days late | pass |
-| AC-23.1 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.1 …" | pending |
-| AC-23.2 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.2 …" | pending |
-| AC-23.3 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.3 …" | pending |
-| AC-23.4 | F-23 | planned — unit + integration: tests/unit/domain/metrics.test.ts, tests/integration/analysts.test.ts › "AC-23.4 …" | pending |
-| AC-24.1 | F-24 | planned — unit + integration: tests/unit/domain/forecast.test.ts, tests/integration/analysts.test.ts › "AC-24.1 …" | pending |
-| AC-24.2 | F-24 | planned — unit + integration: tests/unit/domain/forecast.test.ts, tests/integration/analysts.test.ts › "AC-24.2 …" | pending |
-| AC-25.1 | F-25 | planned — unit + integration: tests/integration/analysts.test.ts › "AC-25.1 …" | pending |
-| AC-25.2 | F-25 | planned — unit + integration: tests/integration/analysts.test.ts › "AC-25.2 …" | pending |
-| AC-26.1 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.1 …" | pending |
-| AC-26.2 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.2 …" | pending |
-| AC-26.3 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.3 …" | pending |
-| AC-26.4 | F-26 | planned — integration (fixtures): tests/integration/offer-scout.test.ts › "AC-26.4 …" | pending |
-| AC-27.1 | F-27 | unit tests/unit/analyticsEvents.test.ts › AC-27.1 | pass |
+| AC-21.4 | F-21 | unit reports › AC-21.4 dashboard series; e2e reports.spec › AC-21.4 both charts on the dashboard; axe light + dark | pass |
+| AC-22.1 | F-22 | unit reports › ranges, R1, R3–R7 totals; integration p7 › AC-22.1 owner's budget, allocated rows and account movements in range; another user's budget, drafts; default and clipped range; e2e reports.spec › AC-22.1 filters change the URL and the figures; another user's budget 404 (page + PDF) | pass |
+| AC-22.2 | F-22 | unit reports › AC-22.2 PDF model: title, range, generation date, same figures, Latin-1, file name; integration p7 › AC-22.2 PDF renders for R1–R7; e2e reports.spec › AC-22.2 Export PDF downloads a PDF | pass |
+| AC-22.3 | F-22 | unit reports › AC-22.3 empty inputs ×4; PDF empty; e2e reports.spec › AC-22.3 No data for this period | pass |
+| AC-22.4 | F-22 | unit reports › AC-22.4 accuracy, timing, not due, paid early, over/under/early/late/missing; e2e reports.spec › AC-22.4 R2 shows +10% and 4 days late | pass |
+| AC-23.1 | F-23 | e2e › Refresh on Analyzer; integration p8 › analyzer refresh; unit › D-118 findingLevel / analysisFigures | pass |
+| AC-23.2 | F-23 | e2e › the 6th refresh of the day is refused; integration p8 › 6th refresh refused | pass |
+| AC-23.3 | F-23 | integration p8 › weekly batch submit + collect, alerts | pass |
+| AC-23.4 | F-23 | unit › figures computed by code; merge keeps code figures | pass |
+| AC-24.1 | F-24 | e2e › Refresh on Forecast; integration p8 › forecast refresh; unit › forecastFigures (pace clamp) | pass |
+| AC-24.2 | F-24 | integration p8 › shared refresh counter; weekly batch covers forecast | pass |
+| AC-25.1 | F-25 | e2e › Refresh on Advisor; integration p8 › advisor refresh; unit › adviceFigures / mergeAdvice fallback | pass |
+| AC-25.2 | F-25 | integration p8 › shared refresh counter; weekly batch covers advice | pass |
+| AC-26.1 | F-26 | unit › offerScout › AC-26.1 rules and prompt; integration › p9 › AC-26.1 lookup on favoriting, failed lookup, weekly run | pass |
+| AC-26.2 | F-26 | e2e › agents › AC-26.2 Offers tab lists each offer | pass |
+| AC-26.3 | F-26 | unit › offerScout › AC-26.3 digest content; integration › p9 › AC-26.3 one digest a week | pass |
+| AC-26.4 | F-26 | e2e › agents › AC-26.4 star providers message | pass |
+| AC-27.1 | F-27 | unit tests/unit/analyticsEvents.test.ts › AC-27.1 | partial |
 | AC-27.2 | F-27 | unit tests/unit/analyticsEvents.test.ts › AC-27.2 | pass |
-| AC-28.1 | F-28 | planned — integration + e2e: tests/integration/alerts.test.ts, tests/e2e/alerts.spec.ts › "AC-28.1 …" | pending |
-| AC-28.2 | F-28 | planned — integration + e2e: tests/integration/alerts.test.ts, tests/e2e/alerts.spec.ts › "AC-28.2 …" | pending |
-| AC-28.3 | F-28 | planned — integration + e2e: tests/integration/alerts.test.ts, tests/e2e/alerts.spec.ts › "AC-28.3 …" | pending |
+| AC-28.1 | F-28 | e2e › Needs-review alert on dashboard; integration p8 › syncWarningAlerts; e2e › agents › AC-28.1 offer alert on dashboard | pass |
+| AC-28.2 | F-28 | e2e › AC-28.2 dismissed and stays dismissed; integration p8 › dismissed alert stays dismissed | pass |
+| AC-28.3 | F-28 | integration p8 › paused at 80%, stopped at cap; unit › aiState thresholds; integration › p9 › offers raise alerts; scout paused at 80% | partial |
 
 ## Spikes
 | Spike | Question | Result | Decision |
@@ -163,6 +165,14 @@
 | R-03 | PDF statement extraction accuracy on Haiku 5.5 | Synthetic run 2026-12-17 (D-101), through AG-07 on the dev server, run twice: 3 PDF layouts (US checking with withdrawal/deposit columns; card statement with no-year dates across New Year and "CR" credits; 3-page EUR statement with comma decimals and carry-over lines) and their CSVs. PDFs: 134/134 transactions with the right date, amount and sign, none missed or extra, account, period and both balances right on all 3, 133/134 descriptions exact, counterparties 134/134. CSV column mapping (header + 8 rows, code parses the rest): 3/3 right, 134/134 rows. Cost: PDF ≈ 3.5k input tokens per page, $0.002–0.005 per statement, 10–22 s; CSV ≈ $0.0006, 2–4 s. Re-run: `node spikes/r03/run.mjs [folder]` (real statements in the git-ignored spikes/r03/real/) | PDFs go in chunks of ≤ 5 pages, sent in parallel (well under the 100k guardrail, keeps a 12-month PDF under a minute); keep "CSV/XLSX recommended" (AC-19.8). Real statements still to run (D-101) |
 
 ## Phase log
+### After launch — 2026-12-19 (PRs #13–#19, all live)
+- **Uploads (PR #15):** the launch CSP blocked browser uploads to Vercel Blob. Uploads now show progress and stop after 2 minutes.
+- **Statement reading (PRs #17, #18, D-133):** a real Citi CSV read 0 of 406 rows because the model's date label was trusted. Code now reads the date order, decimals and signs from the data, removes lines above the table, and says why a file read nothing. 12 synthetic bank formats are covered by unit tests; the real agent mapped all 12.
+- **Brand details (PR #19, D-134):** AG-07 suggests a website, country and city for new payors and providers, shown in the import review and in "Complete details". Migration 0011. Live check on 32 made-up names: 18 right, 1 missed, 0 wrong, 13 correctly blank.
+- **Checked in production:** the same file imported again: 406 rows, 0 unreadable, 0 duplicates; 58 of 119 providers and 4 of 4 payors have a website; no runtime errors.
+- **Favicon:** the Next.js default is replaced by the app's piggy bank (`app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`), drawn from the same lucide icon and the light `--primary` color as `components/brand/Logo.tsx`.
+- **Known gaps:** listed in the architecture draft 0.3, § 11.1.
+
 ### P9 — plan (2026-12-18)
 Branch `p9-integrations` from `p8-agents`. Screens first on sample data for the user's check (D-037), then wired in four slices, each a checkpoint: (1) Places suggestions, (2) Offer Scout, Offers tab and weekly digest, (3) Plaid Sandbox import, (4) voice input. Every integration has a deterministic fake for CI and e2e (D-079, D-121) and a feature flag (`FEATURE_OFFERS`, `FEATURE_PLAID`, `FEATURE_VOICE`) so it can ship dark. Decisions: D-120 – D-124.
 
@@ -429,9 +439,10 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 ## Adopted versions
 | Date | Document | From → To | Impact on code |
 |---|---|---|---|
+| 2026-12-19 | Architecture | 0.2 → 0.3 | None: the document now describes the code |
 
 ## How to run
-- Requirements: Node 22+, pnpm 12, Vercel CLI (for `vercel env pull`).
+- Requirements: Node 24, pnpm 12, Vercel CLI (for `vercel env pull`).
 - Setup: `pnpm install` · `vercel env pull .env.local` · create `.env.development.local` (DATABASE_URL, DATABASE_URL_UNPOOLED, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET for the Neon `dev` branch, APP_URL) and `.env.test.local` (DATABASE_URL_TEST for the Neon `ci` branch). Names are listed in `.env.example`.
 - Run: `pnpm dev`.
 - Tests: `pnpm lint` · `pnpm typecheck` · `pnpm test:unit` (unit + component) · `pnpm test:coverage` · `pnpm test:integration` · `pnpm test:e2e` (builds and starts the app on :3100) · e2e against a deployed URL: `PLAYWRIGHT_BASE_URL=https://… pnpm test:e2e`.
