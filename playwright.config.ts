@@ -27,8 +27,12 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
     // D-131: deployed previews sit behind Vercel Authentication; the automation bypass secret lets the suite in.
+    // Only for *.vercel.app previews: these headers go on every request, and Vercel Blob's CORS refuses them,
+    // so sending them to production (public) would break statement uploads in the test only.
     extraHTTPHeaders:
-      externalBaseUrl && process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+      externalBaseUrl &&
+      /\.vercel\.app$/.test(new URL(baseURL).hostname) &&
+      process.env.VERCEL_AUTOMATION_BYPASS_SECRET
         ? {
             "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
             "x-vercel-set-bypass-cookie": "true",
