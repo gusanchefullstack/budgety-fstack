@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { usesTestDatabase } from "./support/env";
 import { onboardedUser } from "./support/users";
 
 // Architecture § 6 / D-129: every page is served with the CSP, and the app's own screens trip none of it.
@@ -26,6 +27,10 @@ test.describe("Security headers", () => {
 
   test("D-129 the signed-in screens trip none of the CSP", async ({ page }) => {
     // Seven screens plus sign-up; a deployed preview is slower than a local server.
+    test.skip(
+      !usesTestDatabase,
+      "seeds through the test database; the smoke test covers production's screens",
+    );
     test.setTimeout(120_000);
     const violations = watchCsp(page);
     await onboardedUser(page, "csp");

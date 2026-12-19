@@ -1864,10 +1864,54 @@
       "id": "D-127",
       "text": "Link bank and credit accounts only; star shows up to 8",
       "status": "Assumed"
+    },
+    {
+      "id": "D-128",
+      "text": "Preview uses the Neon ci branch",
+      "status": "Decided"
+    },
+    {
+      "id": "D-129",
+      "text": "CSP in next.config (toolbar allowed on previews only)",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-130",
+      "text": "All three feature flags on in production",
+      "status": "Decided"
+    },
+    {
+      "id": "D-131",
+      "text": "Automation bypass secret for preview smoke tests",
+      "status": "Decided"
+    },
+    {
+      "id": "D-132",
+      "text": "Vercel Pro for the launch month (eve agents exceed Hobby's 12 functions)",
+      "status": "Decided"
     }
   ],
-  "deployments": [],
+  "deployments": [
+    {
+      "date": "2026-12-18",
+      "env": "ENV-preview",
+      "version": "4bf289a",
+      "result": "smoke passed (3/3)",
+      "url": "https://budgety-fstack-git-deploy-prod-gustavo-sanchezs-projects.vercel.app"
+    },
+    {
+      "date": "2026-12-18",
+      "env": "ENV-prod",
+      "version": "4f83396",
+      "result": "smoke passed (2 passed, 1 skipped)",
+      "url": "https://budgety.gustavosanchez.dev"
+    }
+  ],
   "log": [
+    {
+      "date": "2026-12-18 22:30",
+      "text": "Production live at budgety.gustavosanchez.dev (PR #12); migrations 0000–0010 on Neon main; smoke passed"
+    },
     {
       "date": "2026-12-18 19:40",
       "text": "PR #11 (voice) CI green (checks + e2e); P9 done"
