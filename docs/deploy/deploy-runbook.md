@@ -1,5 +1,5 @@
 # Budgety — Deploy runbook
-> Based on: architecture-design-draft-0.2 (plus deploy decisions D-128 to D-132) · last updated 2026-12-18 by fstack-deploy
+> Based on: architecture-design-draft-0.3 · last updated 2026-12-19 by fstack-deploy
 
 ## Environments
 | Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |
@@ -25,7 +25,7 @@ Names only. Values live in Vercel (Production and Preview) and in git-ignored lo
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres (pooled / direct for migrations) | prod, dev: Neon integration; preview: Neon `ci` | Vercel (integration for prod/dev, sensitive vars for preview) |
 | `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `NEON_AUTH_COOKIE_SECRET` | Neon Auth for the branch | all | Vercel |
 | `APP_URL` | Links in emails and redirects | prod (`https://budgety.gustavosanchez.dev`), preview per branch | Vercel |
-| `ANTHROPIC_API_KEY`, `AI_MONTHLY_CAP_USD`, `AI_OWNER_EMAIL` (optional, unset) | AI agents and the cost cap / cap alerts | prod, preview | Vercel |
+| `ANTHROPIC_API_KEY`, `AI_MONTHLY_CAP_USD`, `AI_OWNER_EMAIL` (production, set 2026-12-19) | AI agents and the cost cap / cap alerts | prod, preview | Vercel |
 | `EVE_SERVICE_TOKEN` | App → eve agent services | prod, preview (different values) | Vercel (sensitive) |
 | `ENCRYPTION_KEY` | Encrypts Plaid access tokens at rest | prod, preview (different values) | Vercel (sensitive). Rotating it orphans stored bank links: users must reconnect |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email | prod, preview | Vercel |
@@ -65,7 +65,7 @@ Project settings that live only in Vercel (not in the repo): environment variabl
    # values come from `vercel env pull` into a temporary file you delete right after
    MIGRATION_DATABASE_URL="<prod DATABASE_URL_UNPOOLED>" pnpm db:migrate
    ```
-3. Merge the PR into `main`. Vercel deploys production.
+3. Check the columns or tables are there, then merge the PR into `main`. Vercel deploys production.
 4. Run the smoke test (below).
 
 ## Smoke test
@@ -86,7 +86,7 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 ## Operations
 - **Logs and errors:** Vercel → Logs / Observability (runtime errors). App-level agent failures are in the `agent_logs` table.
 - **Analytics:** PostHog (us.i.posthog.com).
-- **AI cost:** capped at `AI_MONTHLY_CAP_USD` ($10); non-essential AI pauses at 80% (D-069). Set `AI_OWNER_EMAIL` in Vercel to receive the cap alerts.
+- **AI cost:** capped at `AI_MONTHLY_CAP_USD` ($10); non-essential AI pauses at 80% (D-069). Cap alerts go to `AI_OWNER_EMAIL`.
 - **Backups:** Neon keeps history on `main` for point-in-time restore (window depends on the Neon plan).
 - **Secret rotation:** create the new key at the provider, set it in Vercel (`vercel env add NAME --environment production --force --sensitive` with the value on stdin), redeploy, then revoke the old key. Don't rotate `ENCRYPTION_KEY` without a re-encryption step.
 - **Scheduled job:** Vercel → Schedules → `daily-dispatch` for history; `vercel schedules invoke daily-dispatch` runs it now.
@@ -99,4 +99,14 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-18 | Preview | `4bf289a` (deploy-prod) | 0000–0010 already on `ci` | Smoke passed (3/3) | CSP allows the Vercel toolbar on previews |
 | 2026-12-18 | Production | `4f83396` (merge of PR #12), `dpl_Bn39vCVKxZBvzBz9Bq5HoGctxsEd` | 0000–0010 applied to Neon `main` | Smoke passed (2 passed, 1 skipped) | First release. Sign-up first refused (`INVALID_ORIGIN`) until the trusted domain was fixed. No earlier production deployment to roll back to |
 | 2026-12-19 | Production | `f94a5e3` (redeploy), `dpl_AMutE9hhnAhektkAvusmKk8eEPtt` | — | Address lookup checked in the live app | New server-only Google key: the shared key's website restriction made Google refuse geocoding, timezone and Places from the server |
+| 2026-12-19 | Production | `8fb9b1a` (PR #14), `dpl_CpDykCWyECCCd6yoidRkKaFiF4HB` | — | Live; smoke test not run | Logs Google's real error status |
 | 2026-12-19 | Production | `e64ce27` (PR #15), `dpl_J3co8pAuWotKw6NLxnxhg8S4yiFJ` | — | Smoke passed; real statement upload through Blob reached review | The launch CSP blocked browser uploads to Vercel Blob; fixed. Uploads now time out after 2 minutes and show progress |
+| 2026-12-19 | Production | `d717505` (PR #16), `dpl_mMNKfDRMwY6UsT8R2zPbaKZM9f9r` | — | Live; no app change | Smoke tests send the bypass header to previews only |
+| 2026-12-19 | Production | `5b427f7` (PR #17), `dpl_EFnTRvFzx9REUKJ713CiYviAptqN` | — | Live; replaced by PR #18 within the hour | The date order of a CSV comes from its data |
+| 2026-12-19 | Production | `38b6f3e` (PR #18), `dpl_89BhE8rfLah6pGLQHkvEbbR7idWB` | — | Real import read 406 of 406 rows; smoke test not run | More bank export formats (D-133) |
+| 2026-12-19 | Production | `cdac0bd` (PR #19), `dpl_E9ox57mgqdX6ob1jPAdfaCVY6Pmi` | 0011 applied to Neon `main` before the merge | Real import read 406 of 406 rows and no runtime errors; smoke test not run | Website, country and city suggestions (D-134) |
+
+## Data changes by hand
+| Date | Env | What | Why |
+|---|---|---|---|
+| 2026-12-19 | Production | Deleted one import: 1 account, 406 transactions, 106 providers, 4 payors, 3 import jobs. Favorites, profile and AI usage kept | Requested by the user, to test the import again from scratch |
