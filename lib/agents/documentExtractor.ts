@@ -65,6 +65,9 @@ export const mappingSchema = z.object({
   decimalSeparator: z.enum([".", ","]),
   negativeAmountMeans: z.enum(["money_out", "money_in"]),
   currency: z.string().max(3).nullable(),
+  typeColumn: column.describe(
+    "With one unsigned amount column: the column saying debit or credit (DR/CR, Debit/Credit), else null",
+  ),
 });
 
 export const counterpartiesSchema = z.object({
@@ -203,6 +206,7 @@ const HEADER_HINTS = {
   amount: /^(amount|importe|betrag|value)/i,
   withdrawal: /(withdrawal|debit|money out|cargo|paid out)/i,
   deposit: /(deposit|credit|money in|abono|paid in)/i,
+  type: /^(type|transaction type|dr\/cr|cr\/dr|debit\/credit|tipo)$/i,
 };
 
 function fakeMapping(sample: string): ColumnMapping {
@@ -229,6 +233,7 @@ function fakeMapping(sample: string): ColumnMapping {
     dateFormat,
     descriptionColumn: find(HEADER_HINTS.description),
     amountColumn,
+    typeColumn: amountColumn === null ? null : find(HEADER_HINTS.type),
     withdrawalColumn: amountColumn === null ? find(HEADER_HINTS.withdrawal) : null,
     depositColumn: amountColumn === null ? find(HEADER_HINTS.deposit) : null,
     decimalSeparator: /\d,\d{2}(\s|\||$)/m.test(

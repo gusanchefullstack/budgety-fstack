@@ -13,6 +13,8 @@ export type ImportCounts = {
   partial?: boolean;
   imported?: number;
   skipped?: number;
+  // A failed spreadsheet: which part couldn't be read, shown under the error (no file contents).
+  detail?: string;
 };
 
 // F-19 (architecture § 4): one uploaded statement. The file itself is deleted right after it is read

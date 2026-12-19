@@ -15,15 +15,18 @@ import { sniffStatement, statementKind, STATEMENT_MAX_BYTES, type StatementKind 
 import {
   applyMapping,
   cleanStatement,
+  decodeText,
   dedupeKey,
   matchAccount,
   mergeChunks,
   pageChunks,
   parseCsv,
+  mappingFailureDetail,
   sampleText,
   sheetCellText,
   stage,
   suggestedAccountName,
+  tableRows,
   withOccurrences,
   type Extracted,
 } from "@/lib/domain/statements";
@@ -104,11 +107,6 @@ async function readPdf(db: Database, userId: string, runId: string, bytes: Uint8
   return mergeChunks(results.map((r) => (r.status === "fulfilled" ? r.value : null)));
 }
 
-function decodeText(bytes: Uint8Array): string {
-  const utf8 = new TextDecoder("utf-8").decode(bytes);
-  return utf8.includes("\uFFFD") ? new TextDecoder("latin1").decode(bytes) : utf8;
-}
-
 // CSV/XLSX: parsed in code; the model only maps the columns from the first rows, then names the
 // counterparties of the distinct lines (architecture § 7; D-104).
 async function readSpreadsheet(
@@ -117,22 +115,26 @@ async function readSpreadsheet(
   runId: string,
   kind: "csv" | "xlsx",
   bytes: Uint8Array,
-): Promise<{ extracted: Extracted; currency: string | null }> {
+): Promise<{ extracted: Extracted; currency: string | null; detail: string | null }> {
   const rows =
     kind === "csv"
       ? parseCsv(decodeText(bytes))
       : (await readSheet(Buffer.from(bytes), 1, { parseNumber: (s: string) => s }))
           .map((row) => row.map(sheetCellText))
           .filter((row) => row.some((c) => c !== ""));
-  if (rows.length < 2) throw new Error("no rows");
+  const table = tableRows(rows);
+  if (table.length < 2) throw new Error("no rows");
   const extractor = documentExtractor();
-  const { mapping, usage } = await extractor.mapColumns({ sample: sampleText(rows) });
-  const mapped = applyMapping(rows, mapping);
+  const { mapping, usage } = await extractor.mapColumns({ sample: sampleText(table) });
+  const mapped = applyMapping(table, mapping);
   // The mapping's outcome, without contents: enough to tell from the log why a file read nothing.
   await meter(db, userId, runId, "columns", usage, {
     rows: rows.length,
     format: kind,
+    preamble: rows.length - table.length,
+    failure: mapped.failure,
     columns: {
+      type: mapping.typeColumn ?? null,
       date: mapping.dateColumn,
       description: mapping.descriptionColumn,
       amount: mapping.amountColumn,
@@ -173,6 +175,9 @@ async function readSpreadsheet(
       partial: mapped.unreadable > 0 || named.some((r) => r.status === "rejected"),
     },
     currency: mapping.currency && /^[A-Z]{3}$/.test(mapping.currency) ? mapping.currency : null,
+    detail: mapped.failure
+      ? mappingFailureDetail(mapped.failure, mapping.hasHeader ? (table[0] ?? null) : null, mapping)
+      : null,
   };
 }
 
@@ -223,15 +228,16 @@ export async function runImport(
 
     let extracted: Extracted;
     let currency: string | null = null;
+    let detail: string | null = null;
     if (kind === "pdf") {
       extracted = await readPdf(db, userId, runId, bytes, job.fileName);
       currency = extracted.account?.currency ?? null;
     } else {
-      ({ extracted, currency } = await readSpreadsheet(db, userId, runId, kind, bytes));
+      ({ extracted, currency, detail } = await readSpreadsheet(db, userId, runId, kind, bytes));
     }
     captureServerEvent(userId, "agent_run", { agent: "AG-07", trigger: "on_demand" });
     if (extracted.rows.length === 0) {
-      await failImport(db, jobId, UNREADABLE_FILE);
+      await failImport(db, jobId, UNREADABLE_FILE, detail ?? undefined);
       return;
     }
 
