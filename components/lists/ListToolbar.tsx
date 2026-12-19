@@ -1,11 +1,12 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, type SelectOption } from "@/components/common/NativeSelect";
+import type { SelectOption } from "@/components/common/NativeSelect";
+import { FilterSelect } from "@/components/lists/FilterSelect";
+import { useEarlyValue, useUrlFilters } from "@/components/lists/useUrlFilters";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/domain/listQuery";
 
 export type ToolbarFilter = { key: string; label: string; options: SelectOption[]; allLabel: string };
@@ -39,19 +40,15 @@ export function DateFilter({
     setSeen(value);
     setText(value);
   }
+  function change(next: string): void {
+    setText(next);
+    if (next === "" || next >= "1900") onCommit(next);
+  }
+  const field = useEarlyValue<HTMLInputElement>(value, change);
   return (
     <div className="flex min-w-0 flex-col gap-1.5 sm:w-40">
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="date"
-        value={text}
-        onChange={(event) => {
-          const next = event.target.value;
-          setText(next);
-          if (next === "" || next >= "1900") onCommit(next);
-        }}
-      />
+      <Input ref={field} id={id} type="date" value={text} onChange={(event) => change(event.target.value)} />
     </div>
   );
 }
@@ -65,9 +62,7 @@ export function ListToolbar({
   sortOptions,
   sortValue,
 }: ListToolbarProps): ReactNode {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [pending, startTransition] = useTransition();
+  const { pending, current, navigate } = useUrlFilters(params);
   const urlSearch = params.q ?? "";
   const [search, setSearch] = useState(urlSearch);
   // The last search this box sent, and the last URL search it saw: a URL change that the box didn't send
@@ -91,15 +86,8 @@ export function ListToolbar({
   );
 
   // Any change goes back to page 1, so the user never lands on an empty page past the end.
-  function navigate(changes: Record<string, string | null>): void {
-    const next = new URLSearchParams(params);
-    next.delete("page");
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    const query = next.toString();
-    startTransition(() => router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+  function change(changes: Record<string, string | null>): void {
+    navigate({ ...changes, page: null });
   }
 
   function onSearchChange(value: string): void {
@@ -107,11 +95,12 @@ export function ListToolbar({
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const trimmed = value.trim();
-      if (trimmed === urlSearch) return;
+      if (trimmed === (current().q ?? "")) return;
       setSent(trimmed);
-      navigate({ q: trimmed || null });
+      change({ q: trimmed || null });
     }, SEARCH_DEBOUNCE_MS);
   }
+  const searchField = useEarlyValue<HTMLInputElement>(urlSearch, onSearchChange);
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-end" aria-busy={pending}>
@@ -123,6 +112,7 @@ export function ListToolbar({
             className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground"
           />
           <Input
+            ref={searchField}
             id="list-search"
             type="search"
             className="pl-8"
@@ -135,12 +125,12 @@ export function ListToolbar({
       {filters.map((filter) => (
         <div key={filter.key} className="flex min-w-0 flex-col gap-1.5 sm:w-44">
           <Label htmlFor={`filter-${filter.key}`}>{filter.label}</Label>
-          <NativeSelect
+          <FilterSelect
             id={`filter-${filter.key}`}
             value={params[filter.key] ?? ""}
             options={filter.options}
             placeholder={filter.allLabel}
-            onChange={(event) => navigate({ [filter.key]: event.target.value || null })}
+            onCommit={(value) => change({ [filter.key]: value || null })}
           />
         </div>
       ))}
@@ -150,18 +140,18 @@ export function ListToolbar({
           id={`filter-${filter.key}`}
           label={filter.label}
           value={params[filter.key] ?? ""}
-          onCommit={(value) => navigate({ [filter.key]: value || null })}
+          onCommit={(value) => change({ [filter.key]: value || null })}
         />
       ))}
       <div className="flex min-w-0 flex-col gap-1.5 sm:w-44">
         <Label htmlFor="list-sort">Sort by</Label>
-        <NativeSelect
+        <FilterSelect
           id="list-sort"
           value={sortValue}
           options={sortOptions}
-          onChange={(event) => {
-            const [sort, dir] = event.target.value.split(":");
-            navigate({ sort: sort ?? null, dir: dir ?? null });
+          onCommit={(value) => {
+            const [sort, dir] = value.split(":");
+            change({ sort: sort ?? null, dir: dir ?? null });
           }}
         />
       </div>
