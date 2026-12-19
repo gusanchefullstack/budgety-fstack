@@ -7,6 +7,8 @@ import type { Tx } from "@/lib/data/budgets";
 import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
 import type { ImportJob } from "@/db/schema";
 import { confirmTransactions } from "@/lib/data/transactions";
+import { NO_DETAILS, placeAddress, type BrandDetails } from "@/lib/domain/brandDetails";
+import { normalizeMerchant } from "@/lib/domain/receipts";
 import type { IsoDate } from "@/lib/domain/dates";
 import { payorCategories, type AccountType, type PayorCategory } from "@/lib/domain/entities";
 import type {
@@ -31,6 +33,8 @@ export type StagedAccount = {
   suggestedName: string;
   matchId: string | null;
   openingCents: number | null;
+  // D-134: the bank's country, for a new account.
+  country?: string | null;
   // F-20: the Plaid account, and its balance now (cents, ours: negative when owed).
   plaidAccountId?: string | null;
   currentCents?: number | null;
@@ -51,6 +55,8 @@ type EntityPayload = {
   matchId: string | null;
   matchName: string | null;
   count: number;
+  details?: BrandDetails;
+  detailsChecked?: boolean;
 };
 
 export function hashKey(key: string): string {
@@ -121,6 +127,8 @@ export async function writeStaging(tx: Tx, id: string, staged: Staging): Promise
         matchId: e.matchId,
         matchName: e.matchName,
         count: e.count,
+        ...(e.details ? { details: e.details } : {}),
+        ...(e.detailsChecked ? { detailsChecked: true } : {}),
       } satisfies EntityPayload,
     }));
     const rows = staged.result.rows.map((r, position) => ({
@@ -282,6 +290,7 @@ export async function getImportReview(
       category: p.category as PayorCategory | ProviderCategory,
       match: p.matchId ? { id: p.matchId, name: p.matchName ?? p.name } : null,
       transactionCount: p.count,
+      details: p.details ?? null,
     };
   });
   const transactions: ImportTransaction[] = rows
@@ -327,7 +336,8 @@ export async function discardImport(db: Database, userId: string, id: string): P
 export type ConfirmChoices = {
   account: { kind: "existing"; id: string } | { kind: "new"; name: string };
   transactionIds: string[];
-  create: { id: string; name: string; category: string }[];
+  // `domain` is the website as reviewed (null = none); left out, the suggested one is used.
+  create: { id: string; name: string; category: string; domain?: string | null }[];
 };
 
 export type ConfirmResult =
@@ -408,6 +418,7 @@ export async function confirmImport(
           type: staged.kind,
           currency: staged.currency,
           balance: (openingCents / 100).toFixed(2),
+          country: staged.country ?? null,
           source,
           plaidAccountId: staged.plaidAccountId ?? null,
         })
@@ -438,6 +449,11 @@ export async function confirmImport(
         const choice = createById.get(row.id);
         const name = choice?.name.trim().slice(0, 100);
         if (choice && name) {
+          // Renamed to someone else: the suggested country and city were for the old name.
+          const same = normalizeMerchant(name) === normalizeMerchant(p.name);
+          const details = (same && p.details) || NO_DETAILS;
+          const detailsCheckedAt = same && p.detailsChecked ? new Date() : null;
+          const domain = choice.domain === undefined ? details.domain : choice.domain;
           if (kind === "payor") {
             const [c] = await tx
               .insert(payor)
@@ -446,6 +462,9 @@ export async function confirmImport(
                 name,
                 category: asCategory(payorCategories, choice.category),
                 currency: staged.currency,
+                country: details.country,
+                domain,
+                detailsCheckedAt,
               })
               .returning({ id: payor.id });
             entityId = c!.id;
@@ -457,6 +476,10 @@ export async function confirmImport(
                 name,
                 category: asCategory(providerCategories, choice.category),
                 currency: staged.currency,
+                country: details.country,
+                address: placeAddress(details),
+                domain,
+                detailsCheckedAt,
               })
               .returning({ id: provider.id });
             entityId = c!.id;

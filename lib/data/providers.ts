@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
 import { provider, transaction, type Provider } from "@/db/schema";
 import type { Address } from "@/db/schema/profile";
@@ -139,7 +139,11 @@ export async function updateProvider(
 ): Promise<Provider | null> {
   const [row] = await db
     .update(provider)
-    .set(input)
+    .set({
+      ...input,
+      // D-134: under a new name, its details can be looked up again.
+      detailsCheckedAt: sql`case when ${provider.name} = ${input.name} then ${provider.detailsCheckedAt} end`,
+    })
     .where(and(eq(provider.id, id), eq(provider.userId, userId)))
     .returning();
   return row ?? null;

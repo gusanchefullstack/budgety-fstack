@@ -17,6 +17,8 @@ export const payor = pgTable(
     currency: text("currency").notNull(),
     country: text("country"),
     domain: text("domain"),
+    // D-134: when AG-07's details were last settled (nothing found, or the user decided). Null = can be asked.
+    detailsCheckedAt: timestamp("details_checked_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -1,3 +1,4 @@
+import type { BrandDetails } from "@/lib/domain/brandDetails";
 import type { IsoDate } from "@/lib/domain/dates";
 import type { PayorCategory } from "@/lib/domain/entities";
 import type { ProviderCategory } from "@/lib/domain/providers";
@@ -39,6 +40,8 @@ export type ImportEntity = {
   // Set when the user already has this payor/provider: then nothing new is created.
   match: { id: string; name: string } | null;
   transactionCount: number;
+  // D-134: suggested website, country and city of a new one.
+  details: BrandDetails | null;
 };
 
 export type ImportSummary = {

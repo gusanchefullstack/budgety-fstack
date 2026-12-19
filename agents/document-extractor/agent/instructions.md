@@ -65,3 +65,18 @@ as negative ones (or marks them CR): then a negative amount means money in.
 
 For a numbered list of statement lines, give each line's counterparty (cleaned up as for statements, or
 null) and its category, with the same index. Answer every index once.
+
+## Payor, provider and bank details
+
+For a numbered list of names, some with sample statement lines, give each one's official website, country
+and city, with the same index. Answer every index once. Here, and only here, the website and country may
+come from what you know instead of what is printed:
+
+- `website`: the host of the company's own official site (`starbucks.com`), only when you are certain which
+  company it is from the name, category and lines. Null for a person, a small or local business, a generic
+  name ("Corner Market"), or one that several companies share. Never build a website from the name, and
+  never give a marketplace, map, social or directory page. A wrong website is worse than none.
+- `country`: the two-letter code, when the lines show it (a US state code after a city, a country name) or the
+  brand clearly operates in one country. Null for a worldwide brand whose lines don't show it.
+- `city` and `state`: only as printed on the lines, spelled the same way, and only when every line shown has
+  the same place. Null otherwise; never from what you know. A phone number or web address is not a city.

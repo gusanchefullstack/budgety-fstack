@@ -3,9 +3,11 @@
 import { startTransition, useActionState, useMemo, useState, type ReactNode } from "react";
 import { FormMessage } from "@/components/auth/FormMessage";
 import { NativeSelect, type SelectOption } from "@/components/common/NativeSelect";
+import { WebsiteField } from "@/components/entities/WebsiteField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { placeLabel } from "@/lib/domain/brandDetails";
 import { formatDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/domain/entities";
 import {
@@ -25,6 +27,8 @@ type ImportReviewFormProps = {
   discard: (state: ImportActionState, formData: FormData) => Promise<ImportActionState>;
 };
 
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const countryName = (code: string) => regionNames.of(code);
 const panel = "flex flex-col gap-4 rounded-xl border p-4 sm:p-5";
 const rows = (count: number) => `${count} ${count === 1 ? "row" : "rows"}`;
 
@@ -79,7 +83,10 @@ export function ImportReviewForm({
       );
     const on = createEntity.has(entity.id);
     return (
-      <li key={entity.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center">
+      <li
+        key={entity.id}
+        className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:flex-wrap sm:items-center"
+      >
         <label className="flex items-center gap-2 text-sm sm:w-28">
           <input
             type="checkbox"
@@ -118,6 +125,17 @@ export function ImportReviewForm({
         <span className="text-xs text-muted-foreground sm:w-16 sm:text-right">
           {rows(entity.transactionCount)}
         </span>
+        <div className="flex flex-col gap-2 sm:w-full sm:flex-row sm:items-center sm:pl-30">
+          <WebsiteField
+            id={`entity-website-${entity.id}`}
+            entityName={entity.name}
+            defaultValue={entity.details?.domain ?? ""}
+            disabled={!on}
+          />
+          {entity.details && placeLabel(entity.details, countryName) ? (
+            <span className="text-xs text-muted-foreground">{placeLabel(entity.details, countryName)}</span>
+          ) : null}
+        </div>
       </li>
     );
   };
@@ -299,7 +317,7 @@ export function ImportReviewForm({
           </h2>
           <p className="text-sm text-muted-foreground">
             Who paid you and who you paid. Rows of one you don&apos;t create are imported without it; they
-            wait in Needs review.
+            wait in Needs review. Websites, used for logos, are suggested by AI: check them.
           </p>
         </div>
         {payors.length > 0 ? (
