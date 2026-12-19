@@ -62,7 +62,7 @@
     {
       "id": "P9",
       "name": "External integrations",
-      "status": "in_progress"
+      "status": "done"
     }
   ],
   "features": [
@@ -334,7 +334,7 @@
       "id": "F-06",
       "name": "Profile assistant: conversational intake of family, hobbies and routines (text first, voice in P9)",
       "phase": "P2",
-      "status": "in_progress",
+      "status": "done",
       "note": "Text chat done (P2); voice in P9 (AC-06.4).",
       "criteria": [
         {
@@ -1868,6 +1868,10 @@
   ],
   "deployments": [],
   "log": [
+    {
+      "date": "2026-12-18 19:40",
+      "text": "PR #11 (voice) CI green (checks + e2e); P9 done"
+    },
     {
       "date": "2026-12-18 19:00",
       "text": "P9 slice 4: voice input wired (ElevenLabs realtime STT); sample hooks removed"
