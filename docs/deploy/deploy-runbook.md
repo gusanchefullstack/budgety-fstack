@@ -10,6 +10,38 @@
 
 Vercel team: `gustavo-sanchezs-projects` (Pro). Project: `budgety-fstack`.
 
+## Deployment diagram
+How a change reaches each environment. Steps marked "by hand" are not automated. Dashed arrows are the databases each environment uses.
+
+```mermaid
+flowchart TB
+  pr["Pull request<br/>from a feature branch"]
+  subgraph checks["Before the merge"]
+    gha["GitHub Actions<br/>lint, types, unit,<br/>integration, e2e"]
+    prev["Vercel preview: iad1<br/>behind Vercel login"]
+  end
+  ok{"Owner<br/>approves"}
+  mig["Apply migrations<br/>by hand, if any"]
+  merge["Merge<br/>to main"]
+  subgraph prod["Production: Vercel Pro, iad1"]
+    web["Next.js app, 5 eve agents,<br/>daily schedule"]
+  end
+  smoke["Check the live site<br/>by hand"]
+  subgraph neon["Neon: AWS us-east-1"]
+    cidb[("ci branch")]
+    maindb[("main branch")]
+  end
+  pr --> gha
+  gha --> ok
+  pr --> prev
+  prev --> ok
+  ok --> mig --> merge -->|"Vercel deploys"| web --> smoke
+  smoke -->|"problem: Instant Rollback, by hand"| web
+  checks -.-> cidb
+  mig -.-> maindb
+  web -.-> maindb
+```
+
 ## Access
 - **Vercel:** dashboard, the Vercel MCP, or the CLI. Use `pnpm dlx vercel@69.4.0 …` (the global CLI is older). Log in with `! vercel login`.
 - **Neon:** the production project lives in the **Vercel-managed** Neon organization. Open it from Vercel → Storage → the Neon store → "Open in Neon". The Neon MCP and API keys for your personal organization can't see it.
@@ -105,6 +137,7 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-19 | Production | `5b427f7` (PR #17), `dpl_EFnTRvFzx9REUKJ713CiYviAptqN` | — | Live; replaced by PR #18 within the hour | The date order of a CSV comes from its data |
 | 2026-12-19 | Production | `38b6f3e` (PR #18), `dpl_89BhE8rfLah6pGLQHkvEbbR7idWB` | — | Real import read 406 of 406 rows; smoke test not run | More bank export formats (D-133) |
 | 2026-12-19 | Production | `cdac0bd` (PR #19), `dpl_E9ox57mgqdX6ob1jPAdfaCVY6Pmi` | 0011 applied to Neon `main` before the merge | Real import read 406 of 406 rows and no runtime errors; smoke test not run | Website, country and city suggestions (D-134) |
+| 2026-12-19 | Production | `69eddf8` (PR #20), `dpl_4mGXgiDNv1PbsiAnmETQ9QQtH8sC` | — | Smoke passed (2 passed, 1 skipped); the three icon files match the repo | New favicon, project records |
 
 ## Data changes by hand
 | Date | Env | What | Why |

@@ -1,7 +1,7 @@
 # Budgety — Architecture design
 > Version 0.3 · 2026-12-19 · Status: Describes production as built · Written by fstack-systems-design-arch (updated by fstack-build and fstack-deploy)
 > Based on: specs-draft-0.2
-> Changes from previous version: brought in line with the running system after P0–P9 and the first releases: Vercel Pro (D-132), eve agents as services (D-078), voice by speech-to-text (D-120), Plaid through Server Actions (D-126, D-127), Offer Scout by direct API calls (D-122), private schedule (D-119), previews on the Neon `ci` branch (D-128), CSP (D-129), statement reading rules (D-104, D-133), brand details (D-134), and the build decisions D-076 to D-125 that were pending here. What was planned but isn't in place is listed in § 11.1.
+> Changes from previous version: brought in line with the running system after P0–P9 and the first releases: Vercel Pro (D-132), eve agents as services (D-078), voice by speech-to-text (D-120), Plaid through Server Actions (D-126, D-127), Offer Scout by direct API calls (D-122), private schedule (D-119), previews on the Neon `ci` branch (D-128), CSP (D-129), statement reading rules (D-104, D-133), brand details (D-134), and the build decisions D-076 to D-125 that were pending here. What was planned but isn't in place is listed in § 11.1. Logical diagram corrected (the eve agents never reach the database or the other vendors) and physical diagram redrawn with regions and services (D-137).
 
 ## 1. Summary
 Budgety is a **modular monolith**: one Next.js 16 App Router app on **Vercel Pro** in US East (D-052, D-056; Pro because the agents exceed Hobby's 12 functions, D-132, D-135). The pure business rules (period rules, buckets, allocation, FX, metrics) live in `lib/domain/*`. Typed Drizzle queries scoped by user live in `lib/data/*`. Server Actions and route handlers stay thin. Data is in **Neon Postgres** (Free), with **Neon Auth** (managed Better Auth) for Google and email/password sign-in (D-053, D-054). Files go to private **Vercel Blob** and are deleted after extraction (D-055). There are eight AI agents, all on **Claude Haiku 5.5**: seven run on five **eve** services in the same repo, and the Offer Scout calls the Claude API directly (D-078, D-122). They are kept cheap by design: code computes the figures and the AI only explains (D-058); the Offer Scout fetches known pages before it searches (D-057); a hard **$10/month AI cap** applies, and non-essential AI pauses at 80% (D-069). One daily dispatcher runs every scheduled job (D-063). There are three environments: local dev, a Vercel preview per PR on the shared Neon `ci` branch, and prod (D-064, D-128). GitHub Actions checks every PR with unit, integration and e2e tests (D-065, D-066). Everything except Claude tokens and Vercel Pro ($20 a month, D-132) runs on free tiers (D-050). Live since 2026-12-18 at budgety.gustavosanchez.dev.
@@ -30,11 +30,11 @@ Budgety is a **modular monolith**: one Next.js 16 App Router app on **Vercel Pro
 
 ```mermaid
 flowchart LR
-  user([User - browser]) --> app[Budgety\nNext.js on Vercel]
+  user([User - browser]) --> app["Budgety<br/>Next.js on Vercel"]
   owner([Owner]) --> posthog[(PostHog)]
   app --> neon[(Neon Postgres + Neon Auth)]
   app --> blob[(Vercel Blob)]
-  app --> claude[Claude API\nHaiku 5.5 + web search/fetch]
+  app --> claude["Claude API<br/>Haiku 5.5 + web search/fetch"]
   app --> plaid[Plaid Sandbox]
   app --> gmaps[Google Maps / Places]
   app --> eleven[ElevenLabs speech-to-text]
@@ -63,46 +63,49 @@ flowchart LR
 | C-08 | Scheduler / dispatcher | Daily trigger → close budgets, collect and submit batches, Offer Scout, digests, password reminders, owner AI alerts, orphan file sweep | F-23–F-26, F-28 | Vercel Schedules → private function `app/api/jobs/dispatch` (no public URL) | D-063, D-119 |
 | C-09 | Integration adapters | One typed module per vendor, with timeouts and a deterministic fake for tests | F-06, F-07, F-09–F-11, F-16, F-20, F-26 | `lib/integrations/*` | D-057–D-062, D-079 |
 | C-10 | Reports & PDF | Report queries (via C-04) and PDF rendering | F-22 | @react-pdf/renderer in a Node route handler | D-013 |
-| C-11 | Limits & AI meter | Rate counters, daily refresh cap, monthly AI spend meter, ElevenLabs minutes meter | F-23–F-26, F-06 | Postgres tables + `lib/domain/limits` | D-059, D-061, D-068 |
+| C-11 | Limits & AI meter | Rate counters, daily refresh cap, monthly AI spend meter, ElevenLabs minutes meter | F-23–F-26, F-06 | Postgres tables + `lib/ai/meter.ts`, `lib/domain/aiBudget.ts` | D-059, D-061, D-068 |
 | C-12 | Telemetry | PostHog events and error tracking (client and server), structured logs | F-27 | posthog-js, posthog-node | D-007, D-068 |
 
 ### 3.2 Container / component diagram
 ```mermaid
 flowchart TB
-  subgraph Vercel["Vercel project (iad1)"]
-    UI[C-01 Web UI\nServer + Client Components]
-    SA[C-02 Server Actions]
-    RH[C-03 Route handlers]
-    AG[C-07 eve agents]
-    DISP[C-08 Dispatcher]
-    subgraph lib["Shared libraries"]
-      DOM[C-04 Domain core]
-      DATA[C-05 Data access - Drizzle]
-      INT[C-09 Integration adapters]
-      LIM[C-11 Limits & AI meter]
-      PDF[C-10 Reports & PDF]
-      TEL[C-12 Telemetry]
-    end
-    AUTH[C-06 Auth & session]
+  ui["C-01 Web UI<br/>pages and forms"]
+  sched["C-08 Dispatcher<br/>daily job"]
+  subgraph server["Server entry points"]
+    sa["C-02 Server Actions"]
+    rh["C-03 Route handlers"]
   end
-  UI --> SA --> DOM
-  UI --> RH
-  SA --> DATA
-  RH --> PDF --> DOM
-  RH --> DATA
-  SA --> AG
-  SA --> INT
-  DISP --> AG
-  AG --> DOM
-  AG --> DATA
-  AG --> INT
-  AG --> LIM
-  SA --> LIM
-  DATA --> NEON[(Neon Postgres)]
-  AUTH --> NEONAUTH[(Neon Auth)]
-  INT --> EXT[Claude · Plaid · Google Maps · Frankfurter · Resend · ElevenLabs · Blob]
-  TEL --> PH[(PostHog)]
+  subgraph libs["Application code"]
+    dom["C-04 Domain core<br/>pure rules, no I/O"]
+    data["C-05 Data access"]
+    auth["C-06 Auth and session"]
+    ag["C-07 Agent callers<br/>prompts and output checks"]
+    int["C-09 Integration adapters"]
+    pdf["C-10 Reports and PDF"]
+    lim["C-11 Limits and AI meter"]
+    tel["C-12 Telemetry"]
+  end
+  eve["C-07 Five eve agents<br/>no database access"]
+  db[("Postgres")]
+  na["Neon Auth"]
+  claude["Claude API"]
+  apis["Blob, Plaid, Google Maps,<br/>Resend, ElevenLabs, Frankfurter"]
+  ph["PostHog"]
+  ui --> server
+  server --> auth --> na
+  server --> dom
+  server --> data --> db
+  server --> int --> apis
+  server --> tel --> ph
+  rh --> pdf --> dom
+  sa --> ag
+  sched --> ag
+  sched --> data
+  ag --> lim --> data
+  ag --> eve --> claude
+  ag -->|"weekly batches, Offer Scout"| claude
 ```
+To keep the diagram readable, it leaves out smaller calls: pages also read through C-05, the dispatcher sends email through C-09, and most components use C-04. The eve agents receive text and return structured answers; only the app reads or writes data.
 
 ### 3.3 Key flows
 
@@ -384,24 +387,42 @@ Vercel (Pro, D-132) for hosting, functions and Blob, region **iad1** (US East); 
 ### 7.2 Deployment topology
 ```mermaid
 flowchart LR
-  gh[GitHub repo\nmain + feature branches] -->|PR| ga[GitHub Actions\nlint · types · unit · integration · e2e]
-  gh -->|push| vc[Vercel]
-  vc --> prev[ENV-preview\nper PR, behind Vercel login]
-  vc --> prod[ENV-prod\nbudgety.gustavosanchez.dev]
-  subgraph svc["Each deployment"]
-    web[Next.js app\n4 functions]
-    eve[5 eve agent services\nat least 9 functions]
-    web --> eve
+  browser["User's browser"]
+  subgraph vercel["Vercel Pro: iad1, Washington, D.C."]
+    subgraph prod["ENV-prod: budgety.gustavosanchez.dev"]
+      sched["Vercel Schedules<br/>daily at 09:00 UTC"]
+      web["Next.js app<br/>4 functions"]
+      eve["5 eve agent services<br/>at least 9 functions"]
+      sched --> web
+      web --> eve
+    end
+    prev["ENV-preview<br/>same app and agents, one per PR,<br/>behind Vercel login"]
+    blob[("Vercel Blob<br/>private store")]
   end
-  prod --- svc
-  prev --> nc[(Neon branch ci)]
-  ga --> nc
-  prod --> nm[(Neon branch main)]
-  dev[ENV-dev\nlocal next dev] --> nd[(Neon branch dev)]
-  prod --> blob[(Vercel Blob)]
+  subgraph neon["Neon Postgres and Auth: AWS us-east-1"]
+    nm[("branch main")]
+    nc[("branch ci")]
+    nd[("branch dev")]
+  end
+  subgraph saas["Outside services"]
+    claude["Claude API"]
+    apis["Plaid Sandbox, Google Maps,<br/>Resend, ElevenLabs, Frankfurter"]
+    ph["PostHog"]
+  end
+  dev["ENV-dev<br/>next dev on a laptop"]
+  browser --> web
+  browser -->|"uploads"| blob
+  web --> blob
+  web --> nm
+  eve --> claude
+  web --> claude
+  web --> apis
+  web --> ph
+  prev --> nc
   prev --> blob
-  sched[Vercel Schedules\ndaily 09:00 UTC] --> prod
+  dev --> nd
 ```
+Preview and local development use the same outside services, unless `INTEGRATIONS_MODE=fake`. The pipeline that gets a change to each environment is in the deploy runbook's deployment diagram.
 
 ### 7.3 Resources by environment
 | Resource | ENV-dev | ENV-preview | ENV-staging | ENV-prod | Notes |

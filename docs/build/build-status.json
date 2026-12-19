@@ -1551,7 +1551,7 @@
   ],
   "tests": {
     "last_run": "2026-12-19",
-    "where": "CI on PR #19",
+    "where": "CI on PR #20",
     "suites": [
       {
         "kind": "unit",
@@ -1908,6 +1908,16 @@
       "id": "D-135",
       "text": "The eve agents stay on Vercel (Pro) until the user decides otherwise",
       "status": "Decided"
+    },
+    {
+      "id": "D-136",
+      "text": "MIT license",
+      "status": "Decided"
+    },
+    {
+      "id": "D-137",
+      "text": "Architecture and deployment diagrams in Mermaid, one source each",
+      "status": "Decided"
     }
   ],
   "deployments": [
@@ -1973,84 +1983,71 @@
       "version": "cdac0bd",
       "result": "real import: 58 of 119 providers and 4 of 4 payors got a website (PR #19)",
       "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "69eddf8",
+      "result": "smoke passed; new favicon (PR #20)",
+      "url": "https://budgety.gustavosanchez.dev"
     }
   ],
   "log": [
     {
-      "date": "2026-12-19 18:30",
-      "text": "New favicon; architecture draft 0.3; deployment log and progress page brought up to date"
+      "date": "2026-12-16 16:00",
+      "text": "Build plan created from specs-draft-0.2 and architecture-design-draft-0.1"
     },
     {
-      "date": "2026-12-19 18:10",
-      "text": "PR #19 live: website, country and city suggestions (D-134); migration 0011 on production"
+      "date": "2026-12-16 13:45",
+      "text": "P0: tooling, Neon (dev/ci branches), Vercel project, CI workflow; all smoke tests green locally; CI waiting for DATABASE_URL_TEST secret"
     },
     {
-      "date": "2026-12-19 16:50",
-      "text": "PR #18 live: more bank export formats (D-133)"
+      "date": "2026-12-16 21:30",
+      "text": "P0 done: CI green (checks + e2e). Next: P1"
     },
     {
-      "date": "2026-12-19 16:31",
-      "text": "PRs #16 and #17 live: smoke test on previews only; date order read from the data"
+      "date": "2026-12-16 17:05",
+      "text": "P1: homepage, theme, shell, Neon Auth (email, Google, reset, 180-day renewal), P1 tables, PostHog; unit 44, integration 7, e2e 40 green locally. Waiting: Resend key (D-075), CI secret, Google manual check"
     },
     {
-      "date": "2026-12-19 15:37",
-      "text": "PR #15 live: statement uploads no longer blocked by the CSP"
+      "date": "2026-12-16 17:10",
+      "text": "AC-04.4 verified manually: Google sign-up lands on onboarding with the Google avatar and no password"
     },
     {
-      "date": "2026-12-18 22:30",
-      "text": "Production live at budgety.gustavosanchez.dev (PR #12); migrations 0000–0010 on Neon main; smoke passed"
+      "date": "2026-12-16 17:20",
+      "text": "D-075 applied: Neon Auth dev + ci send via Resend SMTP; AC-04.6 passes; e2e users use delivered+…@resend.dev"
     },
     {
-      "date": "2026-12-18 19:40",
-      "text": "PR #11 (voice) CI green (checks + e2e); P9 done"
+      "date": "2026-12-16 17:30",
+      "text": "P1 done: CI green on PR #1 (checks + e2e). Not merged: prod setup comes with fstack-deploy"
     },
     {
-      "date": "2026-12-18 19:00",
-      "text": "P9 slice 4: voice input wired (ElevenLabs realtime STT); sample hooks removed"
+      "date": "2026-12-16 18:40",
+      "text": "P2 built: onboarding, profile assistant (eve + Haiku), favorites, Edit profile, Settings, account deletion; 19/19 P2 criteria pass locally; CI pending"
     },
     {
-      "date": "2026-12-18 17:30",
-      "text": "PR #10 opened (P2–P9 roll-up into main); CI green (checks + e2e)"
-    },
-    {
-      "date": "2026-12-18 17:00",
-      "text": "D-126 decided: up to 5 banks per user; star shows up to 8 accounts"
-    },
-    {
-      "date": "2026-12-18 15:30",
-      "text": "P9 slice 3: Plaid Sandbox wired (connect, review, refresh, disconnect); live Sandbox check passed; D-126, D-127"
-    },
-    {
-      "date": "2026-12-18 12:00",
-      "text": "P9 slice 2: Offer Scout, Offers tab and weekly digest; CI green on PR #9; live check $0.047"
-    },
-    {
-      "date": "2026-12-18 10:00",
-      "text": "P8 plan written (AI agents, alerts, dispatcher); D-113 – D-119"
-    },
-    {
-      "date": "2026-12-17 21:30",
-      "text": "P7 done: PR #7 opened, CI green (checks + e2e)"
-    },
-    {
-      "date": "2026-12-17 21:10",
-      "text": "P7 wired to real data: R1–R7, PDF export, dashboard charts, imports in recent activity; migration 0006 (dev + ci). Unit 207, integration 76, e2e 128 green locally; checked in the dev app. In progress until CI is green"
-    },
-    {
-      "date": "2026-12-17 20:30",
-      "text": "P7 plan written (reports R1–R6, PDF, dashboard charts); D-108–D-110"
-    },
-    {
-      "date": "2026-12-17 20:00",
-      "text": "P6 done: PR #6 opened, CI green (checks + e2e)"
-    },
-    {
-      "date": "2026-12-17 19:30",
-      "text": "P6 wired to real data: statement import (CSV, XLSX, PDF via Haiku), review/confirm, duplicates, Assisted budgets. Unit 173, integration 71, e2e 114 green locally; verified in the dev app with real services"
+      "date": "2026-12-16 23:25",
+      "text": "P2 done: CI green on PR #2; account deletion also deletes the PostHog person (D-082)"
     },
     {
       "date": "2026-12-17",
-      "text": "P6 started. Spike R-03 (synthetic, D-101): Haiku read 3 PDF statement layouts with every date, amount and sign right (134/134), and mapped 3/3 CSV layouts; ≈ $0.002–0.005 per PDF. Plan written."
+      "text": "P3 built: accounts, payors, providers with list controls; 12/20 criteria pass, 8 wait on P4/P5 lists and forms; CI pending"
+    },
+    {
+      "date": "2026-12-17",
+      "text": "P3 done: CI green on PR #3; real Logo.dev logos checked in the dev app (desktop and mobile)"
+    },
+    {
+      "date": "2026-12-17 18:30",
+      "text": "P4: budgets wired to Postgres (migration 0003 on dev and ci); F-13 16/16 pass locally; unit 122, integration 41, e2e 88 (2 skipped)"
+    },
+    {
+      "date": "2026-12-17 19:20",
+      "text": "P4 done: CI green on PR #4 after adding unit tests for the coverage gate"
+    },
+    {
+      "date": "2026-12-17",
+      "text": "P5 built: transactions, FX, allocation, reversals, receipts (AG-07), live dashboard; unit 149, integration 63, e2e 104 (2 skipped) pass locally; CI pending"
     },
     {
       "date": "2026-12-17 21:50",
@@ -2058,59 +2055,31 @@
     },
     {
       "date": "2026-12-17",
-      "text": "P5 built: transactions, FX, allocation, reversals, receipts (AG-07), live dashboard; unit 149, integration 63, e2e 104 (2 skipped) pass locally; CI pending"
+      "text": "P6 started. Spike R-03 (synthetic, D-101): Haiku read 3 PDF statement layouts with every date, amount and sign right (134/134), and mapped 3/3 CSV layouts; ≈ $0.002–0.005 per PDF. Plan written."
     },
     {
-      "date": "2026-12-17 19:20",
-      "text": "P4 done: CI green on PR #4 after adding unit tests for the coverage gate"
+      "date": "2026-12-17 19:30",
+      "text": "P6 wired to real data: statement import (CSV, XLSX, PDF via Haiku), review/confirm, duplicates, Assisted budgets. Unit 173, integration 71, e2e 114 green locally; verified in the dev app with real services"
     },
     {
-      "date": "2026-12-17 18:30",
-      "text": "P4: budgets wired to Postgres (migration 0003 on dev and ci); F-13 16/16 pass locally; unit 122, integration 41, e2e 88 (2 skipped)"
+      "date": "2026-12-17 20:00",
+      "text": "P6 done: PR #6 opened, CI green (checks + e2e)"
     },
     {
-      "date": "2026-12-17",
-      "text": "P3 done: CI green on PR #3; real Logo.dev logos checked in the dev app (desktop and mobile)"
+      "date": "2026-12-17 20:30",
+      "text": "P7 plan written (reports R1–R6, PDF, dashboard charts); D-108–D-110"
     },
     {
-      "date": "2026-12-17",
-      "text": "P3 built: accounts, payors, providers with list controls; 12/20 criteria pass, 8 wait on P4/P5 lists and forms; CI pending"
+      "date": "2026-12-17 21:10",
+      "text": "P7 wired to real data: R1–R7, PDF export, dashboard charts, imports in recent activity; migration 0006 (dev + ci). Unit 207, integration 76, e2e 128 green locally; checked in the dev app. In progress until CI is green"
     },
     {
-      "date": "2026-12-16 23:25",
-      "text": "P2 done: CI green on PR #2; account deletion also deletes the PostHog person (D-082)"
+      "date": "2026-12-17 21:30",
+      "text": "P7 done: PR #7 opened, CI green (checks + e2e)"
     },
     {
-      "date": "2026-12-16 18:40",
-      "text": "P2 built: onboarding, profile assistant (eve + Haiku), favorites, Edit profile, Settings, account deletion; 19/19 P2 criteria pass locally; CI pending"
-    },
-    {
-      "date": "2026-12-16 17:30",
-      "text": "P1 done: CI green on PR #1 (checks + e2e). Not merged: prod setup comes with fstack-deploy"
-    },
-    {
-      "date": "2026-12-16 17:20",
-      "text": "D-075 applied: Neon Auth dev + ci send via Resend SMTP; AC-04.6 passes; e2e users use delivered+…@resend.dev"
-    },
-    {
-      "date": "2026-12-16 17:10",
-      "text": "AC-04.4 verified manually: Google sign-up lands on onboarding with the Google avatar and no password"
-    },
-    {
-      "date": "2026-12-16 17:05",
-      "text": "P1: homepage, theme, shell, Neon Auth (email, Google, reset, 180-day renewal), P1 tables, PostHog; unit 44, integration 7, e2e 40 green locally. Waiting: Resend key (D-075), CI secret, Google manual check"
-    },
-    {
-      "date": "2026-12-16 21:30",
-      "text": "P0 done: CI green (checks + e2e). Next: P1"
-    },
-    {
-      "date": "2026-12-16 13:45",
-      "text": "P0: tooling, Neon (dev/ci branches), Vercel project, CI workflow; all smoke tests green locally; CI waiting for DATABASE_URL_TEST secret"
-    },
-    {
-      "date": "2026-12-16 16:00",
-      "text": "Build plan created from specs-draft-0.2 and architecture-design-draft-0.1"
+      "date": "2026-12-18 10:00",
+      "text": "P8 plan written (AI agents, alerts, dispatcher); D-113 – D-119"
     },
     {
       "date": "2026-12-18 18:00",
@@ -2123,6 +2092,62 @@
     {
       "date": "2026-12-18 19:30",
       "text": "P9 plan written (branch p9-integrations); waiting for the user to confirm and set up Places, Plaid and ElevenLabs keys"
+    },
+    {
+      "date": "2026-12-18 12:00",
+      "text": "P9 slice 2: Offer Scout, Offers tab and weekly digest; CI green on PR #9; live check $0.047"
+    },
+    {
+      "date": "2026-12-18 15:30",
+      "text": "P9 slice 3: Plaid Sandbox wired (connect, review, refresh, disconnect); live Sandbox check passed; D-126, D-127"
+    },
+    {
+      "date": "2026-12-18 17:00",
+      "text": "D-126 decided: up to 5 banks per user; star shows up to 8 accounts"
+    },
+    {
+      "date": "2026-12-18 17:30",
+      "text": "PR #10 opened (P2–P9 roll-up into main); CI green (checks + e2e)"
+    },
+    {
+      "date": "2026-12-18 19:00",
+      "text": "P9 slice 4: voice input wired (ElevenLabs realtime STT); sample hooks removed"
+    },
+    {
+      "date": "2026-12-18 19:40",
+      "text": "PR #11 (voice) CI green (checks + e2e); P9 done"
+    },
+    {
+      "date": "2026-12-18 22:30",
+      "text": "Production live at budgety.gustavosanchez.dev (PR #12); migrations 0000–0010 on Neon main; smoke passed"
+    },
+    {
+      "date": "2026-12-19 15:37",
+      "text": "PR #15 live: statement uploads no longer blocked by the CSP"
+    },
+    {
+      "date": "2026-12-19 16:31",
+      "text": "PRs #16 and #17 live: smoke test on previews only; date order read from the data"
+    },
+    {
+      "date": "2026-12-19 16:50",
+      "text": "PR #18 live: more bank export formats (D-133)"
+    },
+    {
+      "date": "2026-12-19 18:10",
+      "text": "PR #19 live: website, country and city suggestions (D-134); migration 0011 on production"
+    },
+    {
+      "date": "2026-12-19 18:30",
+      "text": "New favicon; architecture draft 0.3; deployment log and progress page brought up to date"
+    },
+    {
+      "date": "2026-12-19 19:20",
+      "text": "Full README with screenshots, MIT license (D-136), physical and deployment diagrams in Mermaid (D-137); activity list put back in date order"
+    },
+    {
+      "date": "2026-12-19 19:30",
+      "text": "PR #20 live: new favicon; logical diagram corrected; built and deployed decisions marked as applied"
     }
   ]
 }
