@@ -6,14 +6,17 @@ import { withEve } from "eve/next";
 // worklet loads from a blob: URL) and Logo.dev images. Server-side calls (Neon Auth, Claude, Resend, …) aren't
 // affected.
 const isDev = process.env.NODE_ENV === "development";
+// Vercel adds its toolbar (vercel.live) to preview deployments only; allow it there, never in production.
+const isPreview = process.env.VERCEL_ENV === "preview";
+const toolbar = (sources: string) => (isPreview ? ` ${sources}` : "");
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' blob:${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://cdn.plaid.com https://us-assets.i.posthog.com`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  `script-src 'self' 'unsafe-inline' blob:${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://cdn.plaid.com https://us-assets.i.posthog.com${toolbar("https://vercel.live")}`,
+  `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${toolbar("https://vercel.live")}`,
   "img-src 'self' blob: data: https:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self'${isDev ? " ws:" : ""} https://maps.googleapis.com https://*.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.plaid.com https://api.elevenlabs.io wss://api.elevenlabs.io`,
-  "frame-src https://cdn.plaid.com",
+  `font-src 'self' data: https://fonts.gstatic.com${toolbar("https://vercel.live https://assets.vercel.com")}`,
+  `connect-src 'self'${isDev ? " ws:" : ""} https://maps.googleapis.com https://*.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.plaid.com https://api.elevenlabs.io wss://api.elevenlabs.io${toolbar("https://vercel.live wss://ws-us3.pusher.com")}`,
+  `frame-src https://cdn.plaid.com${toolbar("https://vercel.live")}`,
   "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "object-src 'none'",
