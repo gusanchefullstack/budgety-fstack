@@ -140,6 +140,7 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-19 | Production | `69eddf8` (PR #20), `dpl_4mGXgiDNv1PbsiAnmETQ9QQtH8sC` | — | Smoke passed (2 passed, 1 skipped); the three icon files match the repo | New favicon, project records |
 | 2026-12-19 | Production | `dd57604` (PR #21), `dpl_H3iu5uzL2f9sSufqm3DQruYSfBqL` | — | Smoke passed (2 passed, 1 skipped) | Documentation only |
 | 2026-12-19 | Production | `78cc53e` (PR #22), `dpl_JC5w3cpSv7uMYSiq3Bxin63ZhbgC` | — | Smoke passed (2 passed, 1 skipped) | Report exports counted, alerts without a budget, readable AI-paused notice |
+| 2026-12-19 | Production | `c438822` (PR #23), `dpl_3iEwafQE7M7gE7zs4UsLN3tYLirm` | — | Smoke passed (2 passed, 1 skipped) | An icon beside every menu option (D-139) |
 
 ## Data changes by hand
 | Date | Env | What | Why |
