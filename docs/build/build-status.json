@@ -1553,34 +1553,34 @@
   ],
   "tests": {
     "last_run": "2026-12-19",
-    "where": "CI on PR #21",
+    "where": "CI on PR #22",
     "suites": [
       {
         "kind": "unit",
-        "passed": 301,
+        "passed": 302,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
       },
       {
         "kind": "component",
-        "passed": 1,
+        "passed": 3,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "integration",
-        "passed": 120,
+        "passed": 123,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 160,
+        "passed": 161,
         "failed": 0,
-        "skipped": 4,
+        "skipped": 5,
         "coverage": null
       }
     ]
@@ -1925,6 +1925,11 @@
       "id": "D-138",
       "text": "Alerts show on the dashboard without a budget",
       "status": "Decided"
+    },
+    {
+      "id": "D-139",
+      "text": "An icon beside every menu option",
+      "status": "Decided"
     }
   ],
   "deployments": [
@@ -2003,6 +2008,13 @@
       "env": "ENV-prod",
       "version": "dd57604",
       "result": "smoke passed; documentation only (PR #21)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "78cc53e",
+      "result": "smoke passed; last open gaps closed (PR #22)",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2166,6 +2178,10 @@
     {
       "date": "2026-12-19 21:00",
       "text": "Last open criteria closed: report export event, AI-paused message test, alerts without a budget (D-138)"
+    },
+    {
+      "date": "2026-12-19 22:45",
+      "text": "PR #22 live; icons added to every menu (D-139)"
     }
   ]
 }

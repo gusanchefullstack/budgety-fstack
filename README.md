@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-19):** 28 of 28 features complete · 135 of 135 acceptance criteria verified by tests · 582 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-19):** 28 of 28 features complete · 135 of 135 acceptance criteria verified by tests · 589 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 

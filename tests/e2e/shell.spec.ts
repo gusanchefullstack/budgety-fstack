@@ -5,6 +5,8 @@ import { logInViaUi, signUpViaApi } from "./support/users";
 
 const TOP = ["Dashboard", "Analyzer", "Forecast", "Advisor"];
 const SIDE = ["Budgets", "Transactions", "Accounts", "Payors", "Providers", "Reports"];
+// D-139: every menu option has an icon, hidden from screen readers because the label already says it.
+const ICON = "svg[aria-hidden=true]";
 
 test.describe("F-03 App shell and navigation", () => {
   test("AC-03.1 / AC-03.2 top bar and sidebar show their items in order", async ({ page }, testInfo) => {
@@ -34,6 +36,14 @@ test.describe("F-03 App shell and navigation", () => {
 
     const sidebar = page.getByRole("complementary");
     await expect(sidebar.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText(SIDE);
+    await expect(page.getByRole("navigation").getByRole("link").locator(ICON)).toHaveCount(
+      TOP.length + SIDE.length,
+    );
+    // The top bar still fits at the narrowest width that shows it.
+    await page.setViewportSize({ width: 768, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(header.getByRole("button", { name: "Open account menu" })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1280, height: 720 });
     const logout = sidebar.getByRole("button", { name: "Logout" });
     await expect(logout).toBeVisible();
     const sidebarBox = await sidebar.boundingBox();
@@ -48,6 +58,7 @@ test.describe("F-03 App shell and navigation", () => {
     await signUpViaApi(page, "avatar");
     await page.getByRole("button", { name: "Open account menu" }).click();
     await expect(page.getByRole("menuitem")).toHaveText(["Edit profile", "Settings", "Logout"]);
+    await expect(page.getByRole("menuitem").locator(ICON)).toHaveCount(3);
     await page.getByRole("menuitem", { name: "Settings" }).click();
     await expect(page).toHaveURL(/\/settings$/);
   });
@@ -99,6 +110,7 @@ test.describe("F-03 App shell and navigation", () => {
     await page.getByRole("button", { name: "Open menu" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("link")).toHaveText([...TOP, ...SIDE]);
+    await expect(dialog.getByRole("link").locator(ICON)).toHaveCount(TOP.length + SIDE.length);
     await expect(dialog.getByRole("button", { name: "Logout" })).toBeVisible();
   });
 });

@@ -172,6 +172,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 - **Checked in production:** the same file imported again: 406 rows, 0 unreadable, 0 duplicates; 58 of 119 providers and 4 of 4 payors have a website; no runtime errors.
 - **Favicon:** the Next.js default is replaced by the app's piggy bank (`app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`), drawn from the same lucide icon and the light `--primary` color as `components/brand/Logo.tsx`.
 - **Gaps closed (branch `close-gaps`):** exporting a report sends `report_exported` (its whitelist also lacked R7, so Money flow exports would have been dropped); the AI-paused message is tested on Analyzer, Forecast, Advice and Offers, which showed its detail text was too faint (4.34:1), now fixed; alerts show without a budget (D-138).
+- **Menu icons (branch `menu-icons`, D-139):** every menu option has an icon (`components/layout/navIcons.ts`, typed so a new section without one fails the type check). README screenshots retaken with invented data. **Known issue, older than this change:** at tablet width (768 px) the amounts on the Budgets list squeeze out the budget's name.
 - **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
 ### P9 — plan (2026-12-18)
