@@ -1,0 +1,99 @@
+# Budgety — Deploy runbook
+> Based on: architecture-design-draft-0.2 (plus deploy decisions D-128 to D-132) · last updated 2026-12-18 by fstack-deploy
+
+## Environments
+| Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |
+|---|---|---|---|---|---|
+| Local dev | your machine | http://localhost:3000 | `pnpm dev` | Neon dev branch (`ep-noisy-lab…`), `.env.local` | $0 |
+| Preview | Vercel `iad1` (Washington, D.C.) | `https://budgety-fstack-git-<branch>-gustavo-sanchezs-projects.vercel.app` (Vercel Authentication) | every push to a PR branch | Neon `ci` branch (`ep-muddy-mode…`) + its Neon Auth (D-128) | included |
+| Production | Vercel `iad1` + Neon `main` (AWS us-east-1) | https://budgety.gustavosanchez.dev (`budgety-fstack.vercel.app` redirects here, 308) | merge to `main` | Neon `main` (`ep-billowing-wildflower…`) + Neon Auth, Vercel Blob (private), schedule `daily-dispatch` (09:00 UTC) | Vercel Pro $20 (D-132, launch month) · Neon, Resend, PostHog free tiers · Claude capped at $10 (`AI_MONTHLY_CAP_USD`) · Plaid sandbox, Google Maps and ElevenLabs within free allowances |
+
+Vercel team: `gustavo-sanchezs-projects` (Pro). Project: `budgety-fstack`.
+
+## Access
+- **Vercel:** dashboard, the Vercel MCP, or the CLI. Use `pnpm dlx vercel@69.4.0 …` (the global CLI is older). Log in with `! vercel login`.
+- **Neon:** the production project lives in the **Vercel-managed** Neon organization. Open it from Vercel → Storage → the Neon store → "Open in Neon". The Neon MCP and API keys for your personal organization can't see it.
+- **GitHub:** `gh` (repo `gusanchefullstack/budgety-fstack`). Repository secrets are set by you with `! gh secret set …`.
+- **Google Cloud:** project with the Maps keys and the production OAuth client (`Budgety production`).
+- **Resend, PostHog, Plaid, ElevenLabs, Anthropic:** their dashboards. Keys live only in Vercel and your local env files.
+
+## Configuration
+Names only. Values live in Vercel (Production and Preview) and in git-ignored local files. Never print them or commit them.
+
+| Env var | Purpose | Envs | Where it's stored |
+|---|---|---|---|
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres (pooled / direct for migrations) | prod, dev: Neon integration; preview: Neon `ci` | Vercel (integration for prod/dev, sensitive vars for preview) |
+| `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `NEON_AUTH_COOKIE_SECRET` | Neon Auth for the branch | all | Vercel |
+| `APP_URL` | Links in emails and redirects | prod (`https://budgety.gustavosanchez.dev`), preview per branch | Vercel |
+| `ANTHROPIC_API_KEY`, `AI_MONTHLY_CAP_USD`, `AI_OWNER_EMAIL` (optional, unset) | AI agents and the cost cap / cap alerts | prod, preview | Vercel |
+| `EVE_SERVICE_TOKEN` | App → eve agent services | prod, preview (different values) | Vercel (sensitive) |
+| `ENCRYPTION_KEY` | Encrypts Plaid access tokens at rest | prod, preview (different values) | Vercel (sensitive). Rotating it orphans stored bank links: users must reconnect |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email | prod, preview | Vercel |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` | Analytics and usage reads | prod, preview | Vercel |
+| `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, `GOOGLE_MAPS_SERVER_KEY` | Map pin, Places | prod, preview | Vercel. The browser key is restricted to the site's domains |
+| `NEXT_PUBLIC_LOGO_DEV_TOKEN` | Merchant logos | prod, preview | Vercel |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` (`sandbox`) | Bank links | prod, preview | Vercel |
+| `ELEVENLABS_API_KEY` | Voice input | prod, preview | Vercel |
+| `BLOB_READ_WRITE_TOKEN` | Receipt and statement uploads | prod, preview | Vercel Blob integration |
+| `FEATURE_OFFERS`, `FEATURE_PLAID`, `FEATURE_VOICE` | Feature flags (`1` = on; D-130) | prod, preview | Vercel |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Lets the smoke test reach protected previews (D-131) | local only | `.env.test.local` (git-ignored); the secret itself lives in Vercel → Deployment Protection |
+
+Not set on purpose: `CRON_SECRET` (the schedule targets a private function), `INTEGRATIONS_MODE` (fake mode is only for tests and CI).
+
+Outside env vars:
+- Neon Auth (`main`): your own Google OAuth client, Resend SMTP, trusted domain `https://budgety.gustavosanchez.dev`.
+- Neon Auth (`ci`): trusted domain for the preview URL.
+- Google Cloud: the OAuth redirect URI `…/neondb/auth/callback/google` of the `main` branch; the Maps browser key allows `https://budgety.gustavosanchez.dev/*`.
+
+## Infrastructure as code
+- `vercel.json`: framework `nextjs`, the private `api/jobs/dispatch` function and its `daily-dispatch` schedule. Applied by every deploy.
+- `next.config.ts`: the CSP and security headers (D-129); the Vercel toolbar is allowed on previews only. `withEve` builds the five agents as their own services.
+- `db/migrations/`: Drizzle migrations, applied by hand (below).
+
+Project settings that live only in Vercel (not in the repo): environment variables, the custom domain and the `budgety-fstack.vercel.app` → custom domain redirect, Deployment Protection (Vercel Authentication on all except custom domains), and the automation bypass secret.
+
+**Function limit:** the five eve agents deploy as services that need at least 9 functions; the app itself needs 4. That exceeds Hobby's 12 per deployment, so the team is on Pro (D-132). Before going back to Hobby, replace eve with direct Claude calls, or every deploy fails with `exceeded_serverless_functions_per_deployment`.
+
+## Deploy
+**Preview** (automatic): push a branch and open a PR. Vercel builds it against the Neon `ci` branch, and CI runs lint, typecheck, unit, integration, e2e and build.
+
+**Production:**
+1. If the release adds migrations, generate them in the PR (`pnpm db:generate --name <change>`), apply them to the `ci` branch, and check the preview.
+2. Apply them to production **before** merging. Do this only when they're backward compatible with the running version; otherwise plan a two-step change. Pass the production URL for this one command only, never writing it to a file:
+   ```bash
+   # values come from `vercel env pull` into a temporary file you delete right after
+   MIGRATION_DATABASE_URL="<prod DATABASE_URL_UNPOOLED>" pnpm db:migrate
+   ```
+3. Merge the PR into `main`. Vercel deploys production.
+4. Run the smoke test (below).
+
+## Smoke test
+After every deploy:
+```bash
+PLAYWRIGHT_BASE_URL=https://budgety.gustavosanchez.dev pnpm test:smoke
+# preview: PLAYWRIGHT_BASE_URL=<preview URL> pnpm test:smoke   (uses the bypass secret from .env.test.local)
+```
+It checks headers, public pages without CSP violations, then sign-up → onboarding → dashboard and main screens → account deletion, with no console errors. Against production, the signed-in CSP check skips itself (it seeds the test database); the smoke flow covers those screens.
+
+Then by hand: sign in with Google on the live site; open the map, Plaid Link and the microphone once if those areas changed; check Vercel → Logs for errors.
+
+## Rollback
+- **App:** Vercel → Deployments → the last good production deployment → **Instant Rollback**, or `pnpm dlx vercel@69.4.0 rollback <deployment-url-or-id>`. Instant, no rebuild. The schedule follows the deployment that is current.
+- **Database:** migrations only go forward. Prefer additive migrations, so an app rollback still works on the newer schema. To undo a bad migration, write a new one that reverses it. For data loss, use Neon's point-in-time restore on `main`: create a branch from a timestamp before the change, check it, then restore (Neon console → Branches → Restore).
+- **Settings:** env var changes take effect on the next deploy. Redeploy the previous deployment after reverting a variable.
+
+## Operations
+- **Logs and errors:** Vercel → Logs / Observability (runtime errors). App-level agent failures are in the `agent_logs` table.
+- **Analytics:** PostHog (us.i.posthog.com).
+- **AI cost:** capped at `AI_MONTHLY_CAP_USD` ($10); non-essential AI pauses at 80% (D-069). Set `AI_OWNER_EMAIL` in Vercel to receive the cap alerts.
+- **Backups:** Neon keeps history on `main` for point-in-time restore (window depends on the Neon plan).
+- **Secret rotation:** create the new key at the provider, set it in Vercel (`vercel env add NAME --environment production --force --sensitive` with the value on stdin), redeploy, then revoke the old key. Don't rotate `ENCRYPTION_KEY` without a re-encryption step.
+- **Scheduled job:** Vercel → Schedules → `daily-dispatch` for history; `vercel schedules invoke daily-dispatch` runs it now.
+- **Billing:** Vercel Pro is billed monthly. Set a spend limit under Settings → Billing.
+
+## Deployment log
+| Date | Env | Version / commit | Migrations | Result | Notes |
+|---|---|---|---|---|---|
+| 2026-12-18 | Preview | `bbf8c17` (deploy-prod) | — | Failed | Hobby function limit (12) exceeded by the eve agents; team moved to Pro (D-132) |
+| 2026-12-18 | Preview | `4bf289a` (deploy-prod) | 0000–0010 already on `ci` | Smoke passed (3/3) | CSP allows the Vercel toolbar on previews |
+| 2026-12-18 | Production | `4f83396` (merge of PR #12), `dpl_Bn39vCVKxZBvzBz9Bq5HoGctxsEd` | 0000–0010 applied to Neon `main` | Smoke passed (2 passed, 1 skipped) | First release. Sign-up first refused (`INVALID_ORIGIN`) until the trusted domain was fixed. No earlier production deployment to roll back to |
