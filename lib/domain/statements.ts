@@ -102,7 +102,47 @@ const MONTHS: Record<string, number> = {
   dic: 12,
   dez: 12,
 };
-const monthOf = (word: string) => MONTHS[word.toLowerCase().slice(0, 3)] ?? null;
+const MONTH_NAMES = new Set([
+  "january",
+  "february",
+  "march",
+  "april",
+  "june",
+  "july",
+  "august",
+  "september",
+  "sept",
+  "october",
+  "november",
+  "december",
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "setiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+  "januar",
+  "jänner",
+  "februar",
+  "märz",
+  "juni",
+  "juli",
+  "oktober",
+  "dezember",
+]);
+// Only a month's full name or its three-letter abbreviation: "Main" or "Marriott" are not months.
+const monthOf = (word: string) => {
+  const w = word.toLowerCase();
+  if (w.length !== 3 && !MONTH_NAMES.has(w)) return null;
+  return MONTHS[w.slice(0, 3)] ?? null;
+};
 
 // Dates that say which part is the month on their own: "20261216", "16 Dec 2026", "16-Dec-26",
 // "Dec 16, 2026", "December 16th 2026", "16 de diciembre de 2026", "16. Dez. 2026".
@@ -142,6 +182,12 @@ export function parseDate(raw: string, format: DateFormat): IsoDate | null {
 }
 
 // ── Spreadsheets ─────────────────────────────────────────────────────────────────────────────────────
+
+// A CSV's text: UTF-8, or Latin-1 when it isn't valid UTF-8 (many European bank exports).
+export function decodeText(bytes: Uint8Array): string {
+  const utf8 = new TextDecoder("utf-8").decode(bytes);
+  return utf8.includes("\uFFFD") ? new TextDecoder("latin1").decode(bytes) : utf8;
+}
 
 // RFC 4180-ish CSV: quoted cells with "" escapes and line breaks; the delimiter (, ; or tab) is the one
 // the first lines use most (not only the first: some banks put a one-cell title above the table). A
@@ -284,6 +330,21 @@ export function resolveDateFormat(values: string[], hint: DateFormat): DateForma
   return dayFirst > monthFirst ? "DD/MM/YYYY" : "MM/DD/YYYY";
 }
 
+// The decimal separator the amounts actually use. "-54,10" read with "." is -5410.00, a plausible
+// 100× error, so the label is only a hint: a column of 1.234,56 / 54,10 amounts means comma, a column
+// of 1,234.56 / 54.10 means point, and the label decides only when nothing shows which.
+export function resolveDecimalSeparator(values: string[], hint: "." | ","): "." | "," {
+  let comma = 0;
+  let point = 0;
+  for (const raw of values) {
+    const v = raw.replace(/\s?(CR|DR)\.?$/i, "").trim();
+    if (/\d,\d{1,2}\)?-?$/.test(v) && !/\d\.\d{1,2}\)?-?$/.test(v)) comma++;
+    else if (/\d\.\d{1,2}\)?-?$/.test(v)) point++;
+  }
+  if (comma === point) return hint;
+  return comma > point ? "," : ".";
+}
+
 // Type cells that give an unsigned amount its direction, from the account holder's side.
 const TYPE_IN = /^(cr|credit|deposit|in|money in|paid in|abono|haber|ingreso|gutschrift|haben)\.?$/i;
 const TYPE_OUT =
@@ -335,13 +396,32 @@ export function applyMapping(
     rows.map((r) => cell(r, m.dateColumn)),
     m.dateFormat,
   );
+  const amountColumns = [m.amountColumn, m.withdrawalColumn, m.depositColumn].filter(
+    (i): i is number => i !== null,
+  );
+  m.decimalSeparator = resolveDecimalSeparator(
+    rows.flatMap((r) => amountColumns.map((i) => cell(r, i))),
+    m.decimalSeparator,
+  );
   const signed =
     m.amountColumn !== null &&
     rows.some((r) => {
       const { cents, marked } = parseMarkedAmount(cell(r, m.amountColumn), m.decimalSeparator);
       return !marked && cents !== null && cents < 0;
     });
-  const useType = m.typeColumn !== null && m.amountColumn !== null && !signed;
+  // A type column counts only when its cells are mostly debit/credit words: a category or status
+  // column picked by mistake would otherwise make every row unreadable.
+  const typeCells = rows
+    .filter((r) => parseDate(cell(r, m.dateColumn), m.dateFormat) !== null)
+    .map((r) => cell(r, m.typeColumn))
+    .filter((c) => c !== "");
+  const typeWords = typeCells.filter((c) => typeDirection(c) !== null).length;
+  const useType =
+    m.typeColumn !== null &&
+    m.amountColumn !== null &&
+    !signed &&
+    typeCells.length > 0 &&
+    typeWords >= 0.8 * typeCells.length;
 
   const out: ExtractedRow[] = [];
   let unreadable = 0;

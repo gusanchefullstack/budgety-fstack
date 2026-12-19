@@ -15,6 +15,7 @@ import { sniffStatement, statementKind, STATEMENT_MAX_BYTES, type StatementKind 
 import {
   applyMapping,
   cleanStatement,
+  decodeText,
   dedupeKey,
   matchAccount,
   mergeChunks,
@@ -104,11 +105,6 @@ async function readPdf(db: Database, userId: string, runId: string, bytes: Uint8
     return cleanStatement(statement);
   });
   return mergeChunks(results.map((r) => (r.status === "fulfilled" ? r.value : null)));
-}
-
-function decodeText(bytes: Uint8Array): string {
-  const utf8 = new TextDecoder("utf-8").decode(bytes);
-  return utf8.includes("\uFFFD") ? new TextDecoder("latin1").decode(bytes) : utf8;
 }
 
 // CSV/XLSX: parsed in code; the model only maps the columns from the first rows, then names the

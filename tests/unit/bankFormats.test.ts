@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { sniffStatement } from "@/lib/domain/imports";
 import {
   applyMapping,
+  decodeText,
   mappingFailureDetail,
   parseAmount,
   parseCsv,
@@ -173,8 +175,9 @@ Buchungstag;Verwendungszweck;Betrag
       decimalSeparator: ",",
       currency: "EUR",
     },
-    // 03.12 reads either way; 16.12 and 15.12 only day-first, so the column overrules the label.
-    wrong: { dateFormat: "MM/DD/YYYY" },
+    // 03.12 reads either way; 16.12 and 15.12 only day-first, so the column overrules the label; and
+    // "54,10" read with a point would be 5,410.00.
+    wrong: { dateFormat: "MM/DD/YYYY", decimalSeparator: "." },
     expected: [
       ["2026-12-16", -5410],
       ["2026-12-15", 200000],
@@ -199,6 +202,20 @@ Buchungstag;Verwendungszweck;Betrag
     expected: [
       ["2026-12-16", -1230],
       ["2026-12-15", 250000],
+    ],
+  },
+  {
+    name: "Card export with unsigned charges and a Category column",
+    csv: `Date,Description,Category,Amount
+12/16/2026,BOOKSHOP,Shopping,18.00
+12/14/2026,PIZZERIA,Dining,26.50
+`,
+    mapping: { ...base, descriptionColumn: 1, amountColumn: 3, negativeAmountMeans: "money_in" },
+    // The model calls the category column a type column: it holds no debit/credit words, so it's ignored.
+    wrong: { typeColumn: 2 },
+    expected: [
+      ["2026-12-16", -1800],
+      ["2026-12-14", -2650],
     ],
   },
   {
@@ -248,6 +265,9 @@ describe("reading values", () => {
       expect(parseDate("16. Dez. 2026", label)).toBe("2026-12-16");
     }
     expect(parseDate("16 Foo 2026", "other")).toBeNull();
+    expect(parseDate("Main 12 2026", "other")).toBeNull();
+    expect(parseDate("Marriott 12, 2026", "other")).toBeNull();
+    expect(parseDate("16 Sept 2026", "other")).toBe("2026-09-16");
     expect(parseDate("20261332", "other")).toBeNull();
   });
 
@@ -264,10 +284,13 @@ describe("reading values", () => {
   it("an unknown type never gets a guessed sign", () => {
     const rows = parseCsv(`Date,Type,Description,Amount
 12/16/2026,DR,SHOP,10.00
-12/15/2026,ADJ,MYSTERY,5.00
+12/15/2026,CR,REFUND,4.00
+12/14/2026,DR,SHOP,3.00
+12/13/2026,DR,SHOP,2.00
+12/12/2026,ADJ,MYSTERY,5.00
 `);
     const result = applyMapping(rows, { ...base, descriptionColumn: 2, amountColumn: 3, typeColumn: 1 });
-    expect(result.rows.map((r) => r.cents)).toEqual([-1000]);
+    expect(result.rows.map((r) => r.cents)).toEqual([-1000, 400, -300, -200]);
     expect(result.unreadable).toBe(1);
   });
 
@@ -278,6 +301,27 @@ describe("reading values", () => {
   it("keeps a table that starts on the first line", () => {
     const rows = parseCsv("Date,Description,Amount\n12/16/2026,SHOP,-1.00\n12/15/2026,SHOP,-2.00\n");
     expect(tableRows(rows)).toEqual(rows);
+  });
+});
+
+describe("what production does before parsing", () => {
+  it("accepts the German and Bank of America shapes as bytes, UTF-8 or Latin-1", () => {
+    const german =
+      "Kontoumsätze Girokonto\nBuchungstag;Verwendungszweck;Betrag\n16.12.2026;Supermarkt;-54,10\n15.12.2026;Gehalt;2.000,00\n";
+    const latin1 = Uint8Array.from([...german].map((c) => c.charCodeAt(0)));
+    for (const bytes of [new TextEncoder().encode(german), latin1]) {
+      expect(sniffStatement("csv", bytes)).toBe(true);
+      const rows = tableRows(parseCsv(decodeText(bytes)));
+      expect(rows[0]).toEqual(["Buchungstag", "Verwendungszweck", "Betrag"]);
+    }
+    const bofa = new TextEncoder().encode(fixtures[3]!.csv);
+    expect(sniffStatement("csv", bofa)).toBe(true);
+    expect(tableRows(parseCsv(decodeText(bofa)))[0]).toEqual([
+      "Date",
+      "Description",
+      "Amount",
+      "Running Bal.",
+    ]);
   });
 });
 
