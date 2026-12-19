@@ -52,6 +52,7 @@ export default async function ImportReviewPage({
         >
           <FileWarningIcon aria-hidden className="size-8 text-destructive" />
           <h2 className="text-lg font-semibold">{review.error}</h2>
+          {review.errorDetail ? <p className="max-w-md text-sm">{review.errorDetail}</p> : null}
           <p className="max-w-md text-sm text-muted-foreground">
             Nothing was imported. Try a CSV or XLSX export from your bank, or another PDF.
           </p>

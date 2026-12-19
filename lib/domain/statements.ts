@@ -11,6 +11,28 @@ import { normalizeMerchant, matchProvider } from "@/lib/domain/receipts";
 
 // Cents, signed by how it is written: "-12.50", "(12.50)", "12.50-", "−12,50". Null when it isn't a number.
 export function parseAmount(raw: string, decimal: "." | ","): number | null {
+  return parseMarkedAmount(raw, decimal).cents;
+}
+
+// As parseAmount, and says whether a CR/DR marker set the sign ("12.50 CR", "DR 12.50"). A marker is
+// absolute, from the account holder's side: CR is money in, DR is money out, on checking and card
+// statements alike, so no column-wide sign convention may flip it afterwards.
+export function parseMarkedAmount(
+  raw: string,
+  decimal: "." | ",",
+): { cents: number | null; marked: boolean } {
+  const trimmed = raw.trim();
+  const marker = trimmed.match(/^(?:(CR|DR)\.?\s+)?(.*?)(?:\s*(CR|DR)\.?)?$/i);
+  const word = (marker?.[1] ?? marker?.[3])?.toUpperCase();
+  if (word && marker) {
+    const cents = parseUnmarked(marker[2]!, decimal);
+    if (cents === null) return { cents: null, marked: false };
+    return { cents: word === "CR" ? Math.abs(cents) : -Math.abs(cents), marked: true };
+  }
+  return { cents: parseUnmarked(trimmed, decimal), marked: false };
+}
+
+function parseUnmarked(raw: string, decimal: "." | ","): number | null {
   let s = raw.trim();
   if (!s) return null;
   let negative = false;
@@ -53,11 +75,63 @@ function isoOf(y: number, m: number, d: number): IsoDate | null {
   return date.toISOString().slice(0, 10);
 }
 
-// A date in the given format (any of / . - as separators); ISO dates are read whatever the format says.
+// A date in the given format (any of / . - as separators). ISO, compact and month-name dates are read
+// whatever the format says.
+// Month names and abbreviations (English, Spanish, German), by their first three letters.
+const MONTHS: Record<string, number> = {
+  jan: 1,
+  ene: 1,
+  jän: 1,
+  feb: 2,
+  mar: 3,
+  mär: 3,
+  apr: 4,
+  abr: 4,
+  may: 5,
+  mai: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  ago: 8,
+  sep: 9,
+  set: 9,
+  oct: 10,
+  okt: 10,
+  nov: 11,
+  dec: 12,
+  dic: 12,
+  dez: 12,
+};
+const monthOf = (word: string) => MONTHS[word.toLowerCase().slice(0, 3)] ?? null;
+
+// Dates that say which part is the month on their own: "20261216", "16 Dec 2026", "16-Dec-26",
+// "Dec 16, 2026", "December 16th 2026", "16 de diciembre de 2026", "16. Dez. 2026".
+function unambiguousDate(s: string): IsoDate | null {
+  const compact = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (compact) return isoOf(Number(compact[1]), Number(compact[2]), Number(compact[3]));
+  const t = s
+    .replace(/\bde\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const dayFirst = t.match(/^(\d{1,2})\.?[\s/-]*([A-Za-zÀ-ÿ]{3,})\.?[\s/,-]*(\d{2,4})$/);
+  if (dayFirst) {
+    const month = monthOf(dayFirst[2]!);
+    return month ? isoOf(Number(dayFirst[3]), month, Number(dayFirst[1])) : null;
+  }
+  const monthFirst = t.match(/^([A-Za-zÀ-ÿ]{3,})\.?[\s-]*(\d{1,2})(?:st|nd|rd|th)?,?[\s-]*(\d{2,4})$/);
+  if (monthFirst) {
+    const month = monthOf(monthFirst[1]!);
+    return month ? isoOf(Number(monthFirst[3]), month, Number(monthFirst[2])) : null;
+  }
+  return null;
+}
+
 export function parseDate(raw: string, format: DateFormat): IsoDate | null {
   const s = raw.trim();
   const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/);
   if (iso) return isoOf(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const named = unambiguousDate(s);
+  if (named) return named;
   const parts = s.match(/^(\d{1,4})[/.-](\d{1,2})[/.-](\d{2,4})$/);
   if (!parts) return null;
   const [a, b, c] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
@@ -70,11 +144,17 @@ export function parseDate(raw: string, format: DateFormat): IsoDate | null {
 // ── Spreadsheets ─────────────────────────────────────────────────────────────────────────────────────
 
 // RFC 4180-ish CSV: quoted cells with "" escapes and line breaks; the delimiter (, ; or tab) is the one
-// the first line uses most. A leading BOM is dropped.
+// the first lines use most (not only the first: some banks put a one-cell title above the table). A
+// leading BOM is dropped.
 export function parseCsv(text: string): string[][] {
   const body = text.replace(/^\uFEFF/, "");
-  const firstLine = body.split(/\r?\n/, 1)[0] ?? "";
-  const counts = [",", ";", "\t"].map((d) => [d, firstLine.split(d).length - 1] as const);
+  const firstLines = body
+    .split(/\r?\n/, 12)
+    .filter((l) => l.trim() !== "")
+    .slice(0, 10);
+  const counts = [",", ";", "\t"].map(
+    (d) => [d, firstLines.reduce((n, line) => n + line.split(d).length - 1, 0)] as const,
+  );
   const delimiter = counts.reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
   const rows: string[][] = [];
   let row: string[] = [];
@@ -127,6 +207,8 @@ export type ColumnMapping = {
   decimalSeparator: "." | ",";
   negativeAmountMeans: "money_out" | "money_in";
   currency: string | null;
+  // A column saying which way an unsigned amount goes ("DR"/"CR", "Debit"/"Credit"), or null.
+  typeColumn: number | null;
 };
 
 // What the model sees of a spreadsheet: the first rows only (architecture § 7, ~3k tokens).
@@ -165,8 +247,30 @@ export type Extracted = {
 
 const cell = (row: string[], index: number | null) => (index === null ? "" : (row[index] ?? "").trim());
 
-// Every row through the mapping. A row with neither a date nor an amount is a header or footer and is
-// skipped; one with only one of them counts as unreadable.
+const anyDate = (value: string) => parseDate(value, "MM/DD/YYYY") ?? parseDate(value, "DD/MM/YYYY") ?? null;
+const looksLikeTransaction = (row: string[]) => {
+  const dateAt = row.findIndex((c) => anyDate(c) !== null);
+  return (
+    dateAt >= 0 &&
+    row.filter((c) => c !== "").length >= 2 &&
+    row.some((c, i) => i !== dateAt && /\d/.test(c) && parseAmount(c, ".") !== null)
+  );
+};
+
+// Some exports put an account summary above the table (Bank of America, many European banks). The
+// table starts at the header just above the first two transaction-like rows in a row, or at the first
+// such row when there is no header; everything above it is dropped before the model sees the file.
+export function tableRows(rows: string[][]): string[][] {
+  for (let i = 0; i < rows.length; i++) {
+    if (!looksLikeTransaction(rows[i]!)) continue;
+    if (i + 1 < rows.length && !looksLikeTransaction(rows[i + 1]!)) continue;
+    const above = rows[i - 1];
+    const start = above && above.filter((c) => c !== "").length >= 2 ? i - 1 : i;
+    return rows.slice(start);
+  }
+  return rows;
+}
+
 // The day/month order the date column actually supports. The model's format label describes separators
 // too (a Citi export writes 12-16-2026, which it may call "other"), so the label is only a hint: when it
 // reads fewer dates than the other order would, the column decides. Ties keep the label, then month first.
@@ -180,41 +284,94 @@ export function resolveDateFormat(values: string[], hint: DateFormat): DateForma
   return dayFirst > monthFirst ? "DD/MM/YYYY" : "MM/DD/YYYY";
 }
 
+// Type cells that give an unsigned amount its direction, from the account holder's side.
+const TYPE_IN = /^(cr|credit|deposit|in|money in|paid in|abono|haber|ingreso|gutschrift|haben)\.?$/i;
+const TYPE_OUT =
+  /^(dr|debit|withdrawal|out|money out|paid out|cargo|debe|egreso|lastschrift|soll|purchase|sale|fee|charge)\.?$/i;
+export function typeDirection(raw: string): 1 | -1 | null {
+  const s = raw.trim();
+  if (TYPE_IN.test(s)) return 1;
+  if (TYPE_OUT.test(s)) return -1;
+  return null;
+}
+
+// Why a file read no transaction at all, for the message the user sees (no contents in logs).
+export type MappingFailure = "columns" | "dates" | "amounts" | "rows";
+
+// Every row through the mapping. A row with neither a date nor an amount is a header, title or footer
+// and is skipped (so a wrong hasHeader loses nothing); one with only one of them counts as unreadable.
+// What the data shows beats the model's labels: the date order comes from the column, a CR/DR marker
+// sets its own sign, and a type column is ignored when the amounts are already signed.
 export function applyMapping(
   rows: string[][],
   mapping: ColumnMapping,
-): { rows: ExtractedRow[]; unreadable: number; dateFormat: DateFormat } {
-  const body = rows.slice(mapping.hasHeader ? 1 : 0);
-  const m: ColumnMapping =
-    mapping.dateColumn === null
-      ? mapping
-      : {
-          ...mapping,
-          dateFormat: resolveDateFormat(
-            body.map((r) => cell(r, mapping.dateColumn)),
-            mapping.dateFormat,
-          ),
-        };
-  const out: ExtractedRow[] = [];
-  let unreadable = 0;
+): {
+  rows: ExtractedRow[];
+  unreadable: number;
+  dateFormat: DateFormat;
+  failure: MappingFailure | null;
+} {
+  const m: ColumnMapping = { ...mapping, typeColumn: mapping.typeColumn ?? null };
   const valid = (i: number | null) => i === null || (Number.isInteger(i) && i >= 0 && i < 100);
   if (
     m.dateColumn === null ||
-    ![m.dateColumn, m.descriptionColumn, m.amountColumn, m.withdrawalColumn, m.depositColumn].every(valid) ||
+    ![
+      m.dateColumn,
+      m.descriptionColumn,
+      m.amountColumn,
+      m.withdrawalColumn,
+      m.depositColumn,
+      m.typeColumn,
+    ].every(valid) ||
     (m.amountColumn === null && m.withdrawalColumn === null && m.depositColumn === null)
   )
-    return { rows: [], unreadable: body.length, dateFormat: m.dateFormat };
-  for (const row of body) {
+    return {
+      rows: [],
+      unreadable: Math.max(0, rows.length - (m.hasHeader ? 1 : 0)),
+      dateFormat: m.dateFormat,
+      failure: "columns",
+    };
+  m.dateFormat = resolveDateFormat(
+    rows.map((r) => cell(r, m.dateColumn)),
+    m.dateFormat,
+  );
+  const signed =
+    m.amountColumn !== null &&
+    rows.some((r) => {
+      const { cents, marked } = parseMarkedAmount(cell(r, m.amountColumn), m.decimalSeparator);
+      return !marked && cents !== null && cents < 0;
+    });
+  const useType = m.typeColumn !== null && m.amountColumn !== null && !signed;
+
+  const out: ExtractedRow[] = [];
+  let unreadable = 0;
+  let datesRead = 0;
+  let amountsRead = 0;
+  for (const row of rows) {
     const date = parseDate(cell(row, m.dateColumn), m.dateFormat);
     let cents: number | null;
     if (m.amountColumn !== null) {
-      cents = parseAmount(cell(row, m.amountColumn), m.decimalSeparator);
-      if (cents !== null && m.negativeAmountMeans === "money_in") cents = -cents;
+      const amount = parseMarkedAmount(cell(row, m.amountColumn), m.decimalSeparator);
+      cents = amount.cents;
+      if (cents !== null && !amount.marked) {
+        if (useType) {
+          const direction = typeDirection(cell(row, m.typeColumn));
+          // An unknown type never gets a guessed sign: wrong signs look plausible in the review.
+          cents = direction === null ? null : direction * Math.abs(cents);
+        } else if (m.negativeAmountMeans === "money_in") cents = -cents;
+      }
     } else {
-      const out_ = parseAmount(cell(row, m.withdrawalColumn), m.decimalSeparator);
-      const in_ = parseAmount(cell(row, m.depositColumn), m.decimalSeparator);
-      cents = out_ === null && in_ === null ? null : (in_ ? Math.abs(in_) : 0) - (out_ ? Math.abs(out_) : 0);
+      const outAmount = parseMarkedAmount(cell(row, m.withdrawalColumn), m.decimalSeparator);
+      const inAmount = parseMarkedAmount(cell(row, m.depositColumn), m.decimalSeparator);
+      const value = (a: { cents: number | null; marked: boolean }, sign: 1 | -1) =>
+        a.cents === null ? 0 : a.marked ? a.cents : sign * Math.abs(a.cents);
+      cents =
+        outAmount.cents === null && inAmount.cents === null
+          ? null
+          : value(inAmount, 1) + value(outAmount, -1);
     }
+    if (date) datesRead++;
+    if (cents !== null && cents !== 0) amountsRead++;
     if (!date && (cents === null || cents === 0)) continue;
     if (!date || cents === null || cents === 0) {
       unreadable++;
@@ -228,7 +385,34 @@ export function applyMapping(
       category: null,
     });
   }
-  return { rows: out, unreadable, dateFormat: m.dateFormat };
+  const failure: MappingFailure | null =
+    out.length > 0 ? null : datesRead === 0 ? "dates" : amountsRead === 0 ? "amounts" : "rows";
+  return { rows: out, unreadable, dateFormat: m.dateFormat, failure };
+}
+
+// What the user reads under "We couldn't read this file" when a spreadsheet gave no transaction.
+export function mappingFailureDetail(
+  failure: MappingFailure,
+  header: string[] | null,
+  mapping: ColumnMapping,
+): string {
+  const named = (index: number | null, fallback: string) => {
+    const name = index === null ? "" : (header?.[index] ?? "").trim();
+    return name ? `the "${name.slice(0, 40)}" column` : fallback;
+  };
+  switch (failure) {
+    case "columns":
+      return "We couldn't tell which columns hold the dates and the amounts.";
+    case "dates":
+      return `We couldn't read the dates in ${named(mapping.dateColumn, "the date column")}.`;
+    case "amounts":
+      return `We couldn't read the amounts in ${named(
+        mapping.amountColumn ?? mapping.withdrawalColumn ?? mapping.depositColumn,
+        "the amount column",
+      )}.`;
+    case "rows":
+      return "We found dates and amounts, but never on the same line.";
+  }
 }
 
 // ── PDFs ─────────────────────────────────────────────────────────────────────────────────────────────

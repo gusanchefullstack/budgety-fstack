@@ -64,6 +64,7 @@ export type ImportReview = ImportSummary & {
   imported: number;
   skipped: number;
   error: string | null;
+  errorDetail: string | null;
 };
 
 // AC-19.6: checked in the browser before the upload, and again on the server.

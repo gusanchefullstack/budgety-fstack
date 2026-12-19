@@ -80,6 +80,7 @@ const mapping: ColumnMapping = {
   decimalSeparator: ".",
   negativeAmountMeans: "money_out",
   currency: "USD",
+  typeColumn: null,
 };
 
 describe("applyMapping", () => {
@@ -139,7 +140,7 @@ describe("applyMapping", () => {
     expect(resolveDateFormat(["12/16/2026", "12/03/2026"], "DD/MM/YYYY")).toBe("MM/DD/YYYY");
     expect(resolveDateFormat(["03/04/2026", "05/06/2026"], "DD/MM/YYYY")).toBe("DD/MM/YYYY");
     expect(resolveDateFormat(["03/04/2026"], "other")).toBe("MM/DD/YYYY");
-    expect(resolveDateFormat(["16 Dec 2026"], "other")).toBe("other");
+    expect(resolveDateFormat(["someday"], "other")).toBe("other");
   });
 
   it("flips the sign when negative means money in (card exports)", () => {

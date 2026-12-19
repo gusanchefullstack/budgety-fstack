@@ -90,10 +90,10 @@ export async function clearImportFile(db: Database, id: string): Promise<void> {
   await db.update(importJob).set({ blobPathname: null }).where(eq(importJob.id, id));
 }
 
-export async function failImport(db: Database, id: string, error: string): Promise<void> {
+export async function failImport(db: Database, id: string, error: string, detail?: string): Promise<void> {
   await db
     .update(importJob)
-    .set({ status: "failed", error, updatedAt: new Date() })
+    .set({ status: "failed", error, ...(detail ? { counts: { detail } } : {}), updatedAt: new Date() })
     .where(and(eq(importJob.id, id), eq(importJob.status, "extracting")));
 }
 
@@ -254,6 +254,7 @@ export async function getImportReview(
     imported: job.counts.imported ?? 0,
     skipped: job.counts.skipped ?? 0,
     error: job.error,
+    errorDetail: job.counts.detail ?? null,
   } satisfies ImportReview;
   if (job.status !== "review") return base;
 
