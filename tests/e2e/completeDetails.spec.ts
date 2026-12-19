@@ -14,6 +14,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function expectAccessibleAndFits(page: Page): Promise<void> {
+  // A button fades back in once its action ends; measure contrast after that.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
