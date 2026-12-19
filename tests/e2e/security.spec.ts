@@ -25,6 +25,8 @@ test.describe("Security headers", () => {
   });
 
   test("D-129 the signed-in screens trip none of the CSP", async ({ page }) => {
+    // Seven screens plus sign-up; a deployed preview is slower than a local server.
+    test.setTimeout(120_000);
     const violations = watchCsp(page);
     await onboardedUser(page, "csp");
     for (const path of [
@@ -36,8 +38,9 @@ test.describe("Security headers", () => {
       "/profile",
       "/profile/assistant",
     ]) {
+      // Not "networkidle": the Vercel toolbar on previews keeps a connection open.
       await page.goto(path);
-      await page.waitForLoadState("networkidle");
+      await expect(page.locator("main").first()).toBeVisible();
     }
     expect(violations).toEqual([]);
   });
