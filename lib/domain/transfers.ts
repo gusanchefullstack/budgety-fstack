@@ -6,6 +6,10 @@ import type { IsoDate } from "@/lib/domain/dates";
 
 // A card payment posts on the card a few days after it leaves checking.
 export const TRANSFER_WINDOW_DAYS = 4;
+// When the user picks the other account, its half is looked for further out (weekends, holidays): a saved
+// half there is joined, or, if it can't be (allocated), the row is imported as usual so the money isn't
+// taken out twice.
+export const PICKED_WINDOW_DAYS = 10;
 
 // Conservative on purpose: payments to people (Zelle, Venmo, PayPal…) are not moves between own accounts.
 const TRANSFER_TEXT = [
@@ -35,14 +39,19 @@ const daysBetween = (a: IsoDate, b: IsoDate) => Math.round(Math.abs(Date.parse(a
 // One-to-one pairing of statement rows with saved transactions within the window, closest dates first.
 // `mirror`: the saved side moves the money the other way (the other half of a transfer); otherwise it moves
 // it the same way (a transfer already recorded on this account). Signed cents are each side's own view.
-export function pairUp<C extends PairRow>(rows: PairRow[], saved: C[], mirror: boolean): Map<string, C> {
+export function pairUp<C extends PairRow>(
+  rows: PairRow[],
+  saved: C[],
+  mirror: boolean,
+  windowDays = TRANSFER_WINDOW_DAYS,
+): Map<string, C> {
   const pairs: { row: PairRow; candidate: C; gap: number }[] = [];
   for (const row of rows)
     for (const candidate of saved) {
       if (row.cents === 0) continue;
       const matches = mirror ? candidate.cents === -row.cents : candidate.cents === row.cents;
       const gap = daysBetween(row.date, candidate.date);
-      if (matches && gap <= TRANSFER_WINDOW_DAYS) pairs.push({ row, candidate, gap });
+      if (matches && gap <= windowDays) pairs.push({ row, candidate, gap });
     }
   pairs.sort(
     (a, b) =>
@@ -83,6 +92,10 @@ export type TransferOffer =
       amount: string;
     }
   | { kind: "suggest" };
+
+// The other half already saved in an account but counted in a budget (or in a reversal pair): it can't be
+// joined, so that account isn't offered for the row, which is imported as usual.
+export type BlockedHalf = { accountId: string; accountName: string; date: IsoDate; amount: string };
 
 // The form's value for a row: a matched transaction, or another account to record it as a transfer with.
 export type TransferChoice =

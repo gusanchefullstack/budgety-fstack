@@ -6,12 +6,7 @@ import type { Database } from "@/lib/data/db";
 import type { Tx } from "@/lib/data/budgets";
 import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
 import type { ImportJob } from "@/db/schema";
-import {
-  confirmTransactions,
-  joinAsTransfer,
-  transferCandidates,
-  transfersOn,
-} from "@/lib/data/transactions";
+import { confirmTransactions, joinAsTransfer, transferHalves, transfersOn } from "@/lib/data/transactions";
 import { NO_DETAILS, placeAddress, type BrandDetails } from "@/lib/domain/brandDetails";
 import { normalizeMerchant } from "@/lib/domain/receipts";
 import { addDays, type IsoDate } from "@/lib/domain/dates";
@@ -28,7 +23,7 @@ import { dedupeKey, existingKeys, withOccurrences, type Staged } from "@/lib/dom
 import {
   looksLikeTransfer,
   pairUp,
-  TRANSFER_WINDOW_DAYS,
+  PICKED_WINDOW_DAYS,
   transferSides,
   type TransferChoice,
 } from "@/lib/domain/transfers";
@@ -321,6 +316,7 @@ export async function getImportReview(
         duplicate: r.duplicate,
         transfer: null,
         recorded: false,
+        blocked: null,
       };
     });
   await offerTransfers(db, userId, transactions, rows, staged);
@@ -348,13 +344,13 @@ export async function getImportReview(
   };
 }
 
-// The window the other half of these rows can fall in.
+// The widest window the other half of these rows can fall in.
 function transferRange(dates: IsoDate[]): { from: IsoDate; to: IsoDate } | null {
   const sorted = [...dates].sort();
   if (!sorted.length) return null;
   return {
-    from: addDays(sorted[0]!, -TRANSFER_WINDOW_DAYS),
-    to: addDays(sorted[sorted.length - 1]!, TRANSFER_WINDOW_DAYS),
+    from: addDays(sorted[0]!, -PICKED_WINDOW_DAYS),
+    to: addDays(sorted[sorted.length - 1]!, PICKED_WINDOW_DAYS),
   };
 }
 
@@ -376,14 +372,27 @@ async function offerTransfers(
     ? pairUp(open, await transfersOn(db, staged.matchId, range.from, range.to), false)
     : new Map();
   const rest = open.filter((r) => !recorded.has(r.id));
-  const candidates = await transferCandidates(db, userId, {
+  const halves = await transferHalves(db, userId, {
     currency: staged.currency,
     ...range,
     excludeAccountId: staged.matchId,
   });
-  const matches = pairUp(rest, candidates, true);
+  const matches = pairUp(
+    rest,
+    halves.filter((h) => h.joinable),
+    true,
+  );
+  const blocked = pairUp(
+    rest.filter((r) => !matches.has(r.id)),
+    halves.filter((h) => !h.joinable),
+    true,
+    PICKED_WINDOW_DAYS,
+  );
   for (const t of transactions) {
     if (recorded.has(t.id)) t.recorded = true;
+    const b = blocked.get(t.id);
+    if (b)
+      t.blocked = { accountId: b.accountId, accountName: b.accountName, date: b.date, amount: dec(b.cents) };
     const m = matches.get(t.id);
     if (m)
       t.transfer = {
@@ -683,15 +692,12 @@ async function checkTransfers(
   const chosen = rows.filter((r) => choices[r.rowId]);
   const range = transferRange(chosen.map((r) => r.date));
   if (!range) return out;
-  const candidates = new Map(
-    (
-      await transferCandidates(db, userId, {
-        currency: ctx.currency,
-        ...range,
-        excludeAccountId: ctx.targetId,
-      })
-    ).map((c) => [c.id, c]),
-  );
+  const halves = await transferHalves(db, userId, {
+    currency: ctx.currency,
+    ...range,
+    excludeAccountId: ctx.targetId,
+  });
+  const candidates = new Map(halves.filter((h) => h.joinable).map((c) => [c.id, c]));
   const accounts = new Set(
     (
       await db
@@ -708,7 +714,20 @@ async function checkTransfers(
   for (const r of chosen) {
     const choice = choices[r.rowId]!;
     if (choice.kind === "account") {
-      if (accounts.has(choice.accountId)) out.set(r.rowId, choice);
+      if (!accounts.has(choice.accountId)) continue;
+      // The other half may already be saved in the picked account: join it, or, if it is counted in a
+      // budget, import the row as usual. A new transfer would take the money out of that account twice.
+      const half = pairUp(
+        [{ id: r.rowId, date: r.date, cents: r.cents }],
+        halves.filter((h) => h.accountId === choice.accountId && !used.has(h.id)),
+        true,
+        PICKED_WINDOW_DAYS,
+      ).get(r.rowId);
+      if (!half) out.set(r.rowId, choice);
+      else if (half.joinable) {
+        used.add(half.id);
+        out.set(r.rowId, { kind: "match", transactionId: half.id });
+      }
       continue;
     }
     const c = candidates.get(choice.transactionId);

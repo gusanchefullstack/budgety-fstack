@@ -710,17 +710,22 @@ export async function selectableAccounts(db: Database, userId: string, keep: str
 
 const centsOf = (amount: string | null) => Math.round(Number(amount ?? 0) * 100);
 
-// The saved halves a statement row can join: confirmed (so not allocated) income or expense, outside a
-// reversal pair, in the user's other open accounts of the same currency. Signed from their account's side.
-export async function transferCandidates(
+// The saved incomes and expenses that could be the other half of a statement row, in the user's other open
+// accounts of the same currency, signed from their account's side. Only a confirmed one (so not allocated)
+// outside a reversal pair can be joined.
+export async function transferHalves(
   db: Db,
   userId: string,
   input: { currency: string; from: IsoDate; to: IsoDate; excludeAccountId: string | null },
-): Promise<{ id: string; accountId: string; accountName: string; date: IsoDate; cents: number }[]> {
+): Promise<
+  { id: string; accountId: string; accountName: string; date: IsoDate; cents: number; joinable: boolean }[]
+> {
   const rows = await db
     .select({
       id: transaction.id,
       type: transaction.type,
+      status: transaction.status,
+      paired: sql<boolean>`${inReversalPair}`,
       accountId: transaction.accountId,
       accountName: account.name,
       date: transaction.date,
@@ -731,8 +736,7 @@ export async function transferCandidates(
     .where(
       and(
         eq(transaction.userId, userId),
-        confirmedFlow,
-        not(inReversalPair),
+        ne(transaction.type, "transfer"),
         eq(account.currency, input.currency),
         isNull(account.archivedAt),
         gte(transaction.date, input.from),
@@ -746,6 +750,7 @@ export async function transferCandidates(
     accountName: r.accountName,
     date: r.date,
     cents: r.type === "income" ? centsOf(r.accountAmount) : -centsOf(r.accountAmount),
+    joinable: r.status === "confirmed" && !r.paired,
   }));
 }
 

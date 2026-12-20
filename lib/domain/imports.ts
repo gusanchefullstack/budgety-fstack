@@ -2,7 +2,7 @@ import type { BrandDetails } from "@/lib/domain/brandDetails";
 import type { IsoDate } from "@/lib/domain/dates";
 import type { PayorCategory } from "@/lib/domain/entities";
 import type { ProviderCategory } from "@/lib/domain/providers";
-import type { TransferOffer } from "@/lib/domain/transfers";
+import type { BlockedHalf, TransferOffer } from "@/lib/domain/transfers";
 
 // F-19 statement import (S-20). The review is what the importer staged from one file; nothing is created
 // until the user confirms it (AC-19.2, D-102).
@@ -35,6 +35,8 @@ export type ImportTransaction = {
   transfer: TransferOffer | null;
   // A transfer already recorded on the matched account covers it (it came in through the other side).
   recorded: boolean;
+  // D-144: the other half saved in an account but counted in a budget; that account isn't offered.
+  blocked: BlockedHalf | null;
 };
 
 export type ImportEntity = {

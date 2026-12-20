@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/data/db";
-import { account, importJob, transaction } from "@/db/schema";
+import { account, importJob, provider, transaction } from "@/db/schema";
 import { statementPrefix, type ImportReview } from "@/lib/domain/imports";
 import type { TransferChoice } from "@/lib/domain/transfers";
 import { createAuthUser, deleteAuthUser } from "./support";
@@ -15,6 +15,7 @@ const created: string[] = [];
 const imports = await import("@/lib/data/imports");
 const { runImport } = await import("@/lib/imports/runImport");
 const blob = await import("@/lib/integrations/blob");
+const budgets = await import("@/lib/data/budgets");
 const TODAY = "2026-12-17";
 
 beforeAll(async () => {
@@ -213,6 +214,78 @@ describe("Transfers on import (PL-01, D-144)", () => {
     expect(all.filter((t) => t.type === "transfer")).toHaveLength(1);
     expect(all.filter((t) => t.type === "income")).toHaveLength(1);
     expect((await accountNamed(owner, "Harbor ····7777")).balance).toBeCloseTo(200);
+  });
+
+  it("AC-19.12 a saved half counted in a budget isn't joined, offered, or debited twice", async () => {
+    const owner = await user();
+    const [cardCo] = await db
+      .insert(provider)
+      .values({ userId: owner, name: "Card Co", category: "other", currency: "USD" })
+      .returning({ id: provider.id });
+    const budget = await budgets.createBudget(
+      db,
+      owner,
+      {
+        name: "Plan",
+        startDate: "2026-12-01",
+        endDate: "2027-11-30",
+        baseCurrency: "USD",
+        savingsTarget: "100",
+        minIncome: null,
+        maxExpense: null,
+      },
+      [
+        {
+          kind: "expense",
+          category: "Debt",
+          name: "Card payment",
+          payorId: null,
+          providerId: cardCo!.id,
+          amount: "500.00",
+          schedule: { frequency: "monthly", expectedDate: null, weekday: null, dayOfMonth: 3, month: null },
+        },
+      ],
+    );
+    expect(budget.kind).toBe("saved");
+    const first = await review(owner, { ...CHECKING, last4: "1212" }, [
+      { ...CHECKING_LINES[0]!, counterparty: "Card Co" },
+    ]);
+    await confirm(owner, first, "Harbor ····1212");
+    const checking = await accountNamed(owner, "Harbor ····1212");
+    const [saved] = await txsOf(owner);
+    expect(saved!.status).toBe("allocated");
+
+    const card = await review(owner, { ...CARD, last4: "3434" }, [CARD_LINES[0]!]);
+    expect(card.transactions[0]).toMatchObject({
+      transfer: { kind: "suggest" },
+      blocked: { accountId: checking.id, accountName: "Harbor ····1212", amount: "500.00" },
+    });
+    // Even sent by hand, the picked account isn't debited a second time: the row is imported as usual.
+    await confirm(owner, card, "Harbor ····3434", () => ({ kind: "account", accountId: checking.id }));
+    expect((await accountNamed(owner, "Harbor ····1212")).balance).toBeCloseTo(500);
+    expect((await accountNamed(owner, "Harbor ····3434")).balance).toBeCloseTo(200);
+    const all = await txsOf(owner);
+    expect(all.map((t) => t.type).sort()).toEqual(["expense", "income"]);
+  });
+
+  it("AC-19.13 a picked account whose half is saved a week away joins it instead of adding a transfer", async () => {
+    const owner = await user();
+    const first = await review(owner, { ...CHECKING, last4: "5656" }, [
+      { date: "2026-12-01", amount: "-500.00", description: "ONLINE PAYMENT TO CARD" },
+    ]);
+    await confirm(owner, first, "Harbor ····5656");
+    const checking = await accountNamed(owner, "Harbor ····5656");
+    const card = await review(owner, { ...CARD, last4: "7878" }, [
+      { date: "2026-12-08", amount: "500.00", description: "PAYMENT THANK YOU" },
+    ]);
+    // Seven days apart: no automatic match, only the suggestion.
+    expect(card.transactions[0]!.transfer).toEqual({ kind: "suggest" });
+    await confirm(owner, card, "Harbor ····7878", () => ({ kind: "account", accountId: checking.id }));
+    const all = await txsOf(owner);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ type: "transfer", accountId: checking.id });
+    expect((await accountNamed(owner, "Harbor ····5656")).balance).toBeCloseTo(500);
+    expect((await accountNamed(owner, "Harbor ····7878")).balance).toBeCloseTo(200);
   });
 
   it("D-144 an account that isn't the user's, or the import's own, is ignored", async () => {

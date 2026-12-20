@@ -96,7 +96,9 @@ export function ImportReviewForm({
   const transferOptions = (tx: ImportTransaction): SelectOption[] => {
     const offer = tx.transfer;
     if (!offer) return [];
-    const others = review.transferAccounts.filter((a) => a.id !== accountChoice);
+    const others = review.transferAccounts.filter(
+      (a) => a.id !== accountChoice && a.id !== tx.blocked?.accountId,
+    );
     const options: SelectOption[] = [];
     const matched = offer.kind === "match" && offer.accountId !== accountChoice ? offer : null;
     if (matched)
@@ -373,6 +375,13 @@ export function ImportReviewForm({
                               setTransferOf(new Map(transferOf).set(tx.id, event.target.value))
                             }
                           />
+                          {tx.blocked ? (
+                            <p className="text-xs text-muted-foreground">
+                              {tx.blocked.accountName} already has {tx.direction === "in" ? "−" : "+"}
+                              {money(tx.blocked.amount)} on {formatDate(tx.blocked.date, locale)}, counted in
+                              a budget, so it isn&apos;t offered here.
+                            </p>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>

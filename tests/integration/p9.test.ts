@@ -381,6 +381,69 @@ describe("Plaid Sandbox import (F-20, fake bank)", () => {
     expect(port.remove).toHaveBeenCalledTimes(1);
   });
 
+  it("AC-19.12 a bank review offers and joins a transfer like a statement does (D-144)", async () => {
+    const { connectBank } = await import("@/lib/data/plaid");
+    const { fakePlaid } = await import("@/lib/integrations/plaid");
+    const { confirmImport, getImportReview } = await import("@/lib/data/imports");
+    const id = await person();
+    await connectBank(db, fakePlaid, id, "fake-public-sandbox");
+    const job = (await reviews(id)).find((j) => j.fileName.includes("Credit Card"))!;
+    const rows = await db.select().from(importRow).where(eq(importRow.importJobId, job.id));
+    const staged = rows.find((r) => r.kind === "account")!.payload as { currentCents: number };
+    const groceries = rows.find(
+      (r) => r.kind === "transaction" && (r.payload as { description: string }).description.includes("WHOLE"),
+    )!.payload as { date: string; cents: number };
+    expect(groceries.cents).toBe(-8940);
+
+    // The same 89.40 already saved as money into another account of the user's, two days later.
+    const [wallet] = await db
+      .insert(account)
+      .values({
+        userId: id,
+        name: "Wallet",
+        institution: "Cash",
+        type: "checking",
+        currency: "USD",
+        balance: "89.40",
+      })
+      .returning({ id: account.id });
+    const day = new Date(Date.parse(groceries.date) + 2 * 86_400_000).toISOString().slice(0, 10);
+    const [saved] = await db
+      .insert(transaction)
+      .values({
+        userId: id,
+        type: "income",
+        date: day,
+        amount: "89.40",
+        currency: "USD",
+        accountId: wallet!.id,
+        accountAmount: "89.40",
+        status: "confirmed",
+      })
+      .returning({ id: transaction.id });
+
+    const review = (await getImportReview(db, id, job.id))!;
+    const row = review.transactions.find((t) => t.description.includes("WHOLE"))!;
+    expect(row.transfer).toMatchObject({ kind: "match", transactionId: saved!.id, accountName: "Wallet" });
+    const result = await confirmImport(db, id, job.id, {
+      account: { kind: "new", name: "Card" },
+      transactionIds: review.transactions.filter((t) => !t.duplicate).map((t) => t.id),
+      create: [],
+      transfers: { [row.id]: { kind: "match", transactionId: saved!.id } },
+    });
+    expect(result).toMatchObject({ kind: "ok", imported: 2 });
+    const [card] = await db
+      .select()
+      .from(account)
+      .where(and(eq(account.userId, id), eq(account.name, "Card")));
+    // The linked account still ends at the bank's balance; the wallet didn't move.
+    expect(Math.round(Number(card!.balance) * 100)).toBe(staged.currentCents);
+    const [wal] = await db.select().from(account).where(eq(account.id, wallet!.id));
+    expect(Number(wal!.balance)).toBeCloseTo(89.4);
+    const [joined] = await db.select().from(transaction).where(eq(transaction.id, saved!.id));
+    expect(joined).toMatchObject({ type: "transfer", accountId: card!.id, toAccountId: wallet!.id });
+  });
+
   it("AC-20.2 AC-20.3 confirming creates the linked account at the bank's balance; a refresh stages only new rows", async () => {
     const { connectBank, syncConnection } = await import("@/lib/data/plaid");
     const { fakePlaid } = await import("@/lib/integrations/plaid");

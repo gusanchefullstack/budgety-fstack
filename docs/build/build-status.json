@@ -1318,7 +1318,8 @@
           "status": "pass",
           "tests": [
             "unit transfers › AC-19.12 pairs closest, each once, 4-day window",
-            "integration transfers › AC-19.12 checking first joins; two reviews claiming one expense",
+            "integration transfers › AC-19.12 checking first joins; two reviews claiming one expense; a half counted in a budget is not joined or debited twice",
+            "integration p9 › AC-19.12 a bank review offers and joins a transfer",
             "e2e imports.spec › AC-19.12 a card payment found in both statements is imported once"
           ]
         },
@@ -1328,7 +1329,7 @@
           "status": "pass",
           "tests": [
             "unit transfers › AC-19.13 text rules",
-            "integration transfers › AC-19.13 card first, account picked; D-144 a foreign account is ignored"
+            "integration transfers › AC-19.13 card first, account picked; a half a week away is joined; D-144 a foreign account is ignored"
           ]
         },
         {
