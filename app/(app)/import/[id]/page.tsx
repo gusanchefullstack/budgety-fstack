@@ -76,6 +76,12 @@ export default async function ImportReviewPage({
           <h2 className="text-lg font-semibold">
             {review.imported} {review.imported === 1 ? "transaction" : "transactions"} imported
           </h2>
+          {review.transfers > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {review.transfers} {review.transfers === 1 ? "was" : "were"} recorded as{" "}
+              {review.transfers === 1 ? "a transfer" : "transfers"} between your accounts.
+            </p>
+          ) : null}
           {review.skipped > 0 ? (
             <p className="text-sm text-muted-foreground">
               {review.skipped} {review.skipped === 1 ? "was" : "were"} already in the account and skipped.

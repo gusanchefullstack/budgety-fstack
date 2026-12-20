@@ -15,6 +15,7 @@ import {
   type ImportActionState,
   type ImportEntity,
   type ImportReview,
+  type ImportTransaction,
 } from "@/lib/domain/imports";
 import { cn } from "@/lib/utils";
 
@@ -46,11 +47,32 @@ export function ImportReviewForm({
   const [, discardAction, discarding] = useActionState(discard, {});
   const account = review.account;
   const [accountChoice, setAccountChoice] = useState<string>(account?.match?.id ?? "new");
+  // D-144: a row already recorded as a transfer through the other account starts unticked (still selectable:
+  // a second payment of the same amount is real).
   const [included, setIncluded] = useState(
-    () => new Set(review.transactions.filter((tx) => !tx.duplicate).map((tx) => tx.id)),
+    () => new Set(review.transactions.filter((tx) => !tx.duplicate && !tx.recorded).map((tx) => tx.id)),
+  );
+  // D-144: a row matching its saved other half starts as a transfer; a text-only hint waits for an account.
+  const [transferOf, setTransferOf] = useState(
+    () =>
+      new Map<string, string>(
+        review.transactions.flatMap((tx) =>
+          tx.transfer?.kind === "match" ? [[tx.id, `match:${tx.transfer.transactionId}`] as const] : [],
+        ),
+      ),
   );
   const newEntities = review.entities.filter((entity) => !entity.match);
-  const [createEntity, setCreateEntity] = useState(() => new Set(newEntities.map((entity) => entity.id)));
+  // A payor or provider whose rows all start as transfers ("PAYMENT THANK YOU") isn't created by default.
+  const [createEntity, setCreateEntity] = useState(
+    () =>
+      new Set(
+        newEntities
+          .filter((entity) =>
+            review.transactions.some((tx) => tx.entityId === entity.id && tx.transfer?.kind !== "match"),
+          )
+          .map((entity) => entity.id),
+      ),
+  );
   const entityById = useMemo(
     () => new Map(review.entities.map((entity) => [entity.id, entity])),
     [review.entities],
@@ -68,6 +90,31 @@ export function ImportReviewForm({
     return next;
   };
   const createdCount = newEntities.filter((entity) => createEntity.has(entity.id)).length;
+
+  // The choices a row offers with the account picked above: a match in that same account would be the same
+  // money, not a transfer, and a transfer needs another account.
+  const transferOptions = (tx: ImportTransaction): SelectOption[] => {
+    const offer = tx.transfer;
+    if (!offer) return [];
+    const others = review.transferAccounts.filter((a) => a.id !== accountChoice);
+    const options: SelectOption[] = [];
+    const matched = offer.kind === "match" && offer.accountId !== accountChoice ? offer : null;
+    if (matched)
+      options.push({
+        value: `match:${matched.transactionId}`,
+        label: `Transfer with ${matched.accountName}`,
+      });
+    for (const a of others)
+      if (a.id !== matched?.accountId) options.push({ value: a.id, label: `Transfer with ${a.name}` });
+    return options;
+  };
+  const transferValue = (tx: ImportTransaction) => {
+    const value = transferOf.get(tx.id) ?? "";
+    return transferOptions(tx).some((o) => o.value === value) ? value : "";
+  };
+  const transferCount = review.transactions.filter(
+    (tx) => included.has(tx.id) && transferValue(tx) !== "",
+  ).length;
   const busy = confirming || discarding;
 
   const entityRow = (entity: ImportEntity) => {
@@ -261,6 +308,10 @@ export function ImportReviewForm({
             <ul className="flex flex-col divide-y rounded-lg border">
               {review.transactions.map((tx) => {
                 const entity = tx.entityId ? entityById.get(tx.entityId) : undefined;
+                const options = transferOptions(tx);
+                const chosen = transferValue(tx);
+                const chosenLabel = options.find((o) => o.value === chosen)?.label;
+                const hint = tx.duplicate ? `dup-${tx.id}` : tx.recorded ? `rec-${tx.id}` : undefined;
                 return (
                   <li
                     key={tx.id}
@@ -275,24 +326,56 @@ export function ImportReviewForm({
                       disabled={tx.duplicate}
                       onChange={(event) => setIncluded(toggle(included, tx.id, event.target.checked))}
                       className="mt-1 size-4 shrink-0 accent-primary"
-                      aria-describedby={tx.duplicate ? `dup-${tx.id}` : undefined}
+                      aria-describedby={hint}
                     />
-                    <label htmlFor={`tx-${tx.id}`} className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{entity?.name ?? "No payor or provider"}</span>
-                        {tx.duplicate ? (
-                          <span
-                            id={`dup-${tx.id}`}
-                            className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                          >
-                            Duplicate
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <label htmlFor={`tx-${tx.id}`} className="flex min-w-0 flex-col gap-0.5 text-sm">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">
+                            {chosenLabel ? "Transfer" : (entity?.name ?? "No payor or provider")}
                           </span>
-                        ) : null}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {formatDate(tx.date, locale)} · {tx.description}
-                      </span>
-                    </label>
+                          {tx.recorded ? (
+                            <span
+                              id={`rec-${tx.id}`}
+                              className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                            >
+                              Already recorded as a transfer
+                            </span>
+                          ) : null}
+                          {tx.duplicate ? (
+                            <span
+                              id={`dup-${tx.id}`}
+                              className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                            >
+                              Duplicate
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {formatDate(tx.date, locale)} · {tx.description}
+                        </span>
+                      </label>
+                      {options.length > 0 ? (
+                        <div className="flex flex-col gap-1 sm:max-w-sm">
+                          <Label htmlFor={`transfer-${tx.id}`} className="text-xs text-muted-foreground">
+                            {tx.transfer?.kind === "match" && tx.transfer.accountId !== accountChoice
+                              ? `Matches ${tx.direction === "in" ? "−" : "+"}${money(tx.transfer.amount)} in ${tx.transfer.accountName} on ${formatDate(tx.transfer.date, locale)}`
+                              : "Looks like a transfer between your accounts"}
+                          </Label>
+                          <NativeSelect
+                            id={`transfer-${tx.id}`}
+                            name={`transfer-${tx.id}`}
+                            value={chosen}
+                            placeholder="Not a transfer"
+                            options={options}
+                            disabled={!included.has(tx.id)}
+                            onChange={(event) =>
+                              setTransferOf(new Map(transferOf).set(tx.id, event.target.value))
+                            }
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                     <span
                       className={cn(
                         "shrink-0 text-sm font-medium tabular-nums",
@@ -339,6 +422,9 @@ export function ImportReviewForm({
         <p className="text-sm">
           Import <span className="font-medium">{included.size}</span> transactions
           {accountChoice === "new" && account ? " into a new account" : ""}
+          {transferCount > 0
+            ? `, ${transferCount} of them as ${transferCount === 1 ? "a transfer" : "transfers"}`
+            : ""}
           {createdCount > 0 ? `, and create ${createdCount} payors and providers` : ""}.
         </p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row">

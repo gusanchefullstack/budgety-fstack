@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-20):** 28 of 28 features complete · 152 of 152 acceptance criteria verified by tests · 594 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-20):** 28 of 28 features complete · 155 of 155 acceptance criteria verified by tests · 596 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 
@@ -56,6 +56,7 @@ Keeping a budget like that by hand is tedious, so AI does the repetitive part: r
 **Record**
 
 - Import PDF, CSV and XLSX statements up to 10 MB. You review the accounts, transactions and duplicates found before anything is saved.
+- Card payments and moves between your accounts are recognised when importing: the second statement joins the payment already saved into one transfer, so it isn't counted as income and expense.
 - Scan a receipt from a photo, or enter transactions by hand.
 - Connect up to five banks through Plaid. This uses Plaid's Sandbox, so only its test banks work.
 - Website, logo, country and city suggestions for the companies in your statements, for you to review.
@@ -190,7 +191,7 @@ flowchart LR
 
 <!-- /fstack:diagram -->
 
-The [architecture document](docs/architecture/architecture-design-draft-0.5.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
+The [architecture document](docs/architecture/architecture-design-draft-0.6.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
 
 <a id="deployment"></a>
 
@@ -374,7 +375,7 @@ This is a personal project, but issues and pull requests are welcome.
 | `pnpm test:e2e`         | Full journeys on desktop and mobile, with accessibility checks (Playwright, axe)  |
 | `pnpm test:smoke`       | A short check of a deployed site: `PLAYWRIGHT_BASE_URL=https://… pnpm test:smoke` |
 
-Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.3.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
+Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.4.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
 
 <a id="roadmap"></a>
 
@@ -387,10 +388,10 @@ Tests never call Claude or any other vendor. Each acceptance criterion in the [s
 - [x] AI budget drafts, allocation, analysis, forecast and advice
 - [x] Offers, voice input and Plaid Sandbox
 - [x] Website and logo suggestions for payors and providers
-- [ ] Transfer detection when importing statements
+- [x] Card payments and moves between accounts imported once, as transfers
 - [ ] Automatic clean-up of old AI logs and results
 
-The [architecture document](docs/architecture/architecture-design-draft-0.5.md#111-planned-not-in-place) has the full list of gaps.
+The [architecture document](docs/architecture/architecture-design-draft-0.6.md#111-planned-not-in-place) has the full list of gaps.
 
 <a id="what-i-learned"></a>
 

@@ -2,8 +2,8 @@
   "project": "Budgety",
   "updated": "2026-12-20",
   "sources": {
-    "specs": "specs-draft-0.3",
-    "architecture": "architecture-design-draft-0.5",
+    "specs": "specs-draft-0.4",
+    "architecture": "architecture-design-draft-0.6",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -1311,6 +1311,34 @@
             "unit statements › AC-19.1 last 4 digits or only account at the bank",
             "integration p6 › AC-19.2 the same CSV matches the account by its rows"
           ]
+        },
+        {
+          "id": "AC-19.12",
+          "text": "When a statement row has the same amount moving the other way as a saved income or expense in another of the user's open accounts in the same currency, dated within 4 days, the re…",
+          "status": "pass",
+          "tests": [
+            "unit transfers › AC-19.12 pairs closest, each once, 4-day window",
+            "integration transfers › AC-19.12 checking first joins; two reviews claiming one expense",
+            "e2e imports.spec › AC-19.12 a card payment found in both statements is imported once"
+          ]
+        },
+        {
+          "id": "AC-19.13",
+          "text": "A row with no such match whose text reads like a transfer between own accounts (card payment, autopay, a transfer to or from savings; not payments to people such as Zelle or Venmo…",
+          "status": "pass",
+          "tests": [
+            "unit transfers › AC-19.13 text rules",
+            "integration transfers › AC-19.13 card first, account picked; D-144 a foreign account is ignored"
+          ]
+        },
+        {
+          "id": "AC-19.14",
+          "text": "A row that a transfer already recorded on the account covers (same amount and direction, within 4 days) shows \"Already recorded as a transfer\" and starts unticked, so importing th…",
+          "status": "pass",
+          "tests": [
+            "unit transfers › AC-19.14 covered by a recorded transfer",
+            "integration transfers › AC-19.12 re-imports add nothing; AC-19.13 the checking statement later is already recorded"
+          ]
         }
       ]
     },
@@ -1702,7 +1730,7 @@
   ],
   "tests": {
     "last_run": "2026-12-20",
-    "where": "CI on PR #24",
+    "where": "CI on PR #25",
     "suites": [
       {
         "kind": "unit",
@@ -1727,7 +1755,7 @@
       },
       {
         "kind": "e2e",
-        "passed": 166,
+        "passed": 168,
         "failed": 0,
         "skipped": 6,
         "coverage": null
@@ -2094,6 +2122,16 @@
       "id": "D-143",
       "text": "main requires the CI checks",
       "status": "Decided"
+    },
+    {
+      "id": "D-144",
+      "text": "Transfers found on import: matched pairs joined, text-only rows suggested",
+      "status": "Decided"
+    },
+    {
+      "id": "D-145",
+      "text": "Transfer detection details (4 days, no person-to-person apps, Plaid too)",
+      "status": "Assumed"
     }
   ],
   "deployments": [
@@ -2193,6 +2231,13 @@
       "env": "ENV-prod",
       "version": "c466e61",
       "result": "smoke passed; list filter fixes (PR #24)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-20",
+      "env": "ENV-prod",
+      "version": "fe35202",
+      "result": "smoke passed; specs 0.3 and no Pending tab (PR #25)",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2368,6 +2413,10 @@
     {
       "date": "2026-12-20 17:30",
       "text": "PR #24 live; main protected; specs draft 0.3 describes the app as built, with 17 new criteria already covered by tests"
+    },
+    {
+      "date": "2026-12-20 19:30",
+      "text": "Transfer detection on import built on branch transfer-detection (AC-19.12 – AC-19.14); repo website set to the live domain"
     }
   ]
 }

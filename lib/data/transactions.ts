@@ -17,13 +17,24 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
-import { account, budget, budgetItem, bucket, category, payor, provider, transaction } from "@/db/schema";
+import {
+  account,
+  allocationSuggestion,
+  budget,
+  budgetItem,
+  bucket,
+  category,
+  payor,
+  provider,
+  transaction,
+} from "@/db/schema";
 import { refreshReal, type Db, type Tx } from "@/lib/data/budgets";
 import { rateFor } from "@/lib/data/fx";
 import { orderFor, textSearch, type Page } from "@/lib/data/listing";
 import { applyRule, manualTarget, type CandidateItem, type RuleOutcome } from "@/lib/domain/allocation";
 import type { IsoDate } from "@/lib/domain/dates";
 import { convert } from "@/lib/domain/fx";
+import { transferSides } from "@/lib/domain/transfers";
 import { clampPage, type ListQuery } from "@/lib/domain/listQuery";
 import {
   balanceDeltas,
@@ -693,4 +704,120 @@ export async function selectableAccounts(db: Database, userId: string, keep: str
       ),
     )
     .orderBy(account.name);
+}
+
+// ── Transfers found in imports (PL-01, D-144) ────────────────────────────────────────────────────────
+
+const centsOf = (amount: string | null) => Math.round(Number(amount ?? 0) * 100);
+
+// The saved halves a statement row can join: confirmed (so not allocated) income or expense, outside a
+// reversal pair, in the user's other open accounts of the same currency. Signed from their account's side.
+export async function transferCandidates(
+  db: Db,
+  userId: string,
+  input: { currency: string; from: IsoDate; to: IsoDate; excludeAccountId: string | null },
+): Promise<{ id: string; accountId: string; accountName: string; date: IsoDate; cents: number }[]> {
+  const rows = await db
+    .select({
+      id: transaction.id,
+      type: transaction.type,
+      accountId: transaction.accountId,
+      accountName: account.name,
+      date: transaction.date,
+      accountAmount: transaction.accountAmount,
+    })
+    .from(transaction)
+    .innerJoin(account, eq(account.id, transaction.accountId))
+    .where(
+      and(
+        eq(transaction.userId, userId),
+        confirmedFlow,
+        not(inReversalPair),
+        eq(account.currency, input.currency),
+        isNull(account.archivedAt),
+        gte(transaction.date, input.from),
+        lte(transaction.date, input.to),
+        input.excludeAccountId ? ne(transaction.accountId, input.excludeAccountId) : undefined,
+      ),
+    );
+  return rows.map((r) => ({
+    id: r.id,
+    accountId: r.accountId,
+    accountName: r.accountName,
+    date: r.date,
+    cents: r.type === "income" ? centsOf(r.accountAmount) : -centsOf(r.accountAmount),
+  }));
+}
+
+// Transfers already recorded on an account, signed from its side: a later statement of that account shows
+// the same movement again under its own wording, so a dedupe key can't see it.
+export async function transfersOn(
+  db: Db,
+  accountId: string,
+  from: IsoDate,
+  to: IsoDate,
+): Promise<{ id: string; date: IsoDate; cents: number }[]> {
+  const rows = await db
+    .select({
+      id: transaction.id,
+      date: transaction.date,
+      accountId: transaction.accountId,
+      accountAmount: transaction.accountAmount,
+      toAccountAmount: transaction.toAccountAmount,
+    })
+    .from(transaction)
+    .where(
+      and(
+        eq(transaction.type, "transfer"),
+        isNull(transaction.reversalOfId),
+        or(eq(transaction.accountId, accountId), eq(transaction.toAccountId, accountId)),
+        gte(transaction.date, from),
+        lte(transaction.date, to),
+      ),
+    );
+  return rows.map((r) => ({
+    id: r.id,
+    date: r.date,
+    cents: r.accountId === accountId ? -centsOf(r.accountAmount) : centsOf(r.toAccountAmount),
+  }));
+}
+
+// D-144: the saved half becomes one transfer with the import's account; the statement row isn't added.
+// Rechecked under lock: if it was allocated, edited or reversed meanwhile, nothing happens (false) and the
+// caller imports the row as usual. Balances move by the difference, in the same DB transaction.
+export async function joinAsTransfer(
+  tx: Tx,
+  userId: string,
+  input: { transactionId: string; importAccountId: string; currency: string; cents: number },
+): Promise<boolean> {
+  const current = await lockedRow(tx, userId, input.transactionId);
+  if (!current || current.status !== "confirmed" || current.type === "transfer") return false;
+  if (current.reversalOfId || (await reversedBy(tx, current.id))) return false;
+  if (current.accountId === input.importAccountId) return false;
+  const [own] = await tx
+    .select({ currency: account.currency })
+    .from(account)
+    .where(and(eq(account.id, current.accountId), eq(account.userId, userId), isNull(account.archivedAt)));
+  if (!own || own.currency !== input.currency) return false;
+  const saved = current.type === "income" ? centsOf(current.accountAmount) : -centsOf(current.accountAmount);
+  if (saved !== -input.cents) return false;
+
+  const amount = (Math.abs(input.cents) / 100).toFixed(2);
+  const sides = transferSides(input.importAccountId, current.accountId, input.cents);
+  const values = {
+    type: "transfer" as const,
+    ...sides,
+    amount,
+    currency: input.currency,
+    accountAmount: amount,
+    toAccountAmount: amount,
+    payorId: null,
+    providerId: null,
+    // Its hash was for the saved side; the pair is now both sides, and the unique index is per account.
+    dedupeHash: null,
+  };
+  await tx.update(transaction).set(values).where(eq(transaction.id, current.id));
+  await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.transactionId, current.id));
+  await applyDeltas(tx, [...invertDeltas(deltasOf(current)), ...deltasOf({ ...current, ...values })]);
+  return true;
 }
