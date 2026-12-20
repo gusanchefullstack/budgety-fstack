@@ -339,21 +339,22 @@ test.describe("F-16 / F-18 / F-21 transactions", () => {
   test("AC-18.5 pending transactions count only once confirmed", async ({ page }) => {
     const { userId, accountId, landlordId } = await setup(page, "tx-pending");
     const { itemId } = await seedBudget(userId, landlordId, year);
-    for (const amount of ["100", "200"])
-      await query(
-        `insert into "transaction" (user_id, type, date, amount, account_amount, currency, account_id, provider_id, source, status)
-         values ($1, 'expense', $2, $3, $3, 'USD', $4, $5, 'statement', 'pending')`,
-        [userId, DATE, amount, accountId, landlordId],
-      );
+    const [tx] = await query<{ id: string }>(
+      `insert into "transaction" (user_id, type, date, amount, account_amount, currency, account_id, provider_id, source, status)
+       values ($1, 'expense', $2, 300, 300, 'USD', $3, $4, 'statement', 'pending') returning id`,
+      [userId, DATE, accountId, landlordId],
+    );
+    // D-140: there is no Pending tab; a pending row shows in All with its status, and is confirmed on its page.
     await page.goto("/transactions?tab=pending");
-    const pending = page.getByRole("list", { name: "Pending transactions" }).getByRole("listitem");
-    await expect(pending).toHaveCount(2);
+    const views = page.getByRole("navigation", { name: "Transaction views" }).getByRole("link");
+    await expect(views).toHaveText([/^All/, /^Needs review/]);
+    const rows = page.getByRole("list", { name: "Transactions" }).getByRole("listitem");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("Pending");
     expect(await balance(accountId)).toBe(1000);
-    await pending.getByRole("checkbox").first().check();
-    await pending.getByRole("checkbox").last().check();
-    await page.getByRole("button", { name: /Confirm 2 selected/ }).click();
-    await expect(message(page)).toHaveText("2 transactions confirmed.", { timeout: SAVE });
-    await expect(page.getByText("No imported transactions are waiting for confirmation.")).toBeVisible();
+    await page.goto(`/transactions/${tx!.id}`);
+    await page.getByRole("button", { name: "Confirm transaction" }).click();
+    await expect(message(page)).toHaveText("1 transaction confirmed.", { timeout: SAVE });
     expect(await balance(accountId)).toBe(700);
     expect(await bucketReal(itemId, 3)).toBe(300);
   });

@@ -109,6 +109,19 @@ test.describe("P8 agents", () => {
     expect(approved?.status).toBe("active");
   });
 
+  test("AC-15.4 Discard deletes the draft", async ({ page }) => {
+    test.slow();
+    const user = await onboardedUser(page, "auto-discard");
+    const userId = await userIdByEmail(user.email);
+    await seedHistory(userId);
+    await startAutomatic(page, "Auto discard");
+    const banner = page.getByTestId("draft-banner");
+    await expect(banner).toBeVisible({ timeout: SAVE });
+    await banner.getByRole("button", { name: "Discard" }).click();
+    await expect(page).toHaveURL(/\/budgets(\?.*)?$/, { timeout: SAVE });
+    expect(await query(`select id from budget where user_id = $1`, [userId])).toHaveLength(0);
+  });
+
   test("AC-23.1 AC-23.2 AC-24.1 AC-25.1 AC-21.1 Refresh runs each page's agent; the 6th refresh of the day is refused", async ({
     page,
   }) => {

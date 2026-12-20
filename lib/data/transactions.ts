@@ -64,7 +64,6 @@ const unallocatedSql = and(confirmedFlow, or(not(inBudget), inReversalPair));
 
 function tabCondition(tab: TransactionTab): SQL | undefined {
   if (tab === "review") return needsReviewSql;
-  if (tab === "pending") return eq(transaction.status, "pending");
   return undefined;
 }
 
@@ -216,11 +215,10 @@ export async function countTransactions(
     .select({
       all: count(),
       review: sql<number>`count(*) filter (where ${needsReviewSql})`.mapWith(Number),
-      pending: sql<number>`count(*) filter (where ${transaction.status} = 'pending')`.mapWith(Number),
     })
     .from(transaction)
     .where(eq(transaction.userId, userId));
-  return { all: row?.all ?? 0, review: row?.review ?? 0, pending: row?.pending ?? 0 };
+  return { all: row?.all ?? 0, review: row?.review ?? 0 };
 }
 
 export async function getTransaction(

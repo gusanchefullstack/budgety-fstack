@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { transactionTabLabels, transactionTabs, type TransactionTab } from "@/lib/domain/transactions";
 import { cn } from "@/lib/utils";
 
-// S-12 tabs (spec §5.4): All · Needs review · Pending, each with its count. Plain links, so the tab is in
+// S-12 tabs (spec §5.4): All · Needs review (D-140), each with its count. Plain links, so the tab is in
 // the URL like the other list state (AC-12.5).
 export function TransactionTabs({
   current,

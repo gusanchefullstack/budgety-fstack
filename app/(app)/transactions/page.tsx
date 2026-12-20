@@ -28,7 +28,6 @@ import { currencyOptions } from "@/components/entities/fieldSpecs";
 import { TransactionTabs } from "@/components/transactions/TransactionTabs";
 import { TransactionStatusChip } from "@/components/transactions/TransactionStatusChip";
 import { TransactionAmount } from "@/components/transactions/TransactionAmount";
-import { ConfirmPending } from "@/components/transactions/ConfirmPending";
 import { AllocationSuggestionPanel } from "@/components/transactions/AllocationSuggestionPanel";
 import { cn } from "@/lib/utils";
 import { SuggestionLoader } from "@/components/transactions/SuggestionLoader";
@@ -45,10 +44,9 @@ export const metadata = { title: "Transactions · Budgety" };
 
 const TAB_EMPTY = {
   review: "Nothing needs review. Every transaction inside a budget is allocated.",
-  pending: "No imported transactions are waiting for confirmation.",
 } as const;
 
-// S-12 (F-16, F-18, F-12): tabs All · Needs review · Pending; a bucket's transactions via ?bucket= (D-092).
+// S-12 (F-16, F-18, F-12): tabs All · Needs review; a bucket's transactions via ?bucket= (D-092).
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -173,50 +171,46 @@ export default async function TransactionsPage({
         noun={{ one: "transaction", other: "transactions" }}
         clearHref={withTab(`/transactions${toSearchString(transactionListSpec, clearFilters(query))}`, tab)}
       >
-        {tab === "pending" ? (
-          <ConfirmPending rows={result.rows} locale={locale} />
-        ) : (
-          <ul className="flex flex-col gap-2" aria-label="Transactions">
-            {result.rows.map((tx) => (
-              <li key={tx.id} className={cn(tab === "review" && "rounded-lg border")}>
-                <Link
-                  href={`/transactions/${tx.id}`}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
-                    tab !== "review" && "border",
-                  )}
-                >
-                  <BrandIcon
-                    name={tx.counterparty?.name ?? tx.account.name}
-                    domain={tx.counterparty?.domain ?? null}
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-center gap-2 font-medium">
-                      <span className="truncate">{transactionTitle(tx)}</span>
-                      <TransactionStatusChip tx={tx} />
-                    </span>
-                    <span className="truncate text-sm text-muted-foreground">
-                      {formatDate(tx.date, locale)} · {transactionTypeLabels[tx.type]} · {tx.account.name}
-                      {tx.toAccount ? ` → ${tx.toAccount.name}` : ""}
-                      {tx.allocation ? ` · ${tx.allocation.itemName}` : ""}
-                    </span>
+        <ul className="flex flex-col gap-2" aria-label="Transactions">
+          {result.rows.map((tx) => (
+            <li key={tx.id} className={cn(tab === "review" && "rounded-lg border")}>
+              <Link
+                href={`/transactions/${tx.id}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+                  tab !== "review" && "border",
+                )}
+              >
+                <BrandIcon
+                  name={tx.counterparty?.name ?? tx.account.name}
+                  domain={tx.counterparty?.domain ?? null}
+                />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-center gap-2 font-medium">
+                    <span className="truncate">{transactionTitle(tx)}</span>
+                    <TransactionStatusChip tx={tx} />
                   </span>
-                  <TransactionAmount tx={tx} locale={locale} />
-                </Link>
-                {tab === "review" ? (
-                  <AllocationSuggestionPanel
-                    transactionId={tx.id}
-                    suggestion={
-                      suggestions.get(tx.id) ??
-                      (aiState === "stopped" ? { state: "none" } : { state: "pending" })
-                    }
-                    locale={locale}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
+                  <span className="truncate text-sm text-muted-foreground">
+                    {formatDate(tx.date, locale)} · {transactionTypeLabels[tx.type]} · {tx.account.name}
+                    {tx.toAccount ? ` → ${tx.toAccount.name}` : ""}
+                    {tx.allocation ? ` · ${tx.allocation.itemName}` : ""}
+                  </span>
+                </span>
+                <TransactionAmount tx={tx} locale={locale} />
+              </Link>
+              {tab === "review" ? (
+                <AllocationSuggestionPanel
+                  transactionId={tx.id}
+                  suggestion={
+                    suggestions.get(tx.id) ??
+                    (aiState === "stopped" ? { state: "none" } : { state: "pending" })
+                  }
+                  locale={locale}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
         {aiState !== "stopped" && missing.length > 0 ? <SuggestionLoader ids={missing} /> : null}
       </EntityListLayout>
     </>

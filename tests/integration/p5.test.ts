@@ -437,7 +437,6 @@ describe("F-16 / F-18 transactions against Postgres", () => {
         status: "pending",
       })
       .returning({ id: transaction.id });
-    expect((await txs.countTransactions(db, owner)).pending).toBe(1);
     expect(await balanceOf(acct)).toBe(1000);
     expect(await txs.confirmTransactions(db, owner, [pending!.id])).toBe(1);
     expect(await row(pending!.id)).toMatchObject({ status: "allocated" });

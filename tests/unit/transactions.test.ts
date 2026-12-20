@@ -193,7 +193,8 @@ describe("balances (AC-16.6, AC-16.8, D-094)", () => {
 describe("lists and labels (AC-16.7, AC-18.2)", () => {
   it("parses the tab, defaulting to all", () => {
     expect(parseTab("review")).toBe("review");
-    expect(parseTab(["pending"])).toBe("pending");
+    expect(parseTab(["review"])).toBe("review");
+    expect(parseTab("pending")).toBe("all"); // D-140: old links still open the list
     expect(parseTab("nope")).toBe("all");
     expect(parseTab(undefined)).toBe("all");
   });
