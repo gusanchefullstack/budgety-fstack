@@ -1553,7 +1553,7 @@
   ],
   "tests": {
     "last_run": "2026-12-19",
-    "where": "CI on PR #22",
+    "where": "CI on PR #23",
     "suites": [
       {
         "kind": "unit",
@@ -2016,6 +2016,13 @@
       "version": "78cc53e",
       "result": "smoke passed; last open gaps closed (PR #22)",
       "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-19",
+      "env": "ENV-prod",
+      "version": "c438822",
+      "result": "smoke passed; menu icons (PR #23)",
+      "url": "https://budgety.gustavosanchez.dev"
     }
   ],
   "log": [
@@ -2182,6 +2189,10 @@
     {
       "date": "2026-12-19 22:45",
       "text": "PR #22 live; icons added to every menu (D-139)"
+    },
+    {
+      "date": "2026-12-19 23:30",
+      "text": "PR #23 live; list filters no longer lose early or quick changes, and budget names show at tablet width"
     }
   ]
 }

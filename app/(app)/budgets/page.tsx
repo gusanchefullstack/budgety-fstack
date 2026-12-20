@@ -103,9 +103,9 @@ export default async function BudgetsPage({
               <li key={row.id}>
                 <Link
                   href={`/budgets/${row.id}`}
-                  className="flex flex-col gap-2 rounded-lg border p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-row sm:items-center sm:gap-4"
+                  className="flex flex-col gap-2 rounded-lg border p-3 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 xl:flex-row xl:items-center xl:gap-4"
                 >
-                  <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex min-w-0 flex-col xl:min-w-64 xl:flex-1">
                     <span className="flex items-center gap-2 font-medium">
                       <span className="truncate">{row.name}</span>
                       <BudgetStatusBadge status={effectiveStatus(row.status, row.endDate, today)} />
@@ -115,7 +115,7 @@ export default async function BudgetsPage({
                       {row.baseCurrency} · {row.itemCount} {row.itemCount === 1 ? "item" : "items"}
                     </span>
                   </span>
-                  <span className="grid grid-cols-3 gap-4 text-sm sm:text-right">
+                  <span className="grid grid-cols-3 gap-4 text-sm xl:text-right">
                     <span className="flex flex-col">
                       <span className="text-xs text-muted-foreground">Income</span>
                       <span className="tabular-nums">{money(row.plannedIncome)}</span>
