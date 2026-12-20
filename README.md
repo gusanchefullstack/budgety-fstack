@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-19):** 28 of 28 features complete · 135 of 135 acceptance criteria verified by tests · 589 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-20):** 28 of 28 features complete · 152 of 152 acceptance criteria verified by tests · 594 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 
@@ -190,7 +190,7 @@ flowchart LR
 
 <!-- /fstack:diagram -->
 
-The [architecture document](docs/architecture/architecture-design-draft-0.4.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
+The [architecture document](docs/architecture/architecture-design-draft-0.5.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
 
 <a id="deployment"></a>
 
@@ -374,7 +374,7 @@ This is a personal project, but issues and pull requests are welcome.
 | `pnpm test:e2e`         | Full journeys on desktop and mobile, with accessibility checks (Playwright, axe)  |
 | `pnpm test:smoke`       | A short check of a deployed site: `PLAYWRIGHT_BASE_URL=https://… pnpm test:smoke` |
 
-Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.2.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
+Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.3.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
 
 <a id="roadmap"></a>
 
@@ -387,10 +387,10 @@ Tests never call Claude or any other vendor. Each acceptance criterion in the [s
 - [x] AI budget drafts, allocation, analysis, forecast and advice
 - [x] Offers, voice input and Plaid Sandbox
 - [x] Website and logo suggestions for payors and providers
-- [ ] Required CI checks before merging to `main`
+- [ ] Transfer detection when importing statements
 - [ ] Automatic clean-up of old AI logs and results
 
-The [architecture document](docs/architecture/architecture-design-draft-0.4.md#111-planned-not-in-place) has the full list of gaps.
+The [architecture document](docs/architecture/architecture-design-draft-0.5.md#111-planned-not-in-place) has the full list of gaps.
 
 <a id="what-i-learned"></a>
 

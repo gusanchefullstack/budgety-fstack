@@ -1,9 +1,9 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "sources": {
-    "specs": "specs-draft-0.2",
-    "architecture": "architecture-design-draft-0.4",
+    "specs": "specs-draft-0.3",
+    "architecture": "architecture-design-draft-0.5",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -180,6 +180,14 @@
             "e2e tests/e2e/shell.spec.ts › AC-03.5",
             "unit tests/unit/returnTo.test.ts"
           ]
+        },
+        {
+          "id": "AC-03.6",
+          "text": "Every option of the top bar, sidebar, mobile menu and avatar menu shows an icon beside its label. The icons are hidden from screen readers (D-139).",
+          "status": "pass",
+          "tests": [
+            "e2e shell.spec › every option has an icon"
+          ]
         }
       ]
     },
@@ -230,7 +238,7 @@
         },
         {
           "id": "AC-04.5",
-          "text": "Logging in with valid credentials opens `/dashboard`, or the first unfinished onboarding step. Invalid credentials show \"Email or password is incorrect\" and never say which one …",
+          "text": "Logging in with valid credentials opens `/dashboard`, or the first unfinished onboarding step. Invalid credentials show \"Email or password is incorrect\" and never say which one wa…",
           "status": "pass",
           "tests": [
             "e2e tests/e2e/auth.spec.ts › AC-04.5 (x2)",
@@ -248,7 +256,7 @@
         },
         {
           "id": "AC-04.7",
-          "text": "A password user whose password is 180 or more days old is sent to \"Set a new password\" after login and can't reach other screens until it is changed. The new password can't equa…",
+          "text": "A password user whose password is 180 or more days old is sent to \"Set a new password\" after login and can't reach other screens until it is changed. The new password can't equal…",
           "status": "pass",
           "tests": [
             "unit tests/unit/passwordAge.test.ts › AC-04.7",
@@ -367,7 +375,7 @@
         },
         {
           "id": "AC-06.4",
-          "text": "(P9) A mic button starts voice input, the transcript appears as chat text, and no audio file is stored. When the app's monthly ElevenLabs minutes (15) are used up, the mic butto…",
+          "text": "(P9) A mic button starts voice input, the transcript appears as chat text, and no audio file is stored. The assistant replies in text (D-120). Each mic session stops after 60 seco…",
           "status": "pass",
           "tests": [
             "unit › voice › token request; month key",
@@ -420,7 +428,7 @@
         },
         {
           "id": "AC-07.4",
-          "text": "Repeating the same lookup (same address and categories) within the cache window doesn't call the Places API again.",
+          "text": "Repeating the same lookup (same address and categories) within the cache window (30 days) doesn't call the Places API again.",
           "status": "pass",
           "tests": [
             "unit › places › AC-07.4 cache key",
@@ -474,7 +482,7 @@
         },
         {
           "id": "AC-08.4",
-          "text": "After the deletion is confirmed, every row owned by the user (profile, entities, budgets, transactions approved ones included, insights, offers, alerts, agent logs) and every st…",
+          "text": "After the deletion is confirmed, every row owned by the user (profile, entities, budgets, transactions approved ones included, insights, offers, alerts, agent logs) and every stor…",
           "status": "pass",
           "tests": [
             "integration p2.test › every FK cascades, all rows gone",
@@ -522,7 +530,7 @@
         },
         {
           "id": "AC-09.3",
-          "text": "Editing changes the stored values. Deleting an account that has transactions is blocked with \"This account has transactions. Archive it instead\"; an account with no transactions…",
+          "text": "Editing changes the stored values. Deleting an account that has transactions is blocked with \"This account has transactions. Archive it instead\"; an account with no transactions c…",
           "status": "pass",
           "tests": [
             "integration p3 › delete blocked by transactions, FK blocks raw delete",
@@ -540,14 +548,23 @@
         },
         {
           "id": "AC-09.5",
-          "text": "The balance is shown in the account's own currency, formatted for the user's locale.",
+          "text": "The balance is shown in the account's own currency, formatted for the user's locale: the browser's first supported language, or en-US (D-086).",
           "status": "pass",
           "tests": [
             "unit › formatMoney de-DE/en-US/ja-JP",
             "e2e › German browser shows 1.234,56 €"
           ]
+        },
+        {
+          "id": "AC-09.6",
+          "text": "An account's icon comes from its website. Without one, it is looked up by the institution's name, except for cash accounts. Payors and providers use only their website, so a simil…",
+          "status": "pass",
+          "tests": [
+            "e2e entities.spec › AC-09.1 an unknown logo falls back to initials; payors and providers never look up by name"
+          ]
         }
-      ]
+      ],
+      "note": ""
     },
     {
       "id": "F-10",
@@ -577,7 +594,7 @@
         },
         {
           "id": "AC-10.3",
-          "text": "Editing changes the stored values. Deleting a payor that has transactions is blocked with \"This payor has transactions. Archive it instead\"; a payor with no transactions can be …",
+          "text": "Editing changes the stored values. Deleting a payor that has transactions is blocked with \"This payor has transactions. Archive it instead\"; a payor with no transactions can be de…",
           "status": "pass",
           "tests": [
             "integration p3 › delete only without transactions",
@@ -592,6 +609,16 @@
             "integration p3 › hidden by default, Archived filter",
             "integration p5 › AC-10.4 / AC-11.4 refused on a new transaction",
             "e2e entities.spec › F-10"
+          ]
+        },
+        {
+          "id": "AC-10.5",
+          "text": "\"Complete details\", on Payors and Providers, suggests a website and country (and for providers, the city and state when printed on every one of their statement lines) for entries…",
+          "status": "pass",
+          "tests": [
+            "e2e completeDetails.spec › D-134 Complete details",
+            "integration brandDetails › fills only blanks, payors too, limits per day",
+            "unit brandDetails"
           ]
         }
       ]
@@ -624,7 +651,7 @@
         },
         {
           "id": "AC-11.3",
-          "text": "Editing changes the stored values. Deleting a provider that has transactions is blocked with \"This provider has transactions. Archive it instead\"; a provider with no transaction…",
+          "text": "Editing changes the stored values. Deleting a provider that has transactions is blocked with \"This provider has transactions. Archive it instead\"; a provider with no transactions…",
           "status": "pass",
           "tests": [
             "integration p3 › delete blocked by transactions",
@@ -725,11 +752,11 @@
       "name": "Budgets: CRUD, Manual creation, goal, categories, items, bucket generation",
       "phase": "P4",
       "status": "done",
-      "note": "16/16 criteria pass; CI green.",
+      "note": "",
       "criteria": [
         {
           "id": "AC-13.1",
-          "text": "The new-budget wizard (S-10) offers three ways: Manual, Assisted (enabled only if there are imported or recorded transactions) and Automatic (D-002). Until their phases ship (As…",
+          "text": "The new-budget wizard (S-10) offers three ways: Manual, Assisted (enabled only if there are imported or recorded transactions) and Automatic (D-002).",
           "status": "pass",
           "tests": [
             "e2e budgets.spec › AC-13.1 – AC-13.8 (Manual checked, Assisted/Automatic disabled)"
@@ -745,7 +772,7 @@
         },
         {
           "id": "AC-13.3",
-          "text": "When creating a budget, or when moving the start date of an existing budget, a start date before today is rejected with \"Start date can't be in the past\". Editing other fields o…",
+          "text": "When creating a budget, or when moving the start date of an existing budget, a start date before today is rejected with \"Start date can't be in the past\". Editing other fields of…",
           "status": "pass",
           "tests": [
             "unit › AC-13.3 · e2e › past start error"
@@ -753,7 +780,7 @@
         },
         {
           "id": "AC-13.4",
-          "text": "End date − start date > 1 year is rejected with \"A budget can't be longer than one year\".",
+          "text": "A budget lasts at most one year, both days included: starting 2027-01-15, the latest end date is 2028-01-14. A later end date is rejected with \"A budget can't be longer than one y…",
           "status": "pass",
           "tests": [
             "unit › AC-13.4 (D-087, Feb 29) · integration p4 › DB CHECK · e2e › too-long error"
@@ -785,7 +812,7 @@
         },
         {
           "id": "AC-13.8",
-          "text": "Monthly bucket generation, budget 2027-01-15 → 2027-12-31, item $2,000 due on day 1: 12 buckets (Jan 15–31, then Feb … Dec). Jan 15–31 expects $0, each other bucket expects $2,0…",
+          "text": "Monthly bucket generation, budget 2027-01-15 → 2027-12-31, item $2,000 due on day 1: 12 buckets (Jan 15–31, then Feb … Dec). Jan 15–31 expects $0, each other bucket expects $2,000…",
           "status": "pass",
           "tests": [
             "unit › AC-13.8 · integration p4 › 12 stored buckets, $22,000 · e2e › 12 columns + table · checked in running app"
@@ -793,7 +820,7 @@
         },
         {
           "id": "AC-13.9",
-          "text": "Weekly bucket generation, budget 2027-01-01 (Fri) → 2027-01-31 (Sun), item due Monday: 5 buckets (Jan 1–3, 4–10, 11–17, 18–24, 25–31). The first expects 0, the others the full a…",
+          "text": "Weekly bucket generation, budget 2027-01-01 (Fri) → 2027-01-31 (Sun), item due Monday: 5 buckets (Jan 1–3, 4–10, 11–17, 18–24, 25–31). The first expects 0, the others the full amo…",
           "status": "pass",
           "tests": [
             "unit › AC-13.9 · checked in running app (5 buckets)"
@@ -809,7 +836,7 @@
         },
         {
           "id": "AC-13.11",
-          "text": "A biweekly or custom (every N days/weeks/months) item gets one bucket per occurrence, from that occurrence until the day before the next. If the item's range starts before its f…",
+          "text": "A biweekly or custom (every N days/weeks/months) item gets one bucket per occurrence, from that occurrence until the day before the next. Occurrences are counted from the item's \"…",
           "status": "pass",
           "tests": [
             "unit › AC-13.11 ×5 (biweekly, anchor, custom, yearly/one-time)"
@@ -854,6 +881,32 @@
           "tests": [
             "e2e › frequency options"
           ]
+        },
+        {
+          "id": "AC-13.17",
+          "text": "When the budget dates change, items that covered the whole old budget follow the new dates, and the others are cut to fit them. A change that would leave an item with no days is r…",
+          "status": "pass",
+          "tests": [
+            "unit buckets › D-090",
+            "integration p4 › AC-13.14 / D-090"
+          ]
+        },
+        {
+          "id": "AC-13.18",
+          "text": "An item's buckets show as a bar timeline: expected and real per bucket, with today marked. Selecting a bucket shows its numbers and links to its transactions. \"Show table\" switche…",
+          "status": "pass",
+          "tests": [
+            "e2e budgets.spec › 12 columns + table",
+            "e2e transactions.spec › D-092 bucket opens its transactions"
+          ]
+        },
+        {
+          "id": "AC-13.19",
+          "text": "The base currency can't change while the budget has allocated transactions: \"The base currency can't change once transactions are allocated.\" (D-098)",
+          "status": "pass",
+          "tests": [
+            "integration p5 › D-098"
+          ]
         }
       ]
     },
@@ -866,7 +919,7 @@
       "criteria": [
         {
           "id": "AC-14.1",
-          "text": "Choosing Assisted pre-fills categories and items from the last up to 12 months of transactions: items are grouped by payor/provider, the frequency is inferred from the date patt…",
+          "text": "Choosing Assisted pre-fills categories and items from the last up to 12 months of transactions: one category per payor/provider category, and one item per payor/provider seen at l…",
           "status": "pass",
           "tests": [
             "unit: AC-14.1 Assisted suggestion (frequency, median, one-offs)",
@@ -891,6 +944,14 @@
             "integration: AC-14.3 there is no suggestion without history",
             "e2e: AC-13.1 / AC-14.3 Assisted disabled with the note"
           ]
+        },
+        {
+          "id": "AC-14.4",
+          "text": "Amounts are suggested in the currency most of the history is in. The form defaults to it, and refuses another base currency while suggested lines are kept (D-106).",
+          "status": "pass",
+          "tests": [
+            "unit assistedBudget › refuses another base currency"
+          ]
         }
       ]
     },
@@ -903,7 +964,7 @@
       "criteria": [
         {
           "id": "AC-15.1",
-          "text": "Choosing Automatic runs AG-01. While it runs, a progress state is shown. It returns a full draft (goal, categories, items, frequencies, amounts, linked payors/providers) with a …",
+          "text": "Choosing Automatic runs AG-01. While it runs, a progress state is shown. It returns a full draft (goal, categories, items, frequencies, amounts, linked payors/providers) with a on…",
           "status": "pass",
           "tests": [
             "e2e › Automatic drafts a budget with reasons",
@@ -913,7 +974,7 @@
         },
         {
           "id": "AC-15.2",
-          "text": "The draft opens in the budget editor in \"Draft\" status. Only \"Approve budget\" saves it as active.",
+          "text": "The draft opens in the budget editor in \"Draft\" status. Only \"Approve budget\" makes it active.",
           "status": "pass",
           "tests": [
             "e2e › Approve makes it active",
@@ -928,6 +989,15 @@
             "e2e › Automatic without history",
             "integration p8 › AC-15.3 failed run saves nothing, writes agent_logs"
           ]
+        },
+        {
+          "id": "AC-15.4",
+          "text": "The draft is saved as a budget with status Draft, so the user can come back to it. It takes no allocations, and reports and the dashboard ignore it. The overlap check runs at appr…",
+          "status": "pass",
+          "tests": [
+            "integration p8 › AC-15.1 / AC-15.2 saved as a Draft, no allocations, Approve checks overlap",
+            "e2e agents.spec › AC-15.4 Discard deletes the draft"
+          ]
         }
       ]
     },
@@ -936,11 +1006,11 @@
       "name": "Transactions: manual entry, types, lifecycle, reversals, currency conversion",
       "phase": "P5",
       "status": "done",
-      "note": "8/8 criteria pass.",
+      "note": "",
       "criteria": [
         {
           "id": "AC-16.1",
-          "text": "A manual entry saves as `Confirmed`. An imported or Plaid transaction saves as `Pending`.",
+          "text": "A manual entry saves as `Confirmed`. A statement or Plaid transaction waits in its import review and reaches the list only when the user confirms it there (D-102, D-126).",
           "status": "pass",
           "tests": [
             "integration p5 › AC-16.1 / AC-16.7",
@@ -969,7 +1039,7 @@
         },
         {
           "id": "AC-16.4",
-          "text": "\"Reverse\" on an Allocated transaction creates a new transaction of opposite sign, linked by `reversal-of`, allocated to the same bucket, so the bucket's net amount for the pair …",
+          "text": "\"Reverse\" on an Allocated transaction creates a new transaction of opposite sign, linked by `reversal-of`, allocated to the same bucket, so the bucket's net amount for the pair is…",
           "status": "pass",
           "tests": [
             "unit › AC-16.4",
@@ -979,7 +1049,7 @@
         },
         {
           "id": "AC-16.5",
-          "text": "When a transaction in a currency other than its budget's base currency is allocated, the FX rate on the transaction date and the converted base amount are stored with it. Later …",
+          "text": "When a transaction in a currency other than its budget's base currency is allocated, the FX rate on the transaction date and the converted base amount are stored with it. Later ra…",
           "status": "pass",
           "tests": [
             "unit › FX",
@@ -999,7 +1069,7 @@
         },
         {
           "id": "AC-16.7",
-          "text": "A transaction whose date is outside every budget stays `Confirmed` (unallocated) and is listed under the \"Unallocated\" filter.",
+          "text": "A transaction whose date is outside every budget stays `Confirmed` (unallocated) and is listed under the \"Unallocated\" filter. Inside a budget, an income or expense that the rule…",
           "status": "pass",
           "tests": [
             "unit › labels",
@@ -1015,6 +1085,15 @@
             "unit › AC-16.8",
             "integration p5 › edit/delete, same write submitted twice at once",
             "e2e › balances"
+          ]
+        },
+        {
+          "id": "AC-16.9",
+          "text": "When a transaction's currency differs from its account's, or a transfer joins two currencies, balances move by the amount converted at the transaction date's rate (or the latest o…",
+          "status": "pass",
+          "tests": [
+            "integration p5 › D-094 converted amount; no rate refuses the save",
+            "unit transactions › FX within 7 days"
           ]
         }
       ]
@@ -1066,7 +1145,7 @@
       "criteria": [
         {
           "id": "AC-18.1",
-          "text": "Rule (D-012): when a Confirmed Income/Expense's payor/provider is linked to exactly one item of the active budget, and its date falls in one of that item's buckets, it is alloca…",
+          "text": "Rule (D-012): when a Confirmed Income/Expense's payor/provider is linked to exactly one item of the budget covering its date (Active or Closed, never a Draft), and its date falls…",
           "status": "pass",
           "tests": [
             "unit › AC-18.1",
@@ -1086,7 +1165,7 @@
         },
         {
           "id": "AC-18.3",
-          "text": "(P8) For each Needs-review transaction, AG-02 suggests an item + bucket with a short reason. \"Approve\" allocates it; \"Change\" lets the user pick another item/bucket; \"Skip\" leav…",
+          "text": "(P8) For each Needs-review transaction, AG-02 suggests an item + bucket with a short reason. \"Approve\" allocates it; \"Change\" lets the user pick another item/bucket; \"Skip\" leaves…",
           "status": "pass",
           "tests": [
             "e2e › AC-18.3 a suggestion allocates only on Approve",
@@ -1105,12 +1184,21 @@
         },
         {
           "id": "AC-18.5",
-          "text": "Plaid and imported transactions are allocated only after the user confirms them (`Pending` → `Confirmed`).",
+          "text": "Plaid and imported transactions are allocated only after the user confirms them.",
           "status": "pass",
           "tests": [
             "unit › AC-18.5",
             "integration p5 › AC-18.5",
             "e2e › AC-18.5 (Pending rows inserted in the DB until P6)"
+          ]
+        },
+        {
+          "id": "AC-18.6",
+          "text": "The user can allocate a Needs-review transaction by hand, with or without a suggestion: they pick an item of the budget covering its date, and the bucket follows from the date (D-…",
+          "status": "pass",
+          "tests": [
+            "e2e transactions.spec › AC-18.2 D-095 allocated by hand",
+            "integration p5 › D-095"
           ]
         }
       ]
@@ -1124,7 +1212,7 @@
       "criteria": [
         {
           "id": "AC-19.1",
-          "text": "The review screen (S-20) shows the detected account (new or matched to an existing one), the transactions, and the candidate payors (incoming) and providers (outgoing), each wit…",
+          "text": "The review screen (S-20) shows the detected account (new or matched to an existing one), the transactions, and the candidate payors (incoming) and providers (outgoing), each with…",
           "status": "pass",
           "tests": [
             "unit: AC-19.1 groups counterparties…; AC-19.1 matches by the last 4 digits…",
@@ -1135,7 +1223,7 @@
         },
         {
           "id": "AC-19.2",
-          "text": "Confirming creates the selected account, payors, providers and transactions (status `Pending` → `Confirmed` on confirm).",
+          "text": "Confirming creates the selected account, payors, providers and transactions (as `Confirmed`), and the allocation rule then runs. Nothing is created before that (D-102).",
           "status": "pass",
           "tests": [
             "integration: AC-19.2 confirming creates the account, payors, providers and confirmed transactions",
@@ -1196,6 +1284,33 @@
           "tests": [
             "e2e: AC-19.6 AC-19.8 the upload step recommends CSV/XLSX"
           ]
+        },
+        {
+          "id": "AC-19.9",
+          "text": "The review suggests a website and country for each new payor and provider, shown with the logo and editable. A failed lookup never stops an import. Plaid imports don't look these…",
+          "status": "pass",
+          "tests": [
+            "e2e completeDetails.spec › D-134 an import suggests websites",
+            "integration brandDetails › a failed lookup doesn't stop the import"
+          ]
+        },
+        {
+          "id": "AC-19.10",
+          "text": "An unfinished review is kept: S-20 lists it to resume or discard (D-102).",
+          "status": "pass",
+          "tests": [
+            "integration p6 › unfinished import listed",
+            "e2e imports.spec › Unfinished imports; AC-19.3 discard"
+          ]
+        },
+        {
+          "id": "AC-19.11",
+          "text": "The account is matched by its last 4 digits, or because it is the user's only account at that bank in that currency. A statement with no bank details goes to the account that alre…",
+          "status": "pass",
+          "tests": [
+            "unit statements › AC-19.1 last 4 digits or only account at the bank",
+            "integration p6 › AC-19.2 the same CSV matches the account by its rows"
+          ]
         }
       ]
     },
@@ -1208,7 +1323,7 @@
       "criteria": [
         {
           "id": "AC-20.1",
-          "text": "\"Connect bank\" on S-20 opens Plaid Link in Sandbox mode. Linking the Sandbox test institution imports its accounts and up to 12 months of transactions into the same review step …",
+          "text": "\"Connect bank\" on S-20 opens Plaid Link in Sandbox mode. Linking the Sandbox test institution brings its checking, savings and card accounts, with up to 12 months of transactions,…",
           "status": "pass",
           "tests": [
             "unit › plaid › tokens sealed; account kinds; D-127 bank and credit only",
@@ -1220,7 +1335,7 @@
         },
         {
           "id": "AC-20.2",
-          "text": "Imported transactions are `Pending` until the user confirms them.",
+          "text": "Nothing from the bank is added to the transactions until the user confirms its review.",
           "status": "pass",
           "tests": [
             "unit › plaid › sign flip, pending skipped",
@@ -1245,6 +1360,15 @@
             "integration › p9 › disconnect revokes once; failed revoke kept; deletion revokes first",
             "e2e › imports › AC-20.3 AC-20.4 Disconnect"
           ]
+        },
+        {
+          "id": "AC-20.5",
+          "text": "A user can connect up to 5 banks, each with its own Refresh and Disconnect. Connecting the same bank twice is refused (D-126).",
+          "status": "pass",
+          "tests": [
+            "integration p9 › D-126 up to five banks; the same bank twice is refused",
+            "e2e imports.spec › D-126 a second bank"
+          ]
         }
       ]
     },
@@ -1257,7 +1381,7 @@
       "criteria": [
         {
           "id": "AC-21.1",
-          "text": "It shows, for the active budget: goal progress (savings to date vs target, and the optional caps), budget vs actual for income and expense to date, the top 5 over-budget items, …",
+          "text": "It shows, for the budget covering today (else the next to start, else the latest to end; never a Draft): goal progress (savings to date vs target, and the optional caps), budget v…",
           "status": "pass",
           "tests": [
             "e2e › analysts: results in recent activity",
@@ -1291,6 +1415,14 @@
           "tests": [
             "unit reports › AC-21.4 dashboard series",
             "e2e reports.spec › AC-21.4 both charts on the dashboard; axe light + dark"
+          ]
+        },
+        {
+          "id": "AC-21.5",
+          "text": "With no budget, the Alerts card still shows under the welcome when in-app alerts are on and there is at least one alert (D-138).",
+          "status": "pass",
+          "tests": [
+            "e2e agents.spec › AC-28.1 an offer alert shows without a budget"
           ]
         }
       ]
@@ -1339,6 +1471,15 @@
             "unit reports › AC-22.4 accuracy, timing, not due, paid early, over/under/early/late/missing",
             "e2e reports.spec › AC-22.4 R2 shows +10% and 4 days late"
           ]
+        },
+        {
+          "id": "AC-22.5",
+          "text": "R7 shows the real money in the range flowing from each income category into the budget and out to each expense category, plus what was saved, or the shortfall taken from savings (…",
+          "status": "pass",
+          "tests": [
+            "unit reports › D-111",
+            "e2e reports.spec › D-111 R7"
+          ]
         }
       ]
     },
@@ -1351,7 +1492,7 @@
       "criteria": [
         {
           "id": "AC-23.1",
-          "text": "S-22 shows the latest Analyzer result: execution vs plan in money and time, warnings (for example \"Groceries at 85 % with 40 % of the period left\"), and insights. Each result sh…",
+          "text": "S-22 shows the latest Analyzer result: execution vs plan in money and time, warnings (for example \"Groceries at 85 % with 40 % of the period left\"), and insights. Each result show…",
           "status": "pass",
           "tests": [
             "e2e › Refresh on Analyzer",
@@ -1361,7 +1502,7 @@
         },
         {
           "id": "AC-23.2",
-          "text": "\"Refresh\" runs it on demand. A 6th on-demand run on the same day (any of AG-03/04/05) is refused with \"Daily refresh limit reached (5)\".",
+          "text": "\"Refresh\" runs it on demand. A 6th on-demand run on the same day (any of AG-03/04/05) is refused with \"Daily refresh limit reached (5)\". Each page's Refresh runs only its own agen…",
           "status": "pass",
           "tests": [
             "e2e › the 6th refresh of the day is refused",
@@ -1370,7 +1511,7 @@
         },
         {
           "id": "AC-23.3",
-          "text": "A weekly scheduled run produces a new result and alerts (F-28) by the second daily run after the user's weekly slot, i.e. within 48 hours (batch processing, D-058). If no transa…",
+          "text": "A weekly scheduled run produces a new result and alerts (F-28) by the second daily run after the user's weekly slot, i.e. within 48 hours (batch processing, D-058). If no transact…",
           "status": "pass",
           "tests": [
             "integration p8 › weekly batch submit + collect, alerts"
@@ -1382,6 +1523,14 @@
           "status": "pass",
           "tests": [
             "unit › figures computed by code; merge keeps code figures"
+          ]
+        },
+        {
+          "id": "AC-23.5",
+          "text": "An expense category or item is flagged when at least 50% of its plan is spent and the spent share is 15 or more points ahead of the elapsed share of the period, or when it is over…",
+          "status": "pass",
+          "tests": [
+            "unit analysis › D-118 warning rule"
           ]
         }
       ]
@@ -1449,7 +1598,7 @@
       "criteria": [
         {
           "id": "AC-26.1",
-          "text": "When a provider is favorited, AG-06 runs one web search to find its offers/news page and stores the URL. Weekly, it fetches each stored page of the user's favorites and runs at …",
+          "text": "When a provider is favorited, AG-06 runs one web search to find its offers/news page and stores the URL. Weekly, it fetches each stored page of the user's favorites and runs at mo…",
           "status": "pass",
           "tests": [
             "unit › offerScout › AC-26.1 rules and prompt",
@@ -1458,7 +1607,7 @@
         },
         {
           "id": "AC-26.2",
-          "text": "S-24 tab \"Offers\" lists each offer with its provider, title, summary, source link, valid-until date (if known) and found date.",
+          "text": "S-24 tab \"Offers\" lists each offer with its provider, title, summary, source link, valid-until date (if known) and found date. Ended offers and repeats are left out (D-122).",
           "status": "pass",
           "tests": [
             "e2e › agents › AC-26.2 Offers tab lists each offer"
@@ -1466,7 +1615,7 @@
         },
         {
           "id": "AC-26.3",
-          "text": "With \"Weekly email digest\" on, the user receives one Resend email per week listing new offers and alerts. With it off, no email is sent.",
+          "text": "With \"Weekly email digest\" on, the user receives one Resend email per week listing new offers and alerts. With it off, or with nothing new that week, no email is sent (D-123).",
           "status": "pass",
           "tests": [
             "unit › offerScout › AC-26.3 digest content",
@@ -1492,7 +1641,7 @@
       "criteria": [
         {
           "id": "AC-27.1",
-          "text": "Key events are captured: `signed_up`, `logged_in`, `onboarding_step_completed`, `entity_created` (with type), `budget_created` (with mode), `transaction_created` (with source), …",
+          "text": "Key events are captured: `signed_up`, `logged_in`, `onboarding_step_completed`, `entity_created` (with type), `budget_created` (with mode), `transaction_created` (with source), `i…",
           "status": "pass",
           "tests": [
             "unit tests/unit/analyticsEvents.test.ts › AC-27.1",
@@ -1529,7 +1678,7 @@
         },
         {
           "id": "AC-28.2",
-          "text": "An alert can be dismissed and doesn't reappear.",
+          "text": "An alert can be dismissed and doesn't reappear. A dismissed warning returns only if its level gets worse, and the Needs-review alert only when more transactions need review (D-117…",
           "status": "pass",
           "tests": [
             "e2e › AC-28.2 dismissed and stays dismissed",
@@ -1538,7 +1687,7 @@
         },
         {
           "id": "AC-28.3",
-          "text": "When the month's AI spend reaches 80% of the $10 cap, the Offer Scout and the weekly scheduled runs pause, and the Analyzer, Forecast and Advisor pages and the Offers tab show \"…",
+          "text": "When the month's AI spend reaches 80% of the $10 cap, the Offer Scout and the weekly scheduled runs pause, and the Analyzer, Forecast and Advisor pages and the Offers tab show \"AI…",
           "status": "pass",
           "tests": [
             "integration p8 › paused at 80%, stopped at cap",
@@ -1552,8 +1701,8 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-19",
-    "where": "CI on PR #23",
+    "last_run": "2026-12-20",
+    "where": "CI on PR #24",
     "suites": [
       {
         "kind": "unit",
@@ -1578,9 +1727,9 @@
       },
       {
         "kind": "e2e",
-        "passed": 161,
+        "passed": 166,
         "failed": 0,
-        "skipped": 5,
+        "skipped": 6,
         "coverage": null
       }
     ]
@@ -1930,6 +2079,21 @@
       "id": "D-139",
       "text": "An icon beside every menu option",
       "status": "Decided"
+    },
+    {
+      "id": "D-140",
+      "text": "The always-empty Pending tab is removed",
+      "status": "Decided"
+    },
+    {
+      "id": "D-141",
+      "text": "Transfer detection on import is planned",
+      "status": "Decided"
+    },
+    {
+      "id": "D-143",
+      "text": "main requires the CI checks",
+      "status": "Decided"
     }
   ],
   "deployments": [
@@ -2022,6 +2186,13 @@
       "env": "ENV-prod",
       "version": "c438822",
       "result": "smoke passed; menu icons (PR #23)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-20",
+      "env": "ENV-prod",
+      "version": "c466e61",
+      "result": "smoke passed; list filter fixes (PR #24)",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2193,6 +2364,10 @@
     {
       "date": "2026-12-19 23:30",
       "text": "PR #23 live; list filters no longer lose early or quick changes, and budget names show at tablet width"
+    },
+    {
+      "date": "2026-12-20 17:30",
+      "text": "PR #24 live; main protected; specs draft 0.3 describes the app as built, with 17 new criteria already covered by tests"
     }
   ]
 }

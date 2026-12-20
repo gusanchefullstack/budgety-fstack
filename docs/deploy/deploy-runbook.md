@@ -1,5 +1,5 @@
 # Budgety — Deploy runbook
-> Based on: architecture-design-draft-0.4 · last updated 2026-12-19 by fstack-deploy
+> Based on: architecture-design-draft-0.5 · last updated 2026-12-20 by fstack-deploy
 
 ## Environments
 | Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |
@@ -100,6 +100,8 @@ Project settings that live only in Vercel (not in the repo): environment variabl
 3. Check the columns or tables are there, then merge the PR into `main`. Vercel deploys production.
 4. Run the smoke test (below).
 
+`main` is protected (D-143): GitHub allows a merge only after `checks` and `e2e` pass, also for the owner, and refuses direct pushes of untested commits. If GitHub Actions is down and a fix can't wait, change the rule under Settings → Branches, then turn it back on.
+
 ## Smoke test
 After every deploy:
 ```bash
@@ -141,6 +143,7 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-19 | Production | `dd57604` (PR #21), `dpl_H3iu5uzL2f9sSufqm3DQruYSfBqL` | — | Smoke passed (2 passed, 1 skipped) | Documentation only |
 | 2026-12-19 | Production | `78cc53e` (PR #22), `dpl_JC5w3cpSv7uMYSiq3Bxin63ZhbgC` | — | Smoke passed (2 passed, 1 skipped) | Report exports counted, alerts without a budget, readable AI-paused notice |
 | 2026-12-19 | Production | `c438822` (PR #23), `dpl_3iEwafQE7M7gE7zs4UsLN3tYLirm` | — | Smoke passed (2 passed, 1 skipped) | An icon beside every menu option (D-139) |
+| 2026-12-20 | Production | `c466e61` (PR #24), `dpl_GUBEHsuxX77FmXRsFVhCXQAAJ34G` | — | Smoke passed (2 passed, 1 skipped) | Early and quick list filters kept, budget names at tablet width |
 
 ## Data changes by hand
 | Date | Env | What | Why |

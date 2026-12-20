@@ -212,12 +212,11 @@ export function parseTransactionForm(raw: Raw): FormResult<TransactionField, Tra
 
 // --- Lists (S-12, F-12, AC-16.7) ---
 
-export const transactionTabs = ["all", "review", "pending"] as const;
+export const transactionTabs = ["all", "review"] as const;
 export type TransactionTab = (typeof transactionTabs)[number];
 export const transactionTabLabels: Record<TransactionTab, string> = {
   all: "All",
   review: "Needs review",
-  pending: "Pending",
 };
 
 export function parseTab(value: string | string[] | undefined): TransactionTab {

@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.2 · architecture-design-draft-0.4 · no Figma design (D-048)
+> Built from: specs-draft-0.3 · architecture-design-draft-0.5 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -31,6 +31,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-03.3 | F-03 | e2e tests/e2e/shell.spec.ts › AC-03.3 | pass |
 | AC-03.4 | F-03 | e2e tests/e2e/shell.spec.ts › AC-03.4 | pass |
 | AC-03.5 | F-03 | e2e tests/e2e/shell.spec.ts › AC-03.5; unit tests/unit/returnTo.test.ts | pass |
+| AC-03.6 | F-03 | e2e shell.spec › every option has an icon | pass |
 | AC-04.1 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.1; unit tests/unit/onboarding.test.ts; integration tests/integration/profile.test.ts | pass |
 | AC-04.2 | F-04 | unit tests/unit/password.test.ts › AC-04.2; e2e tests/e2e/auth.spec.ts › AC-04.2 | pass |
 | AC-04.3 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.3; unit tests/unit/authErrors.test.ts › AC-04.3 | pass |
@@ -65,10 +66,12 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-09.3 | F-09 | integration p3 › delete blocked by transactions, FK blocks raw delete; e2e › AC-09.3 AC-09.4 | pass |
 | AC-09.4 | F-09 | integration p3 › archived hidden, Archived filter, not in pickers; e2e › AC-09.3 AC-09.4 | pass |
 | AC-09.5 | F-09 | unit › formatMoney de-DE/en-US/ja-JP; e2e › German browser shows 1.234,56 € | pass |
+| AC-09.6 | F-09 | e2e entities.spec › AC-09.1 an unknown logo falls back to initials; payors and providers never look up by name | pass |
 | AC-10.1 | F-10 | e2e entities.spec › F-10; integration p3 › create/edit; integration brandDetails.test, e2e completeDetails.spec › D-134 suggested details | pass |
 | AC-10.2 | F-10 | unit › payor Currency/Category required; e2e › F-10 | pass |
 | AC-10.3 | F-10 | integration p3 › delete only without transactions; e2e › F-10 | pass |
 | AC-10.4 | F-10 | integration p3 › hidden by default, Archived filter; integration p5 › AC-10.4 / AC-11.4 refused on a new transaction; e2e entities.spec › F-10 | pass |
+| AC-10.5 | F-10 | e2e completeDetails.spec › D-134 Complete details; integration brandDetails › fills only blanks, payors too, limits per day; unit brandDetails | pass |
 | AC-11.1 | F-11 | e2e entities.spec › F-11; integration p3; integration brandDetails.test, e2e completeDetails.spec › D-134 suggested details | pass |
 | AC-11.2 | F-11 | unit › provider Currency/Category required; e2e › F-11 | pass |
 | AC-11.3 | F-11 | integration p3 › delete blocked by transactions; e2e › F-11 | pass |
@@ -96,12 +99,17 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-13.14 | F-13 | unit › AC-13.14 bucketFor · integration p4 › item edit moves/unallocates, budget dates (D-090) | pass |
 | AC-13.15 | F-13 | integration p4 › AC-13.15 · e2e › confirm dialog, transactions confirmed + notice | pass |
 | AC-13.16 | F-13 | e2e › frequency options | pass |
+| AC-13.17 | F-13 | unit buckets › D-090; integration p4 › AC-13.14 / D-090 | pass |
+| AC-13.18 | F-13 | e2e budgets.spec › 12 columns + table; e2e transactions.spec › D-092 bucket opens its transactions | pass |
+| AC-13.19 | F-13 | integration p5 › D-098 | pass |
 | AC-14.1 | F-14 | unit: AC-14.1 Assisted suggestion (frequency, median, one-offs); integration: AC-14.1 AC-14.2 suggests from confirmed history and creates the kept lines; e2e: … then suggests a budget | pass |
 | AC-14.2 | F-14 | unit: AC-14.2 the kept lines; e2e: AC-14.1 AC-14.2 edit a line, then create | pass |
 | AC-14.3 | F-14 | integration: AC-14.3 there is no suggestion without history; e2e: AC-13.1 / AC-14.3 Assisted disabled with the note | pass |
+| AC-14.4 | F-14 | unit assistedBudget › refuses another base currency | pass |
 | AC-15.1 | F-15 | e2e › Automatic drafts a budget with reasons; integration p8 › AC-15.1 Draft with rationales; unit › AC-15.1 Budget Builder output is checked by code | pass |
 | AC-15.2 | F-15 | e2e › Approve makes it active; integration p8 › AC-15.2 no allocations into a Draft; Approve checks overlap | pass |
 | AC-15.3 | F-15 | e2e › Automatic without history; integration p8 › AC-15.3 failed run saves nothing, writes agent_logs | pass |
+| AC-15.4 | F-15 | integration p8 › AC-15.1 / AC-15.2 saved as a Draft, no allocations, Approve checks overlap; e2e agents.spec › AC-15.4 Discard deletes the draft | pass |
 | AC-16.1 | F-16 | integration p5 › AC-16.1 / AC-16.7; e2e transactions.spec › AC-16.1 … | pass |
 | AC-16.2 | F-16 | unit transactions.test › AC-16.2 ×3; e2e › AC-16.2 … | pass |
 | AC-16.3 | F-16 | unit › AC-16.3; integration p5 › AC-16.3 (data layer and raw SQL trigger); e2e › no Edit or Delete on Allocated; edit and delete unallocated | pass |
@@ -110,6 +118,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-16.6 | F-16 | unit › AC-16.6; integration p5 › AC-16.6, D-094 cross-currency; e2e › a transfer | pass |
 | AC-16.7 | F-16 | unit › labels; integration p5 › AC-16.1 / AC-16.7; e2e › unallocated expense and filter | pass |
 | AC-16.8 | F-16 | unit › AC-16.8; integration p5 › edit/delete, same write submitted twice at once; e2e › balances | pass |
+| AC-16.9 | F-16 | integration p5 › D-094 converted amount; no rate refuses the save; unit transactions › FX within 7 days | pass |
 | AC-17.1 | F-17 | unit › AC-17.1; e2e › receipt pre-fills; e2e › real HEIC file converted to JPEG; checked live with Haiku (PNG and HEIC) | pass |
 | AC-17.2 | F-17 | unit › AC-17.2 matchProvider; e2e › matched provider, Create provider | pass |
 | AC-17.3 | F-17 | unit › AC-17.3; e2e › nothing saved until Save, unreadable message | pass |
@@ -118,6 +127,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-18.3 | F-18 | e2e › AC-18.3 a suggestion allocates only on Approve; integration p8 › AG-02 suggestions; unit › AG-02 ranking and merge | pass |
 | AC-18.4 | F-18 | e2e › AC-18.4 bucket unchanged before Approve; integration p8 › AG-02 nothing allocated before Approve | pass |
 | AC-18.5 | F-18 | unit › AC-18.5; integration p5 › AC-18.5; e2e › AC-18.5 (Pending rows inserted in the DB until P6) | pass |
+| AC-18.6 | F-18 | e2e transactions.spec › AC-18.2 D-095 allocated by hand; integration p5 › D-095 | pass |
 | AC-19.1 | F-19 | unit: AC-19.1 groups counterparties…; AC-19.1 matches by the last 4 digits…; integration: AC-19.1 … a CSV is read into a review; e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; an XLSX export … is read and imported; e2e completeDetails.spec › D-134 websites suggested in the review | pass |
 | AC-19.2 | F-19 | integration: AC-19.2 confirming creates the account, payors, providers and confirmed transactions; e2e: AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported | pass |
 | AC-19.3 | F-19 | unit: AC-19.3 flags rows already in the account…; integration: AC-19.3 importing the same statement again…; re-imported CSV matched by its rows; e2e: AC-19.3 a re-imported statement shows duplicates excluded | pass |
@@ -126,22 +136,29 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-19.6 | F-19 | unit: AC-19.6 rejects other types and files over 10 MB; e2e: AC-19.6 AC-19.8 the upload step … refuses other files | pass |
 | AC-19.7 | F-19 | unit: AC-19.7 keeps what was read and marks the rest partial; integration: AC-19.7 a file that can't be read fails without creating anything; e2e: AC-19.7 a file that can't be read shows the failure; unit bankFormats.test › D-133 twelve bank export formats | pass |
 | AC-19.8 | F-19 | e2e: AC-19.6 AC-19.8 the upload step recommends CSV/XLSX | pass |
+| AC-19.9 | F-19 | e2e completeDetails.spec › D-134 an import suggests websites; integration brandDetails › a failed lookup doesn't stop the import | pass |
+| AC-19.10 | F-19 | integration p6 › unfinished import listed; e2e imports.spec › Unfinished imports; AC-19.3 discard | pass |
+| AC-19.11 | F-19 | unit statements › AC-19.1 last 4 digits or only account at the bank; integration p6 › AC-19.2 the same CSV matches the account by its rows | pass |
 | AC-20.1 | F-20 | unit › plaid › tokens sealed; account kinds; D-127 bank and credit only; integration › p9 › AC-20.1 AC-20.2 linking stages one review per account; e2e › imports › AC-20.1 AC-20.2 Connect bank (desktop + mobile); integration › p9 › several banks; limit of five; e2e › imports › D-126 D-127 second bank with eight accounts | pass |
 | AC-20.2 | F-20 | unit › plaid › sign flip, pending skipped; integration › p9 › nothing in the ledger until confirmed; account at the bank's balance; e2e › imports › AC-20.1 AC-20.2 review then import | pass |
 | AC-20.3 | F-20 | integration › p9 › refresh stages only new rows; two refreshes stage once; e2e › imports › AC-20.3 AC-20.4 Refresh | pass |
 | AC-20.4 | F-20 | integration › p9 › disconnect revokes once; failed revoke kept; deletion revokes first; e2e › imports › AC-20.3 AC-20.4 Disconnect | pass |
+| AC-20.5 | F-20 | integration p9 › D-126 up to five banks; the same bank twice is refused; e2e imports.spec › D-126 a second bank | pass |
 | AC-21.1 | F-21 | e2e › analysts: results in recent activity; e2e › dashboard shows goal, actuals, Needs-review count, recent activity. Pending: alerts and agent results (P8); integration p7 › AC-21.1 recent imports, owner only; unit dashboard › AC-21.1; unit › recent activity merges transactions and imports; unit › agentActivityText | pass |
 | AC-21.2 | F-21 | unit › AC-21.2 ×2; e2e › dashboard in USD | pass |
 | AC-21.3 | F-21 | e2e › AC-21.3 welcome state | pass |
 | AC-21.4 | F-21 | unit reports › AC-21.4 dashboard series; e2e reports.spec › AC-21.4 both charts on the dashboard; axe light + dark | pass |
+| AC-21.5 | F-21 | e2e agents.spec › AC-28.1 an offer alert shows without a budget | pass |
 | AC-22.1 | F-22 | unit reports › ranges, R1, R3–R7 totals; integration p7 › AC-22.1 owner's budget, allocated rows and account movements in range; another user's budget, drafts; default and clipped range; e2e reports.spec › AC-22.1 filters change the URL and the figures; another user's budget 404 (page + PDF) | pass |
 | AC-22.2 | F-22 | unit reports › AC-22.2 PDF model: title, range, generation date, same figures, Latin-1, file name; integration p7 › AC-22.2 PDF renders for R1–R7; e2e reports.spec › AC-22.2 Export PDF downloads a PDF | pass |
 | AC-22.3 | F-22 | unit reports › AC-22.3 empty inputs ×4; PDF empty; e2e reports.spec › AC-22.3 No data for this period | pass |
 | AC-22.4 | F-22 | unit reports › AC-22.4 accuracy, timing, not due, paid early, over/under/early/late/missing; e2e reports.spec › AC-22.4 R2 shows +10% and 4 days late | pass |
+| AC-22.5 | F-22 | unit reports › D-111; e2e reports.spec › D-111 R7 | pass |
 | AC-23.1 | F-23 | e2e › Refresh on Analyzer; integration p8 › analyzer refresh; unit › D-118 findingLevel / analysisFigures | pass |
 | AC-23.2 | F-23 | e2e › the 6th refresh of the day is refused; integration p8 › 6th refresh refused | pass |
 | AC-23.3 | F-23 | integration p8 › weekly batch submit + collect, alerts | pass |
 | AC-23.4 | F-23 | unit › figures computed by code; merge keeps code figures | pass |
+| AC-23.5 | F-23 | unit analysis › D-118 warning rule | pass |
 | AC-24.1 | F-24 | e2e › Refresh on Forecast; integration p8 › forecast refresh; unit › forecastFigures (pace clamp) | pass |
 | AC-24.2 | F-24 | integration p8 › shared refresh counter; weekly batch covers forecast | pass |
 | AC-25.1 | F-25 | e2e › Refresh on Advisor; integration p8 › advisor refresh; unit › adviceFigures / mergeAdvice fallback | pass |
@@ -174,6 +191,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 - **Gaps closed (branch `close-gaps`):** exporting a report sends `report_exported` (its whitelist also lacked R7, so Money flow exports would have been dropped); the AI-paused message is tested on Analyzer, Forecast, Advice and Offers, which showed its detail text was too faint (4.34:1), now fixed; alerts show without a budget (D-138).
 - **Menu icons (branch `menu-icons`, D-139):** every menu option has an icon (`components/layout/navIcons.ts`, typed so a new section without one fails the type check). README screenshots retaken with invented data.
 - **List fixes (branch `list-fixes`):** three older bugs. (1) A filter, search or sort set before the page's JavaScript loaded showed but was never applied; this was the cause of the "No matches" test needing a retry. (2) A second filter set right after the first dropped the first. Both fixed in `components/lists/useUrlFilters.ts`, used by every list and by Reports. (3) At tablet width the amounts on the Budgets list squeezed out the budget's name, and at 360 px the page controls ran 8 px past the edge. Covered by `tests/e2e/listFilters.spec.ts`.
+- **Specs 0.3 (branch `specs-0.3`):** the spec now describes the app as built; its 17 new criteria were already covered by tests. The Pending tab is removed (D-140). Not verified yet: the dashboard's 2-second target with 1,000 transactions (spec § 8).
 - **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
 ### P9 — plan (2026-12-18)
@@ -443,6 +461,7 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 | Date | Document | From → To | Impact on code |
 |---|---|---|---|
 | 2026-12-19 | Architecture | 0.2 → 0.3 | None: the document now describes the code |
+| 2026-12-20 | Specs | 0.2 → 0.3 | The Pending tab is removed (D-140); the rest describes what is built |
 
 ## How to run
 - Requirements: Node 24, pnpm 12, Vercel CLI (for `vercel env pull`).

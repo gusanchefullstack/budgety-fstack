@@ -170,8 +170,6 @@ export async function confirmTransactionsAction(
   const confirmed = await confirmTransactions(getDb(), userId, ids);
   refresh();
   const message = encodeURIComponent(TRANSACTION_MESSAGES.confirmed(confirmed));
-  // The confirmed rows leave the Pending list, so the message travels in the URL (it may be empty now).
-  if (formData.get("from") === "list") redirect(`/transactions?tab=pending&message=${message}`);
   redirect(`/transactions/${ids[0]}?message=${message}`);
 }
 
