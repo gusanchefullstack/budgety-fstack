@@ -9,6 +9,7 @@ import { addToAppCounter, getAppCounter } from "@/lib/data/usage";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { sendEmail } from "@/lib/integrations/email";
 import { sweepImportOrphans } from "@/lib/imports/sweep";
+import { pruneAiRecords, type PruneSummary } from "@/lib/data/retention";
 import { aiSpendKey, ownerAlertsDue, OWNER_ALERT_SHARES } from "@/lib/domain/aiBudget";
 import type { AgentKind } from "@/lib/domain/agentViews";
 import { budgetFingerprint } from "@/lib/domain/analysis";
@@ -49,6 +50,7 @@ export type DispatchSummary = {
   ownerAlerts: number[];
   offers: OffersSummary;
   digests: number;
+  pruned: PruneSummary;
 };
 
 export type OffersSummary = { offers: "ran" | "paused" | "off"; scouted: number; found: number };
@@ -395,5 +397,9 @@ export async function runDispatch(
   const digests = await step("weekly digest", 0, () => sendDigests(db, deps, now));
   const passwordReminders = await step("password reminders", 0, () => remindPasswords(db, deps, now));
   const ownerAlerts = await step("owner meter", [] as number[], () => ownerMeterAlerts(db, deps, now));
-  return { closed, swept, collected, ...weekly, passwordReminders, ownerAlerts, offers, digests };
+  // Last, after the batches were collected: D-146 retention of AI records.
+  const pruned = await step("ai retention", { logs: 0, results: 0, batches: 0 }, () =>
+    pruneAiRecords(db, now),
+  );
+  return { closed, swept, collected, ...weekly, passwordReminders, ownerAlerts, offers, digests, pruned };
 }

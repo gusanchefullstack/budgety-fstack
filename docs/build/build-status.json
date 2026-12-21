@@ -2,8 +2,8 @@
   "project": "Budgety",
   "updated": "2026-12-20",
   "sources": {
-    "specs": "specs-draft-0.4",
-    "architecture": "architecture-design-draft-0.6",
+    "specs": "specs-draft-0.5",
+    "architecture": "architecture-design-draft-0.7",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -1731,11 +1731,11 @@
   ],
   "tests": {
     "last_run": "2026-12-20",
-    "where": "CI on PR #25",
+    "where": "CI on PR #26",
     "suites": [
       {
         "kind": "unit",
-        "passed": 302,
+        "passed": 308,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
@@ -1749,14 +1749,14 @@
       },
       {
         "kind": "integration",
-        "passed": 123,
+        "passed": 130,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 168,
+        "passed": 170,
         "failed": 0,
         "skipped": 6,
         "coverage": null
@@ -2132,7 +2132,12 @@
     {
       "id": "D-145",
       "text": "Transfer detection details (4 days, no person-to-person apps, Plaid too)",
-      "status": "Assumed"
+      "status": "Decided"
+    },
+    {
+      "id": "D-146",
+      "text": "AI records cleaned daily: logs and batches 90 days, results 12 months, latest kept",
+      "status": "Decided"
     }
   ],
   "deployments": [
@@ -2239,6 +2244,13 @@
       "env": "ENV-prod",
       "version": "fe35202",
       "result": "smoke passed; specs 0.3 and no Pending tab (PR #25)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-20",
+      "env": "ENV-prod",
+      "version": "4ff077c",
+      "result": "smoke passed; transfer detection on import (PR #26)",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2418,6 +2430,10 @@
     {
       "date": "2026-12-20 19:30",
       "text": "Transfer detection on import built on branch transfer-detection (AC-19.12 – AC-19.14); repo website set to the live domain"
+    },
+    {
+      "date": "2026-12-20 23:10",
+      "text": "PR #26 live (transfer detection); D-145 confirmed; AI record clean-up built on branch ai-log-cleanup (D-146)"
     }
   ]
 }
