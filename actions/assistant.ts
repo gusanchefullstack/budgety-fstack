@@ -6,7 +6,6 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth/session";
 import { getDb, type Database } from "@/lib/data/db";
 import { deleteChat, getChat, saveChat, saveInsight } from "@/lib/data/assistant";
-import { advanceOnboarding } from "@/lib/data/profile";
 import { addToAppCounter, getAppCounter, writeAgentLog } from "@/lib/data/usage";
 import { AGENT_NAME, profileAssistant, type AgentUsage } from "@/lib/agents/profileAssistant";
 import { captureServerEvent } from "@/lib/analytics/server";
@@ -140,11 +139,8 @@ export async function confirmInsight(formData: FormData): Promise<void> {
     transcript: transcriptOf({ topicIndex: chat.topicIndex, answersInTopic: 0, messages: chat.messages }),
   });
   await deleteChat(db, userId);
-  if (flow === "onboarding") {
-    await advanceOnboarding(db, userId, "assistant", "providers");
-    captureServerEvent(userId, "onboarding_step_completed", { step: "assistant" });
-    redirect("/onboarding/providers");
-  }
+  // D-147: the assistant left first-login setup; a chat started there before ends on the profile too.
+  if (flow === "onboarding") captureServerEvent(userId, "onboarding_step_completed", { step: "assistant" });
   redirect("/profile?saved=insight");
 }
 
@@ -156,7 +152,6 @@ export async function restartAssistant(formData: FormData): Promise<void> {
 }
 
 export async function skipAssistant(): Promise<void> {
-  const userId = await requireUserId();
-  await advanceOnboarding(getDb(), userId, "assistant", "providers");
-  redirect("/onboarding/providers");
+  await requireUserId();
+  redirect("/onboarding/import");
 }

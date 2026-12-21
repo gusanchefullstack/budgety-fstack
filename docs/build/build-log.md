@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.5 · architecture-design-draft-0.7 · no Figma design (D-048)
+> Built from: specs-draft-0.6 · architecture-design-draft-0.8 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -40,22 +40,27 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-04.6 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.6 (same response, 3600 s token, single use, new password works; sent via Resend SMTP on the ci branch); manual: Neon test email via Resend delivered | pass |
 | AC-04.7 | F-04 | unit tests/unit/passwordAge.test.ts › AC-04.7; integration tests/integration/profile.test.ts › AC-04.7; e2e tests/e2e/auth.spec.ts › AC-04.7 | pass |
 | AC-04.8 | F-04 | e2e tests/e2e/auth.spec.ts › AC-04.8 | pass |
-| AC-05.1 | F-05 | e2e onboarding.spec › full S-05→S-07 flow; › Skip on S-06 and S-07 | pass |
+| AC-05.1 | F-05 | e2e onboarding › contact, import, accounts, payors, providers, then the budget; e2e onboarding › skipping the import … finishing without a budget; e2e smoke | pass |
 | AC-05.2 | F-05 | e2e onboarding.spec › AC-05.2 Required on each field | pass |
 | AC-05.3 | F-05 | unit contact.test › geocode → fields; e2e full flow (test pin, fields editable); manual: real Google pin on dev | pass |
 | AC-05.4 | F-05 | e2e full flow (timezone pre-filled, then changed); manual: real Time Zone API | pass |
-| AC-05.5 | F-05 | unit contact.test › onboardingRedirect; integration p2.test › step only moves forward; e2e › log in again lands on S-06 | pass |
+| AC-05.5 | F-05 | unit contact › onboardingRedirect (retired step too); integration p2 › setup step only moves forward; e2e onboarding › logging in again lands on the import step; e2e onboarding › D-147 retired assistant step | pass |
 | AC-05.6 | F-05 | unit contact.test › phone per country; e2e › invalid phone rejected | pass |
-| AC-06.1 | F-06 | unit assistant.test › order, follow-up limits, ≤ 12 turns; e2e full flow (fake agent); manual: real Haiku on dev | pass |
-| AC-06.2 | F-06 | e2e full flow › summary edited before saving; unit › linesToList | pass |
-| AC-06.3 | F-06 | integration p2.test › insight stored and replaced; e2e › About me on S-25 | pass |
+| AC-05.7 | F-05 | e2e onboarding › full setup (imported account listed); e2e onboarding › account added by hand, form open when empty | pass |
+| AC-05.8 | F-05 | e2e onboarding › full setup (imported payor listed, one added in place) | pass |
+| AC-05.9 | F-05 | e2e onboarding › full setup (providers listed, link to nearby suggestions) | pass |
+| AC-05.10 | F-05 | e2e onboarding › full setup (CSV imported, review back to setup, Imported list, no Skip after); e2e onboarding › Skip, I'll add them by hand | pass |
+| AC-05.11 | F-05 | e2e onboarding › full setup (Create my budget finishes setup); e2e onboarding › Finish without a budget | pass |
+| AC-06.1 | F-06 | e2e onboarding › Profile assistant asks, summarizes and saves | pass |
+| AC-06.2 | F-06 | e2e onboarding › Profile assistant asks, summarizes and saves | pass |
+| AC-06.3 | F-06 | e2e onboarding › Profile assistant asks, summarizes and saves | pass |
 | AC-06.4 | F-06 | unit › voice › token request; month key; integration › p9 › voice minutes; refund; e2e › onboarding › P9 voice input (fake) | pass |
-| AC-06.5 | F-06 | e2e › fallback message + agent_logs error row | pass |
-| AC-07.1 | F-07 | unit providers.test › ≤ 10 per category, initials; e2e full flow | pass |
-| AC-07.2 | F-07 | integration p2.test › one favorite per selection; e2e full flow (DB check) | pass |
-| AC-07.3 | F-07 | e2e › no address message + link to S-05 | pass |
+| AC-06.5 | F-06 | e2e onboarding › assistant failure from Profile | pass |
+| AC-07.1 | F-07 | e2e onboarding › Providers near you from Providers | pass |
+| AC-07.2 | F-07 | e2e onboarding › Providers near you from Providers | pass |
+| AC-07.3 | F-07 | e2e onboarding › no address links to the profile | pass |
 | AC-07.4 | F-07 | unit › places › AC-07.4 cache key; integration › p9 › AC-07.4 repeat lookup served from places_cache (+ 30-day expiry, failed category retried); e2e › onboarding › AC-07.1 suggestions (fake Places) | pass |
-| AC-07.5 | F-07 | unit providers.test › same name + address; integration p2.test; e2e › no duplicate | pass |
+| AC-07.5 | F-07 | e2e onboarding › existing provider marked favorite | pass |
 | AC-08.1 | F-08 | e2e profile.spec › fields, photo, assistant re-run, password change + log in | pass |
 | AC-08.2 | F-08 | e2e profile.spec › toggles and theme save immediately (reload + DB) | pass |
 | AC-08.3 | F-08 | unit › canConfirmDeletion; e2e › button disabled until DELETE | pass |
@@ -196,7 +201,8 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 - **List fixes (branch `list-fixes`):** three older bugs. (1) A filter, search or sort set before the page's JavaScript loaded showed but was never applied; this was the cause of the "No matches" test needing a retry. (2) A second filter set right after the first dropped the first. Both fixed in `components/lists/useUrlFilters.ts`, used by every list and by Reports. (3) At tablet width the amounts on the Budgets list squeezed out the budget's name, and at 360 px the page controls ran 8 px past the edge. Covered by `tests/e2e/listFilters.spec.ts`.
 - **Specs 0.3 (branch `specs-0.3`):** the spec now describes the app as built; its 17 new criteria were already covered by tests. The Pending tab is removed (D-140). Not verified yet: the dashboard's 2-second target with 1,000 transactions (spec § 8).
 - **Transfer detection (PR #26, live):** the import review pairs a card payment with its other half already saved in another account and joins them into one transfer, suggests a transfer when the text reads like one, and marks rows a recorded transfer already covers (D-144, D-145). No migration. Rows imported before this stay as they were; the user can edit one into a transfer.
-- **AI record clean-up (branch `ai-log-cleanup`, D-146):** the daily dispatcher's last step deletes AI logs and finished weekly batches after 90 days and analysis results after 12 months, keeping each budget's latest result per agent. Deletes run in chunks of 5,000, at most 20 a day. Tests: unit `retention` (cut-offs), integration p8 `D-146` (old logs and results go, the latest result and a waiting batch stay).
+- **AI record clean-up (PR #27, live, D-146):** the daily dispatcher's last step deletes AI logs and finished weekly batches after 90 days and analysis results after 12 months, keeping each budget's latest result per agent. Deletes run in chunks of 5,000, at most 20 a day. Tests: unit `retention` (cut-offs), integration p8 `D-146` (old logs and results go, the latest result and a waiting batch stay).
+- **First-login setup (branch `first-login-setup`, D-147, D-151):** a new user goes Contact info → Import → Accounts → Payors → Providers → Budget, with a six-step progress bar. The import step reuses the statement upload, bank connection and review, which lead back to setup; the next three steps list what the import created and add more in place; the budget step opens the new-budget form or finishes. The Profile Assistant stays in Edit profile; nearby suggestions moved to Providers ("Suggest nearby", also on its empty state). Migration 0012 adds four `onboarding_step` values. Tests: unit `contact` (step order and the retired step), integration p2 (forward-only steps), e2e `onboarding` (full setup with an import; skip and finish without a budget; resume; retired step; assistant and nearby suggestions at their new places), `smoke` updated.
 - **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
 ### P9 — plan (2026-12-18)
@@ -470,6 +476,8 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 | 2026-12-20 | Specs | 0.3 → 0.4 | Transfer detection on import built (D-144, D-145) |
 | 2026-12-20 | Specs | 0.4 → 0.5 | AI record retention (D-146): data model rows only |
 | 2026-12-20 | Architecture | 0.6 → 0.7 | AI record retention in the dispatcher (D-146) |
+| 2026-12-21 | Specs | 0.5 → 0.6 | First-login setup (D-147, D-151); tree-style budget planned (D-148 – D-150) |
+| 2026-12-21 | Architecture | 0.7 → 0.8 | Setup step values in `onboarding_step` (migration 0012) |
 
 ## How to run
 - Requirements: Node 24, pnpm 12, Vercel CLI (for `vercel env pull`).

@@ -86,14 +86,19 @@ describe("favorites from suggestions (F-07)", () => {
 });
 
 describe("profile and insights (F-05, F-06)", () => {
-  it("AC-05.5 saves the onboarding step and only moves it forward", async () => {
+  it("AC-05.5 saves the setup step and only moves it forward (D-147)", async () => {
     const { advanceOnboarding, getProfile } = await import("@/lib/data/profile");
     const id = await user();
-    await advanceOnboarding(db, id, "contact", "assistant");
-    await advanceOnboarding(db, id, "contact", "assistant");
-    expect((await getProfile(db, id))?.onboardingStep).toBe("assistant");
-    await advanceOnboarding(db, id, "providers", "done");
-    expect((await getProfile(db, id))?.onboardingStep).toBe("assistant");
+    await advanceOnboarding(db, id, "import");
+    await advanceOnboarding(db, id, "import");
+    expect((await getProfile(db, id))?.onboardingStep).toBe("import");
+    await advanceOnboarding(db, id, "payors");
+    // Saving an earlier step again (contact, accounts) never sends the user back.
+    await advanceOnboarding(db, id, "accounts");
+    await advanceOnboarding(db, id, "import");
+    expect((await getProfile(db, id))?.onboardingStep).toBe("payors");
+    await advanceOnboarding(db, id, "done");
+    expect((await getProfile(db, id))?.onboardingStep).toBe("done");
   });
 
   it("AC-06.3 stores the confirmed insight, and a re-run replaces it", async () => {

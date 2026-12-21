@@ -30,6 +30,8 @@ type EntityFormProps = {
   id?: string;
   submitLabel: string;
   cancelHref: string;
+  // D-147: set inside a setup step, so the save returns to it.
+  returnTo?: string;
 };
 
 // S-15 / S-17 / S-19 forms (F-09 – F-11). Submitting through a transition keeps React from resetting the
@@ -41,6 +43,7 @@ export function EntityForm({
   id,
   submitLabel,
   cancelHref,
+  returnTo,
 }: EntityFormProps): ReactNode {
   const [state, formAction, pending] = useActionState(action, {});
   const values = { ...defaults, ...state.values };
@@ -57,6 +60,7 @@ export function EntityForm({
       }}
     >
       {id ? <input type="hidden" name="id" value={id} /> : null}
+      {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
       <FormMessage message={state.error} tone="error" />
       <FormMessage message={state.message} tone="success" />
       <div className="grid gap-4 sm:grid-cols-2">

@@ -9,6 +9,7 @@ import { createAccount, deleteAccount, setAccountArchived, updateAccount } from 
 import { parseAccountForm, type AccountField } from "@/lib/domain/entityForms";
 import { HAS_TRANSACTIONS_MESSAGE } from "@/lib/domain/entities";
 import { isUuid } from "@/lib/domain/ids";
+import { setupReturn } from "@/lib/domain/onboarding";
 import { formFields, type DeleteState, type EntityFormState } from "@/lib/forms/formData";
 
 const FIELDS = ["name", "institution", "type", "currency", "balance", "country", "domain"] as const;
@@ -41,7 +42,10 @@ export async function saveAccountAction(
   await createAccount(getDb(), owner, parsed.data);
   captureServerEvent(owner, "entity_created", { type: "account" });
   revalidatePath("/accounts");
-  redirect("/accounts");
+  // D-147: an add form inside a setup step goes back to that step.
+  const back = setupReturn(formData.get("returnTo"));
+  if (back) revalidatePath(back);
+  redirect(back ?? "/accounts");
 }
 
 // AC-09.4: archive hides the account from the default list; restore brings it back.

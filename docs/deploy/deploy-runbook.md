@@ -1,5 +1,5 @@
 # Budgety — Deploy runbook
-> Based on: architecture-design-draft-0.7 · last updated 2026-12-20 by fstack-deploy
+> Based on: architecture-design-draft-0.8 · last updated 2026-12-20 by fstack-deploy
 
 ## Environments
 | Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |
@@ -146,6 +146,7 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-20 | Production | `c466e61` (PR #24), `dpl_GUBEHsuxX77FmXRsFVhCXQAAJ34G` | — | Smoke passed (2 passed, 1 skipped) | Early and quick list filters kept, budget names at tablet width |
 | 2026-12-20 | Production | `fe35202` (PR #25), `dpl_5faLsivVRZ3VW7LiVVm6NbmnWDqe` | — | Smoke passed (2 passed, 1 skipped); no runtime errors | Specs 0.3; Transactions has no Pending tab |
 | 2026-12-20 | Production | `4ff077c` (PR #26), `dpl_4a7wrP52qGHar7zoKuZxFEjWDSPo` | — | Smoke passed (2 passed, 1 skipped); no runtime errors | Transfers detected when importing statements (D-144) |
+| 2026-12-21 | Production | `6ab1990` (PR #27), `dpl_EK4CKtoYHpA4rvG3fps6B4EJNk7t` | — | Smoke passed (2 passed, 1 skipped); no runtime errors | Daily clean-up of old AI records (D-146) |
 
 ## Data changes by hand
 | Date | Env | What | Why |

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { saveFavoritesAction, skipProvidersAction } from "@/actions/providers";
+import Link from "next/link";
+import { saveFavoritesAction } from "@/actions/providers";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { ProviderIcon } from "@/components/providers/ProviderIcon";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatAddress } from "@/lib/domain/address";
 import { CATEGORY_LABELS, type SuggestionGroup } from "@/lib/domain/providers";
 
@@ -50,15 +52,9 @@ export function SuggestionList({ groups }: { groups: SuggestionGroup[] }): React
         <div className="sm:w-48">
           <SubmitButton pendingLabel="Saving…">Save favorites</SubmitButton>
         </div>
-        <Button
-          type="submit"
-          formAction={skipProvidersAction}
-          variant="outline"
-          size="lg"
-          className="sm:w-48"
-        >
-          Skip
-        </Button>
+        <Link href="/providers" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "sm:w-48")}>
+          Cancel
+        </Link>
       </div>
     </form>
   );

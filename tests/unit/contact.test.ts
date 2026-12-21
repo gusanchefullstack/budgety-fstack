@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addressFromGeocode, formatAddress, isAddressEmpty, isValidTimezone } from "@/lib/domain/address";
 import { PHONE_MESSAGE, validatePhone } from "@/lib/domain/phone";
-import { onboardingRedirect } from "@/lib/domain/onboarding";
+import { landingPath, onboardingRedirect } from "@/lib/domain/onboarding";
 
 describe("contact info (F-05)", () => {
   it("AC-05.6 rejects a phone number that isn't valid for the chosen country code", () => {
@@ -66,9 +66,13 @@ describe("contact info (F-05)", () => {
   });
 
   it("AC-05.5 sends users back to their saved step, never ahead of it", () => {
-    expect(onboardingRedirect("assistant", "providers")).toBe("/onboarding/assistant");
-    expect(onboardingRedirect("assistant", "contact")).toBeNull();
-    expect(onboardingRedirect("assistant", "assistant")).toBeNull();
+    expect(onboardingRedirect("accounts", "providers")).toBe("/onboarding/accounts");
+    expect(onboardingRedirect("accounts", "contact")).toBeNull();
+    expect(onboardingRedirect("accounts", "import")).toBeNull();
+    expect(onboardingRedirect("accounts", "accounts")).toBeNull();
     expect(onboardingRedirect("done", "contact")).toBe("/dashboard");
+    // A user saved at the retired assistant step continues at the import (D-147).
+    expect(onboardingRedirect("assistant", "accounts")).toBe("/onboarding/import");
+    expect(landingPath("assistant", null)).toBe("/onboarding/import");
   });
 });

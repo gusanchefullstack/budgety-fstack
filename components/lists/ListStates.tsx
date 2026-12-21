@@ -10,6 +10,7 @@ export function EmptyState({
   description,
   addHref,
   addLabel,
+  extra,
 }: {
   icon: LucideIcon;
   title: string;
@@ -17,6 +18,8 @@ export function EmptyState({
   addHref: string;
   // Set for lists that can't be imported: one link with this label, and no Import button.
   addLabel?: string;
+  // Another way to start, after the add and import buttons.
+  extra?: ReactNode;
 }): ReactNode {
   return (
     <section
@@ -37,6 +40,7 @@ export function EmptyState({
           {addLabel ?? "Add manually"}
         </Link>
         {addLabel ? null : <ImportButton from={listOf(addHref)} />}
+        {extra}
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ import { confirmImport, createImportJob, discardImport, getImportJob } from "@/l
 import { todayIn } from "@/lib/domain/dates";
 import { normalizeDomain } from "@/lib/domain/entities";
 import { isUuid } from "@/lib/domain/ids";
+import { isOnboarding } from "@/lib/domain/onboarding";
 import {
   IMPORT_MESSAGES,
   isOwnStatementPath,
@@ -103,11 +104,11 @@ export async function discardImportAction(
   _state: ImportActionState,
   formData: FormData,
 ): Promise<ImportActionState> {
-  const { user } = await requireAppUser();
+  const { user, profile } = await requireAppUser();
   const id = String(formData.get("id") ?? "");
   if (isUuid(id)) {
     const pathname = await discardImport(getDb(), user.id, id);
     if (pathname) await deletePathname(pathname).catch(() => undefined);
   }
-  redirect("/import");
+  redirect(isOnboarding(profile.onboardingStep) ? "/onboarding/import" : "/import");
 }

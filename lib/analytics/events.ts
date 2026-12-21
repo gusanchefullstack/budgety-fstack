@@ -7,7 +7,12 @@ const authMethod = z.enum(["email", "google"]);
 export const eventSchemas = {
   signed_up: z.object({ method: authMethod }).strict(),
   logged_in: z.object({ method: authMethod }).strict(),
-  onboarding_step_completed: z.object({ step: z.enum(["contact", "assistant", "providers"]) }).strict(),
+  onboarding_step_completed: z
+    .object({
+      step: z.enum(["contact", "assistant", "import", "accounts", "payors", "providers", "budget"]),
+      skipped: z.boolean().optional(),
+    })
+    .strict(),
   entity_created: z.object({ type: z.enum(["account", "payor", "provider"]) }).strict(),
   budget_created: z.object({ mode: z.enum(["manual", "assisted", "automatic"]) }).strict(),
   transaction_created: z.object({ source: z.enum(["manual", "receipt", "statement", "plaid"]) }).strict(),

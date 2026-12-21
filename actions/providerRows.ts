@@ -18,6 +18,7 @@ import {
 import { parseProviderForm, type ProviderField } from "@/lib/domain/entityForms";
 import { HAS_TRANSACTIONS_MESSAGE } from "@/lib/domain/entities";
 import { isUuid } from "@/lib/domain/ids";
+import { setupReturn } from "@/lib/domain/onboarding";
 import { formFields, type DeleteState, type EntityFormState } from "@/lib/forms/formData";
 
 const FIELDS = ["name", "category", "currency", "country", "domain", "address"] as const;
@@ -48,12 +49,15 @@ export async function saveProviderAction(
     if (!row) return { error: NOT_FOUND, values };
     revalidatePath("/providers");
     revalidatePath(`/providers/${editing}`);
-    return { message: "Account saved", values };
+    return { message: "Provider saved", values };
   }
   await createProvider(getDb(), owner, parsed.data);
   captureServerEvent(owner, "entity_created", { type: "provider" });
   revalidatePath("/providers");
-  redirect("/providers");
+  // D-147: an add form inside a setup step goes back to that step.
+  const back = setupReturn(formData.get("returnTo"));
+  if (back) revalidatePath(back);
+  redirect(back ?? "/providers");
 }
 
 // AC-11.4: archive hides the provider from the default list; restore brings it back.

@@ -1,8 +1,8 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/lib/data/db";
 import { profile, type Address, type Profile } from "@/db/schema";
-import type { OnboardingStep } from "@/lib/domain/onboarding";
+import { stepsBefore, type OnboardingStep } from "@/lib/domain/onboarding";
 
 export async function getProfile(db: Database, userId: string): Promise<Profile | null> {
   const rows = await db.select().from(profile).where(eq(profile.userId, userId)).limit(1);
@@ -57,17 +57,12 @@ export async function updateContact(db: Database, userId: string, input: Contact
   await db.update(profile).set(input).where(eq(profile.userId, userId));
 }
 
-// Onboarding only moves forward: saving an earlier step again never sends the user back.
-export async function advanceOnboarding(
-  db: Database,
-  userId: string,
-  from: OnboardingStep,
-  to: OnboardingStep,
-): Promise<void> {
+// Onboarding only moves forward: saving an earlier step again never sends the user back (D-147).
+export async function advanceOnboarding(db: Database, userId: string, to: OnboardingStep): Promise<void> {
   await db
     .update(profile)
     .set({ onboardingStep: to })
-    .where(sql`${profile.userId} = ${userId} and ${profile.onboardingStep} = ${from}`);
+    .where(and(eq(profile.userId, userId), inArray(profile.onboardingStep, stepsBefore(to))));
 }
 
 export type SettingsInput = Partial<Pick<Profile, "alertsInApp" | "digestEmail" | "theme">>;
@@ -78,4 +73,14 @@ export async function updateSettings(db: Database, userId: string, input: Settin
 
 export async function setAvatar(db: Database, userId: string, avatarUrl: string | null): Promise<void> {
   await db.update(profile).set({ avatarUrl }).where(eq(profile.userId, userId));
+}
+
+// D-147: creating a budget at the last setup step finishes setup. Anyone earlier keeps their saved step.
+export async function finishSetupWithBudget(db: Database, userId: string): Promise<boolean> {
+  const rows = await db
+    .update(profile)
+    .set({ onboardingStep: "done" })
+    .where(and(eq(profile.userId, userId), eq(profile.onboardingStep, "budget")))
+    .returning({ userId: profile.userId });
+  return rows.length > 0;
 }
