@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.4 · architecture-design-draft-0.6 · no Figma design (D-048)
+> Built from: specs-draft-0.5 · architecture-design-draft-0.7 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -195,7 +195,8 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 - **Menu icons (branch `menu-icons`, D-139):** every menu option has an icon (`components/layout/navIcons.ts`, typed so a new section without one fails the type check). README screenshots retaken with invented data.
 - **List fixes (branch `list-fixes`):** three older bugs. (1) A filter, search or sort set before the page's JavaScript loaded showed but was never applied; this was the cause of the "No matches" test needing a retry. (2) A second filter set right after the first dropped the first. Both fixed in `components/lists/useUrlFilters.ts`, used by every list and by Reports. (3) At tablet width the amounts on the Budgets list squeezed out the budget's name, and at 360 px the page controls ran 8 px past the edge. Covered by `tests/e2e/listFilters.spec.ts`.
 - **Specs 0.3 (branch `specs-0.3`):** the spec now describes the app as built; its 17 new criteria were already covered by tests. The Pending tab is removed (D-140). Not verified yet: the dashboard's 2-second target with 1,000 transactions (spec § 8).
-- **Transfer detection (branch `transfer-detection`):** the import review pairs a card payment with its other half already saved in another account and joins them into one transfer, suggests a transfer when the text reads like one, and marks rows a recorded transfer already covers (D-144, D-145). No migration. Rows imported before this stay as they were; the user can edit one into a transfer.
+- **Transfer detection (PR #26, live):** the import review pairs a card payment with its other half already saved in another account and joins them into one transfer, suggests a transfer when the text reads like one, and marks rows a recorded transfer already covers (D-144, D-145). No migration. Rows imported before this stay as they were; the user can edit one into a transfer.
+- **AI record clean-up (branch `ai-log-cleanup`, D-146):** the daily dispatcher's last step deletes AI logs and finished weekly batches after 90 days and analysis results after 12 months, keeping each budget's latest result per agent. Deletes run in chunks of 5,000, at most 20 a day. Tests: unit `retention` (cut-offs), integration p8 `D-146` (old logs and results go, the latest result and a waiting batch stay).
 - **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
 ### P9 — plan (2026-12-18)
@@ -467,6 +468,8 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 | 2026-12-19 | Architecture | 0.2 → 0.3 | None: the document now describes the code |
 | 2026-12-20 | Specs | 0.2 → 0.3 | The Pending tab is removed (D-140); the rest describes what is built |
 | 2026-12-20 | Specs | 0.3 → 0.4 | Transfer detection on import built (D-144, D-145) |
+| 2026-12-20 | Specs | 0.4 → 0.5 | AI record retention (D-146): data model rows only |
+| 2026-12-20 | Architecture | 0.6 → 0.7 | AI record retention in the dispatcher (D-146) |
 
 ## How to run
 - Requirements: Node 24, pnpm 12, Vercel CLI (for `vercel env pull`).

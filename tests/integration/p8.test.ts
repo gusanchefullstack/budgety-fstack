@@ -573,3 +573,62 @@ describe("P8 AG-01 Automatic budgets (F-15, D-116)", () => {
     });
   });
 });
+
+describe("D-146 AI record retention (architecture § 4.2)", () => {
+  const retention = () => import("@/lib/data/retention");
+  const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
+
+  it("deletes AI logs after 90 days and old results, but keeps each budget's latest result", async () => {
+    const owner = await user();
+    const budgetId = await household(owner);
+    const log = (days: number, message: string) => ({
+      userId: owner,
+      agent: "AG-03",
+      runId: message,
+      level: "info" as const,
+      message,
+      createdAt: daysAgo(days),
+    });
+    await db.insert(agentLogs).values([log(91, "old"), log(89, "recent")]);
+    const result = (agent: "analyzer" | "forecast", days: number, fingerprint: string) => ({
+      userId: owner,
+      budgetId,
+      agent,
+      trigger: "weekly" as const,
+      fingerprint,
+      data: {},
+      createdAt: daysAgo(days),
+    });
+    await db
+      .insert(agentResult)
+      .values([
+        result("analyzer", 400, "a-oldest"),
+        result("analyzer", 380, "a-old"),
+        result("analyzer", 10, "a-latest"),
+        result("forecast", 500, "f-only"),
+      ]);
+    await db.insert(agentBatch).values([
+      { id: `done-${owner}`, status: "collected", items: [], submittedAt: daysAgo(120) },
+      { id: `waiting-${owner}`, status: "submitted", items: [], submittedAt: daysAgo(120) },
+    ]);
+
+    const { pruneAiRecords } = await retention();
+    const summary = await pruneAiRecords(db, NOW);
+    expect(summary.logs).toBeGreaterThanOrEqual(1);
+    expect(summary.results).toBeGreaterThanOrEqual(2);
+
+    const logs = await db.select().from(agentLogs).where(eq(agentLogs.userId, owner));
+    expect(logs.map((l) => l.message)).toEqual(["recent"]);
+    const results = await db.select().from(agentResult).where(eq(agentResult.userId, owner));
+    // The forecast's only result is over 12 months old but still the latest, so the page keeps showing it.
+    expect(results.map((r) => r.fingerprint).sort()).toEqual(["a-latest", "f-only"]);
+    const batches = (await db.select().from(agentBatch)).map((b) => b.id);
+    expect(batches).toContain(`waiting-${owner}`);
+    expect(batches).not.toContain(`done-${owner}`);
+    await db.delete(agentBatch).where(eq(agentBatch.id, `waiting-${owner}`));
+
+    // A second run finds nothing more of this user's to delete.
+    await pruneAiRecords(db, NOW);
+    expect(await db.select().from(agentResult).where(eq(agentResult.userId, owner))).toHaveLength(2);
+  });
+});
