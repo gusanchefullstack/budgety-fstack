@@ -2,6 +2,7 @@ import type { BrandDetails } from "@/lib/domain/brandDetails";
 import type { IsoDate } from "@/lib/domain/dates";
 import type { PayorCategory } from "@/lib/domain/entities";
 import type { ProviderCategory } from "@/lib/domain/providers";
+import type { BlockedHalf, TransferOffer } from "@/lib/domain/transfers";
 
 // F-19 statement import (S-20). The review is what the importer staged from one file; nothing is created
 // until the user confirms it (AC-19.2, D-102).
@@ -30,6 +31,12 @@ export type ImportTransaction = {
   // The candidate payor (in) or provider (out) this row links to, by ImportEntity id.
   entityId: string | null;
   duplicate: boolean;
+  // PL-01 / D-144: the saved other half it can join, or a hint that its text reads like a transfer.
+  transfer: TransferOffer | null;
+  // A transfer already recorded on the matched account covers it (it came in through the other side).
+  recorded: boolean;
+  // D-144: the other half saved in an account but counted in a budget; that account isn't offered.
+  blocked: BlockedHalf | null;
 };
 
 export type ImportEntity = {
@@ -58,6 +65,8 @@ export type ImportReview = ImportSummary & {
   // The user's accounts in the statement's currency it can go into (the matched one first).
   accountOptions: { id: string; name: string }[];
   transactions: ImportTransaction[];
+  // The user's open accounts in the statement's currency, to record a row as a transfer with.
+  transferAccounts: { id: string; name: string }[];
   entities: ImportEntity[];
   // AC-19.7: some rows or pages couldn't be read.
   partial: boolean;
@@ -66,6 +75,7 @@ export type ImportReview = ImportSummary & {
   // After confirming: how many were created, and how many were already there.
   imported: number;
   skipped: number;
+  transfers: number;
   error: string | null;
   errorDetail: string | null;
 };

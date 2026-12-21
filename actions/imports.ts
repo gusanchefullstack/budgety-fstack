@@ -18,6 +18,7 @@ import {
   validateStatement,
   type ImportActionState,
 } from "@/lib/domain/imports";
+import { parseTransferChoice, type TransferChoice } from "@/lib/domain/transfers";
 import { runImport } from "@/lib/imports/runImport";
 import { blobEnv, deletePathname } from "@/lib/integrations/blob";
 
@@ -80,9 +81,16 @@ export async function confirmImportAction(
   const badWebsite = create.find((c) => c.website && !c.domain);
   if (badWebsite) return { error: `Enter a website like example.com for ${badWebsite.name}` };
 
+  // D-144: per row, "match:<transaction id>" joins a saved half; an account id records it as a transfer.
+  const transfers: Record<string, TransferChoice> = {};
+  for (const rowId of transactionIds) {
+    const choice = parseTransferChoice(String(formData.get(`transfer-${rowId}`) ?? ""), isUuid);
+    if (choice) transfers[rowId] = choice;
+  }
+
   const db = getDb();
   const job = await getImportJob(db, user.id, id);
-  const result = await confirmImport(db, user.id, id, { account, transactionIds, create });
+  const result = await confirmImport(db, user.id, id, { account, transactionIds, create, transfers });
   if (result.kind === "not_found") return { error: IMPORT_MESSAGES.gone };
   if (result.kind === "invalid") return { error: result.message };
   const format = statementKind(job?.fileName ?? "") ?? "pdf";

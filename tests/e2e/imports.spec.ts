@@ -129,6 +129,62 @@ test.describe("P6 statement import", () => {
     expect(await query(`select id from transaction where user_id = $1`, [userId])).toHaveLength(5);
   });
 
+  test("AC-19.12 a card payment found in both statements is imported once, as a transfer", async ({
+    page,
+  }) => {
+    const user = await onboardedUser(page, "imp-transfer");
+    const userId = await userIdByEmail(user.email);
+    await uploadFile(
+      page,
+      "checking.csv",
+      ["Date,Description,Amount", `${day(8)},ONLINE PAYMENT TO CARD,-500.00`, `${day(7)},CAFE,-20.00`].join(
+        "\n",
+      ),
+    );
+    await expect(page.getByRole("heading", { name: "Account" })).toBeVisible({ timeout: 30_000 });
+    await page.getByLabel("Account name").fill("Checking");
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "2 transactions imported" })).toBeVisible();
+
+    await uploadFile(
+      page,
+      "card.csv",
+      ["Date,Description,Amount", `${day(6)},PAYMENT THANK YOU,500.00`, `${day(5)},GROCER,-40.00`].join("\n"),
+    );
+    await expect(page.getByRole("heading", { name: "Account" })).toBeVisible({ timeout: 30_000 });
+    const picker = page.getByLabel(/^Matches −\$500\.00 in Checking on /);
+    await expect(picker).toHaveCount(1);
+    await expect(picker.locator("option:checked")).toHaveText("Transfer with Checking");
+    await expect(page.getByText(/2 transactions.*1 of them as a transfer/)).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+
+    await page.getByLabel("Account name").fill("Card");
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "2 transactions imported" })).toBeVisible();
+    await expect(page.getByText("1 was recorded as a transfer between your accounts.")).toBeVisible();
+
+    const rows = await query<{ type: string; from: string; to: string | null }>(
+      `select t.type, a.name as from, b.name as to from transaction t
+       join account a on a.id = t.account_id left join account b on b.id = t.to_account_id
+       where t.user_id = $1 order by t.date`,
+      [userId],
+    );
+    expect(rows).toEqual([
+      { type: "transfer", from: "Checking", to: "Card" },
+      { type: "expense", from: "Checking", to: null },
+      { type: "expense", from: "Card", to: null },
+    ]);
+    const balances = await query<{ name: string; balance: string }>(
+      `select name, balance from account where user_id = $1 order by name`,
+      [userId],
+    );
+    expect(balances.map((b) => [b.name, Number(b.balance)])).toEqual([
+      ["Card", 460],
+      ["Checking", -520],
+    ]);
+  });
+
   test("AC-19.1 AC-19.2 an XLSX export with real date cells is read and imported", async ({ page }) => {
     const user = await onboardedUser(page, "imp-xlsx");
     const userId = await userIdByEmail(user.email);

@@ -13,6 +13,8 @@ export type ImportCounts = {
   partial?: boolean;
   imported?: number;
   skipped?: number;
+  // D-144: rows imported as transfers (joined with a saved half, or with an account the user picked).
+  transfers?: number;
   // A failed spreadsheet: which part couldn't be read, shown under the error (no file contents).
   detail?: string;
 };

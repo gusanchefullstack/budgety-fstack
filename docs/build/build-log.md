@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.3 · architecture-design-draft-0.5 · no Figma design (D-048)
+> Built from: specs-draft-0.4 · architecture-design-draft-0.6 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -139,6 +139,9 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 | AC-19.9 | F-19 | e2e completeDetails.spec › D-134 an import suggests websites; integration brandDetails › a failed lookup doesn't stop the import | pass |
 | AC-19.10 | F-19 | integration p6 › unfinished import listed; e2e imports.spec › Unfinished imports; AC-19.3 discard | pass |
 | AC-19.11 | F-19 | unit statements › AC-19.1 last 4 digits or only account at the bank; integration p6 › AC-19.2 the same CSV matches the account by its rows | pass |
+| AC-19.12 | F-19 | unit transfers › AC-19.12 pairs closest, each once, 4-day window; integration transfers › AC-19.12 checking first joins; two reviews claiming one expense; a half counted in a budget is not joined or debited twice; integration p9 › AC-19.12 a bank review offers and joins a transfer; e2e imports.spec › AC-19.12 a card payment found in both statements is imported once | pass |
+| AC-19.13 | F-19 | unit transfers › AC-19.13 text rules; integration transfers › AC-19.13 card first, account picked; a half a week away is joined; D-144 a foreign account is ignored | pass |
+| AC-19.14 | F-19 | unit transfers › AC-19.14 covered by a recorded transfer; integration transfers › AC-19.12 re-imports add nothing; AC-19.13 the checking statement later is already recorded | pass |
 | AC-20.1 | F-20 | unit › plaid › tokens sealed; account kinds; D-127 bank and credit only; integration › p9 › AC-20.1 AC-20.2 linking stages one review per account; e2e › imports › AC-20.1 AC-20.2 Connect bank (desktop + mobile); integration › p9 › several banks; limit of five; e2e › imports › D-126 D-127 second bank with eight accounts | pass |
 | AC-20.2 | F-20 | unit › plaid › sign flip, pending skipped; integration › p9 › nothing in the ledger until confirmed; account at the bank's balance; e2e › imports › AC-20.1 AC-20.2 review then import | pass |
 | AC-20.3 | F-20 | integration › p9 › refresh stages only new rows; two refreshes stage once; e2e › imports › AC-20.3 AC-20.4 Refresh | pass |
@@ -192,6 +195,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 - **Menu icons (branch `menu-icons`, D-139):** every menu option has an icon (`components/layout/navIcons.ts`, typed so a new section without one fails the type check). README screenshots retaken with invented data.
 - **List fixes (branch `list-fixes`):** three older bugs. (1) A filter, search or sort set before the page's JavaScript loaded showed but was never applied; this was the cause of the "No matches" test needing a retry. (2) A second filter set right after the first dropped the first. Both fixed in `components/lists/useUrlFilters.ts`, used by every list and by Reports. (3) At tablet width the amounts on the Budgets list squeezed out the budget's name, and at 360 px the page controls ran 8 px past the edge. Covered by `tests/e2e/listFilters.spec.ts`.
 - **Specs 0.3 (branch `specs-0.3`):** the spec now describes the app as built; its 17 new criteria were already covered by tests. The Pending tab is removed (D-140). Not verified yet: the dashboard's 2-second target with 1,000 transactions (spec § 8).
+- **Transfer detection (branch `transfer-detection`):** the import review pairs a card payment with its other half already saved in another account and joins them into one transfer, suggests a transfer when the text reads like one, and marks rows a recorded transfer already covers (D-144, D-145). No migration. Rows imported before this stay as they were; the user can edit one into a transfer.
 - **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
 ### P9 — plan (2026-12-18)
@@ -462,6 +466,7 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 |---|---|---|---|
 | 2026-12-19 | Architecture | 0.2 → 0.3 | None: the document now describes the code |
 | 2026-12-20 | Specs | 0.2 → 0.3 | The Pending tab is removed (D-140); the rest describes what is built |
+| 2026-12-20 | Specs | 0.3 → 0.4 | Transfer detection on import built (D-144, D-145) |
 
 ## How to run
 - Requirements: Node 24, pnpm 12, Vercel CLI (for `vercel env pull`).

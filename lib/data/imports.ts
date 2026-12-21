@@ -6,10 +6,10 @@ import type { Database } from "@/lib/data/db";
 import type { Tx } from "@/lib/data/budgets";
 import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
 import type { ImportJob } from "@/db/schema";
-import { confirmTransactions } from "@/lib/data/transactions";
+import { confirmTransactions, joinAsTransfer, transferHalves, transfersOn } from "@/lib/data/transactions";
 import { NO_DETAILS, placeAddress, type BrandDetails } from "@/lib/domain/brandDetails";
 import { normalizeMerchant } from "@/lib/domain/receipts";
-import type { IsoDate } from "@/lib/domain/dates";
+import { addDays, type IsoDate } from "@/lib/domain/dates";
 import { payorCategories, type AccountType, type PayorCategory } from "@/lib/domain/entities";
 import type {
   AccountKind,
@@ -20,6 +20,13 @@ import type {
 } from "@/lib/domain/imports";
 import { providerCategories, type ProviderCategory } from "@/lib/domain/providers";
 import { dedupeKey, existingKeys, withOccurrences, type Staged } from "@/lib/domain/statements";
+import {
+  looksLikeTransfer,
+  pairUp,
+  PICKED_WINDOW_DAYS,
+  transferSides,
+  type TransferChoice,
+} from "@/lib/domain/transfers";
 
 // F-19 data layer: the import job, its staged rows (D-102) and the confirm step (AC-19.2, AC-19.3).
 
@@ -256,11 +263,13 @@ export async function getImportReview(
     account: null,
     accountOptions: [],
     transactions: [],
+    transferAccounts: [],
     entities: [],
     partial: Boolean(job.counts.partial),
     tooOld: job.counts.tooOld ?? 0,
     imported: job.counts.imported ?? 0,
     skipped: job.counts.skipped ?? 0,
+    transfers: job.counts.transfers ?? 0,
     error: job.error,
     errorDetail: job.counts.detail ?? null,
   } satisfies ImportReview;
@@ -305,8 +314,17 @@ export async function getImportReview(
         direction: p.cents > 0 ? "in" : "out",
         entityId: p.entityKey ? (idByKey.get(p.entityKey) ?? null) : null,
         duplicate: r.duplicate,
+        transfer: null,
+        recorded: false,
+        blocked: null,
       };
     });
+  await offerTransfers(db, userId, transactions, rows, staged);
+  const transferAccounts = await db
+    .select({ id: account.id, name: account.name })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.currency, staged.currency), isNull(account.archivedAt)))
+    .orderBy(account.name);
   return {
     ...base,
     account: {
@@ -321,8 +339,73 @@ export async function getImportReview(
     },
     accountOptions: [...(match ? [match] : []), ...options.filter((o) => o.id !== match?.id)],
     transactions,
+    transferAccounts,
     entities,
   };
+}
+
+// The widest window the other half of these rows can fall in.
+function transferRange(dates: IsoDate[]): { from: IsoDate; to: IsoDate } | null {
+  const sorted = [...dates].sort();
+  if (!sorted.length) return null;
+  return {
+    from: addDays(sorted[0]!, -PICKED_WINDOW_DAYS),
+    to: addDays(sorted[sorted.length - 1]!, PICKED_WINDOW_DAYS),
+  };
+}
+
+// PL-01 / D-144: read with the review, so a half saved since staging (another review confirmed first) counts.
+async function offerTransfers(
+  db: Database,
+  userId: string,
+  transactions: ImportTransaction[],
+  rows: { id: string; payload: Record<string, unknown> }[],
+  staged: StagedAccount,
+): Promise<void> {
+  const centsById = new Map(rows.map((r) => [r.id, (r.payload as TxPayload).cents]));
+  const open = transactions
+    .filter((t) => !t.duplicate)
+    .map((t) => ({ id: t.id, date: t.date, cents: centsById.get(t.id) ?? 0 }));
+  const range = transferRange(open.map((r) => r.date));
+  if (!range) return;
+  const recorded = staged.matchId
+    ? pairUp(open, await transfersOn(db, staged.matchId, range.from, range.to), false)
+    : new Map();
+  const rest = open.filter((r) => !recorded.has(r.id));
+  const halves = await transferHalves(db, userId, {
+    currency: staged.currency,
+    ...range,
+    excludeAccountId: staged.matchId,
+  });
+  const matches = pairUp(
+    rest,
+    halves.filter((h) => h.joinable),
+    true,
+  );
+  const blocked = pairUp(
+    rest.filter((r) => !matches.has(r.id)),
+    halves.filter((h) => !h.joinable),
+    true,
+    PICKED_WINDOW_DAYS,
+  );
+  for (const t of transactions) {
+    if (recorded.has(t.id)) t.recorded = true;
+    const b = blocked.get(t.id);
+    if (b)
+      t.blocked = { accountId: b.accountId, accountName: b.accountName, date: b.date, amount: dec(b.cents) };
+    const m = matches.get(t.id);
+    if (m)
+      t.transfer = {
+        kind: "match",
+        transactionId: m.id,
+        accountId: m.accountId,
+        accountName: m.accountName,
+        date: m.date,
+        amount: dec(m.cents),
+      };
+    else if (!t.duplicate && !t.recorded && looksLikeTransfer(t.description))
+      t.transfer = { kind: "suggest" };
+  }
 }
 
 export async function discardImport(db: Database, userId: string, id: string): Promise<string | null> {
@@ -338,6 +421,8 @@ export type ConfirmChoices = {
   transactionIds: string[];
   // `domain` is the website as reviewed (null = none); left out, the suggested one is used.
   create: { id: string; name: string; category: string; domain?: string | null }[];
+  // D-144: rows to record as transfers, by staged row id.
+  transfers?: Record<string, TransferChoice>;
 };
 
 export type ConfirmResult =
@@ -378,7 +463,7 @@ export async function confirmImport(
   const selected = rows
     .filter((r) => r.kind === "transaction" && wanted.has(r.id) && !r.duplicate)
     .sort((a, b) => a.position - b.position)
-    .map((r) => r.payload as TxPayload);
+    .map((r) => ({ ...(r.payload as TxPayload), rowId: r.id }));
   if (selected.length === 0) return { kind: "invalid", message: "Select at least one transaction" };
 
   // Rows already in the chosen account (an overlapping statement, or a second tab) are skipped.
@@ -389,6 +474,11 @@ export async function confirmImport(
     const keys = withOccurrences(selected.map((r) => dedupeKey(r.date, r.cents, r.description)));
     keep = selected.filter((_, i) => !have.has(keys[i]!));
   }
+
+  const transfers = await checkTransfers(db, userId, keep, choices.transfers ?? {}, {
+    currency: staged.currency,
+    targetId: target?.id ?? null,
+  });
 
   const entityRows = new Map(
     rows.filter((r) => r.kind === "payor" || r.kind === "provider").map((r) => [r.id, r]),
@@ -493,9 +583,50 @@ export async function confirmImport(
     }
 
     const keys = withOccurrences(keep.map((r) => dedupeKey(r.date, r.cents, r.description)));
-    const values = keep.map((r, i) => {
+    // D-144: a row joined with its saved half isn't added; the join moves this account's balance.
+    let joined = 0;
+    const toInsert: { row: (typeof keep)[number]; key: string }[] = [];
+    for (const [i, r] of keep.entries()) {
+      const choice = transfers.get(r.rowId);
+      if (
+        choice?.kind === "match" &&
+        (await joinAsTransfer(tx, userId, {
+          transactionId: choice.transactionId,
+          importAccountId: accountId,
+          currency: staged.currency,
+          cents: r.cents,
+        }))
+      )
+        joined += 1;
+      else toInsert.push({ row: r, key: keys[i]! });
+    }
+    let asTransfer = 0;
+    const values = toInsert.map(({ row: r, key }) => {
       const link = r.entityKey ? linkByKey.get(r.entityKey) : undefined;
       const amount = dec(r.cents);
+      const choice = transfers.get(r.rowId);
+      if (choice?.kind === "account") {
+        asTransfer += 1;
+        const sides = transferSides(accountId, choice.accountId, r.cents);
+        return {
+          userId,
+          type: "transfer" as const,
+          date: r.date,
+          amount,
+          currency: staged.currency,
+          description: r.description,
+          ...sides,
+          payorId: null,
+          providerId: null,
+          source,
+          plaidTransactionId: r.plaidId ?? null,
+          status: "pending" as const,
+          accountAmount: amount,
+          toAccountAmount: amount,
+          // The unique index is per account: keep the hash only when the transfer starts in this one.
+          dedupeHash: sides.accountId === accountId ? hashKey(key) : null,
+        };
+      }
       return {
         userId,
         type: r.cents > 0 ? ("income" as const) : ("expense" as const),
@@ -510,7 +641,9 @@ export async function confirmImport(
         plaidTransactionId: r.plaidId ?? null,
         status: "pending" as const,
         accountAmount: amount,
-        dedupeHash: hashKey(keys[i]!),
+        toAccountId: null,
+        toAccountAmount: null,
+        dedupeHash: hashKey(key),
       };
     });
     const ids: string[] = [];
@@ -528,15 +661,83 @@ export async function confirmImport(
       .update(importJob)
       .set({
         status: "done",
-        counts: { ...locked.counts, imported: ids.length, skipped: selected.length - ids.length },
+        counts: {
+          ...locked.counts,
+          imported: ids.length + joined,
+          skipped: selected.length - ids.length - joined,
+          transfers: joined + asTransfer,
+        },
         updatedAt: new Date(),
       })
       .where(eq(importJob.id, id));
-    return ids;
+    return { ids, joined };
   });
   if (!inserted) return { kind: "not_found" };
-  await confirmTransactions(db, userId, inserted);
-  return { kind: "ok", imported: inserted.length, skipped: selected.length - inserted.length };
+  await confirmTransactions(db, userId, inserted.ids);
+  const imported = inserted.ids.length + inserted.joined;
+  return { kind: "ok", imported, skipped: selected.length - imported };
+}
+
+// D-144: the form's transfer choices, checked against the user's data. A match must still be a valid other
+// half (opposite amount, within the window, used once); an account must be the user's, open, in the same
+// currency and not the import's own. Anything else is imported as a plain row.
+async function checkTransfers(
+  db: Database,
+  userId: string,
+  rows: { rowId: string; date: IsoDate; cents: number }[],
+  choices: Record<string, TransferChoice>,
+  ctx: { currency: string; targetId: string | null },
+): Promise<Map<string, TransferChoice>> {
+  const out = new Map<string, TransferChoice>();
+  const chosen = rows.filter((r) => choices[r.rowId]);
+  const range = transferRange(chosen.map((r) => r.date));
+  if (!range) return out;
+  const halves = await transferHalves(db, userId, {
+    currency: ctx.currency,
+    ...range,
+    excludeAccountId: ctx.targetId,
+  });
+  const candidates = new Map(halves.filter((h) => h.joinable).map((c) => [c.id, c]));
+  const accounts = new Set(
+    (
+      await db
+        .select({ id: account.id })
+        .from(account)
+        .where(
+          and(eq(account.userId, userId), eq(account.currency, ctx.currency), isNull(account.archivedAt)),
+        )
+    )
+      .map((a) => a.id)
+      .filter((id) => id !== ctx.targetId),
+  );
+  const used = new Set<string>();
+  for (const r of chosen) {
+    const choice = choices[r.rowId]!;
+    if (choice.kind === "account") {
+      if (!accounts.has(choice.accountId)) continue;
+      // The other half may already be saved in the picked account: join it, or, if it is counted in a
+      // budget, import the row as usual. A new transfer would take the money out of that account twice.
+      const half = pairUp(
+        [{ id: r.rowId, date: r.date, cents: r.cents }],
+        halves.filter((h) => h.accountId === choice.accountId && !used.has(h.id)),
+        true,
+        PICKED_WINDOW_DAYS,
+      ).get(r.rowId);
+      if (!half) out.set(r.rowId, choice);
+      else if (half.joinable) {
+        used.add(half.id);
+        out.set(r.rowId, { kind: "match", transactionId: half.id });
+      }
+      continue;
+    }
+    const c = candidates.get(choice.transactionId);
+    if (!c || used.has(c.id)) continue;
+    const pair = pairUp([{ id: r.rowId, date: r.date, cents: r.cents }], [c], true);
+    if (!pair.has(r.rowId)) continue;
+    used.add(c.id);
+    out.set(r.rowId, choice);
+  }
+  return out;
 }
 
 // Files whose import never got past extraction, for the orphan sweep (architecture § 4: older than 1 h).
