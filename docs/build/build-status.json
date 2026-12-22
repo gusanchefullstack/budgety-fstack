@@ -1,6 +1,6 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "sources": {
     "specs": "specs-draft-0.6",
     "architecture": "architecture-design-draft-0.8",
@@ -1768,11 +1768,11 @@
   ],
   "tests": {
     "last_run": "2026-12-20",
-    "where": "CI on PR #27",
+    "where": "CI on PR #28",
     "suites": [
       {
         "kind": "unit",
-        "passed": 309,
+        "passed": 312,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
@@ -1793,7 +1793,7 @@
       },
       {
         "kind": "e2e",
-        "passed": 170,
+        "passed": 178,
         "failed": 0,
         "skipped": 6,
         "coverage": null
@@ -2321,6 +2321,13 @@
       "version": "6ab1990",
       "result": "smoke passed; daily AI record clean-up (PR #27)",
       "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-22",
+      "env": "ENV-prod",
+      "version": "ff5af87",
+      "result": "smoke passed; first-login setup (PR #28), migration 0012",
+      "url": "https://budgety.gustavosanchez.dev"
     }
   ],
   "log": [
@@ -2507,6 +2514,10 @@
     {
       "date": "2026-12-21 10:00",
       "text": "PR #27 live (AI record clean-up); first-login setup built on branch first-login-setup (D-147, AC-05.7 – AC-05.11); tree-style budget planned (D-148 – D-150)"
+    },
+    {
+      "date": "2026-12-22 01:00",
+      "text": "PR #28 live: first-login setup; migration 0012 applied to production before the merge; smoke passed"
     }
   ]
 }
