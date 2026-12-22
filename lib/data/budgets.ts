@@ -31,6 +31,7 @@ import {
   lineAmount,
   lineSchedule,
   type TreeCategory,
+  defaultClass,
   type TreeInput,
 } from "@/lib/domain/budgetTree";
 import type { IsoDate } from "@/lib/domain/dates";
@@ -407,6 +408,7 @@ async function insertTreeCategory(tx: Tx, budgetId: string, entry: TreeCategory)
       name: entry.name,
       kind: entry.kind,
       monthlyAmount: entry.monthly,
+      needsWantsSavings: defaultClass(entry.kind, entry.name),
       createdAt: sql`clock_timestamp()`,
     })
     .returning({ id: category.id });

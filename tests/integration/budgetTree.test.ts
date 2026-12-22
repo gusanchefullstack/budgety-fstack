@@ -203,6 +203,8 @@ describe("AC-13.20 AC-13.21 the category's monthly line (D-148)", () => {
     const shown = await budgets.getBudget(db, owner, made.id);
     expect(shown!.categories.map((c) => c.name)).toEqual(STARTER_CATEGORIES.map((c) => c.name));
     expect(shown!.categories.every((c) => c.monthlyAmount === null && c.items.length === 0)).toBe(true);
+    expect(shown!.categories.find((c) => c.name === "Housing")!.needsWantsSavings).toBe("needs");
+    expect(shown!.categories.find((c) => c.name === "Employer")!.needsWantsSavings).toBeNull();
   });
 });
 

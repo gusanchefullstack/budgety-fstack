@@ -13,6 +13,7 @@ import {
   shownMonthly,
   toCents,
   treeTotals,
+  defaultClass,
 } from "@/lib/domain/budgetTree";
 import { generateBuckets } from "@/lib/domain/buckets";
 
@@ -190,5 +191,14 @@ describe("AC-18.1 the category fallback", () => {
       kind: "review",
       reason: "no_item",
     });
+  });
+});
+
+describe("D-152 a plan category's 50/30/20 class", () => {
+  it("starts from the provider category it is named after", () => {
+    expect(defaultClass("expense", "Housing")).toBe("needs");
+    expect(defaultClass("expense", "hobbies and leisure")).toBe("wants");
+    expect(defaultClass("expense", "Pets")).toBeNull();
+    expect(defaultClass("income", "Housing")).toBeNull();
   });
 });

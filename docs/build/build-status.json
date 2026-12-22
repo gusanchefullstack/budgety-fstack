@@ -968,9 +968,10 @@
         },
         {
           "id": "AC-13.22",
-          "text": "\"Start empty\" creates the usual categories with no amount: Employer; Housing, Utilities, Supermarkets and groceries, Transport, Healthcare, Telecom, Hobbies and leisure (D-152).",
+          "text": "\"Start empty\" creates the usual categories with no amount: Employer; Housing, Utilities, Supermarkets and groceries, Transport, Healthcare, Telecom, Hobbies and leisure. A category named like a provider category starts with its 50/30/20 class (needs, or wants for Hobbies and leisure); other names are unclassified (D-152).",
           "status": "pass",
           "tests": [
+            "unit budgetTree › D-152 a plan category's 50/30/20 class",
             "integration budgetTree › AC-13.22 Start empty keeps the usual categories in their order",
             "e2e budgets.spec › AC-13.22 the usual categories with no amounts"
           ]
@@ -1821,7 +1822,7 @@
     "suites": [
       {
         "kind": "unit",
-        "passed": 322,
+        "passed": 323,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"

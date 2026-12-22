@@ -3,12 +3,34 @@
 // monthly line, so buckets, allocation and reports keep working on items. Pure: no database here.
 import { generateBuckets, type ItemSchedule } from "./buckets";
 import type { AssistedDraft, AssistedFrequency } from "./assistedBudget";
-import type { CategoryKind } from "./budgets";
+import type { CategoryKind, NeedsWantsSavings } from "./budgets";
 import type { IsoDate } from "./dates";
 import { isValidCurrency, parseAmount } from "./entities";
 import { MAX_NAME_LENGTH, REQUIRED } from "./entityForms";
 import { PAYOR_CATEGORY_LABELS } from "./entities";
-import { CATEGORY_LABELS } from "./providers";
+import { CATEGORY_LABELS, type ProviderCategory } from "./providers";
+
+// D-152: the 50/30/20 class a plan category starts with, from the provider category it is named after,
+// so the 50/30/20 report and the analysis work without asking. Other names stay unclassified.
+const CLASS_BY_CATEGORY: Record<ProviderCategory, NeedsWantsSavings | null> = {
+  utilities: "needs",
+  healthcare: "needs",
+  groceries: "needs",
+  telecom: "needs",
+  housing: "needs",
+  transport: "needs",
+  education: "needs",
+  entertainment: "wants",
+  other: null,
+};
+
+export function defaultClass(kind: CategoryKind, name: string): NeedsWantsSavings | null {
+  if (kind !== "expense") return null;
+  const key = (Object.keys(CATEGORY_LABELS) as ProviderCategory[]).find((k) =>
+    sameCategoryName(CATEGORY_LABELS[k], name),
+  );
+  return key ? CLASS_BY_CATEGORY[key] : null;
+}
 
 // ── Money in cents ───────────────────────────────────────────────────────────────────────────────────
 
