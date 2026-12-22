@@ -2577,6 +2577,10 @@
     {
       "date": "2026-12-22 06:00",
       "text": "Tree-style budget built on branch tree-budget (D-148 – D-150, D-152): monthly plan, two ways to start, category fallback, saved transactions placed; specs 0.7, architecture 0.9; migration 0013 waiting for approval"
+    },
+    {
+      "date": "2026-12-22 07:00",
+      "text": "PR #30 opened (tree-style budget); migration 0013 applied to production before the merge"
     }
   ]
 }
