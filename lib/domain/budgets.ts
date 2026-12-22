@@ -44,6 +44,11 @@ export const BUDGET_MESSAGES = {
     count === 1
       ? "1 transaction fell outside the new buckets and is no longer allocated."
       : `${count} transactions fell outside the new buckets and are no longer allocated.`,
+  // D-150: saved transactions placed in the budget when it was created or its plan saved.
+  placed: (count: number) =>
+    count === 1
+      ? "1 saved transaction was placed in this budget."
+      : `${count} saved transactions were placed in this budget.`,
 } as const;
 
 // AC-13.2 / D-010: before Oct 1 → today to Dec 31; from Oct 1 → next calendar year.

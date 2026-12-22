@@ -1,5 +1,5 @@
 # Budgety — Deploy runbook
-> Based on: architecture-design-draft-0.8 · last updated 2026-12-20 by fstack-deploy
+> Based on: architecture-design-draft-0.9 · last updated 2026-12-22 by fstack-build (no deploy change; migration 0013 is the next production step)
 
 ## Environments
 | Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |

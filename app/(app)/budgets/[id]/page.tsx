@@ -18,6 +18,8 @@ import { Section } from "@/components/common/Section";
 import { EntityPageHeader } from "@/components/entities/EntityPageHeader";
 import { currencyOptions } from "@/components/entities/fieldSpecs";
 import { BudgetCategories } from "@/components/budgets/BudgetCategories";
+import { BudgetTree, type TreeRow } from "@/components/budgets/BudgetTree";
+import { detailMonthlyCents, fromCents, monthsDue, toCents } from "@/lib/domain/budgetTree";
 import { DraftBanner } from "@/components/budgets/DraftBanner";
 import { BudgetForm } from "@/components/budgets/BudgetForm";
 import { BudgetStatusBadge } from "@/components/budgets/BudgetStatusBadge";
@@ -61,13 +63,14 @@ export default async function BudgetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ unallocated?: string }>;
+  searchParams: Promise<{ unallocated?: string; placed?: string }>;
 }): Promise<ReactNode> {
   const { user, profile } = await requireAppUser();
-  const [{ id }, { unallocated }] = await Promise.all([params, searchParams]);
+  const [{ id }, { unallocated, placed }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
   const [budget, locale] = await Promise.all([getBudget(getDb(), user.id, id), requestLocale()]);
   const dropped = Number(unallocated);
+  const taken = Number(placed);
   if (!budget) notFound();
   const today = todayIn(profile.timezone);
   const status = effectiveStatus(budget.status, budget.endDate, today);
@@ -79,6 +82,23 @@ export default async function BudgetPage({
   const overMax =
     budget.maxExpense !== null &&
     sumAmounts([budget.maxExpense, `-${budget.plannedExpense}`]).startsWith("-");
+  // PL-02: the monthly plan, one row per category; details are part of its amount (D-148).
+  const treeRows: TreeRow[] = budget.categories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    monthly: c.monthlyAmount === null ? "" : trimDecimal(c.monthlyAmount),
+    detailMonthly: fromCents(
+      detailMonthlyCents(
+        c.items.filter((i) => !i.isCategoryLine),
+        budget.startDate,
+        budget.endDate,
+      ),
+    ),
+  }));
+  const goalMonthly = fromCents(
+    Math.round(toCents(budget.savingsTarget) / monthsDue(budget.startDate, budget.endDate)),
+  );
   const underMin =
     budget.minIncome !== null && sumAmounts([budget.plannedIncome, `-${budget.minIncome}`]).startsWith("-");
 
@@ -103,7 +123,7 @@ export default async function BudgetPage({
             className={cn(buttonVariants(), "self-start sm:self-auto")}
           >
             <PlusIcon aria-hidden />
-            Add item
+            Add detail
           </Link>
         ) : null}
       </div>
@@ -113,6 +133,7 @@ export default async function BudgetPage({
       ) : null}
 
       {dropped > 0 ? <FormMessage tone="success" message={BUDGET_MESSAGES.unallocated(dropped)} /> : null}
+      {taken > 0 ? <FormMessage tone="success" message={BUDGET_MESSAGES.placed(taken)} /> : null}
 
       <div className="grid gap-3 sm:grid-cols-3" aria-label="Plan summary">
         <Stat
@@ -138,6 +159,15 @@ export default async function BudgetPage({
           tone={belowGoal ? "bad" : "good"}
         />
       </div>
+
+      <BudgetTree
+        budgetId={budget.id}
+        currency={budget.baseCurrency}
+        locale={locale}
+        rows={treeRows}
+        goalMonthly={goalMonthly}
+        editable={editable}
+      />
 
       <BudgetCategories
         budget={budget}

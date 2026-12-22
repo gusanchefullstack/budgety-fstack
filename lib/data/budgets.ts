@@ -26,6 +26,13 @@ import {
 import { effectiveStatus, moveItemRange, type CategoryKind } from "@/lib/domain/budgets";
 import type { BudgetInput, CategoryInput, ItemInput } from "@/lib/domain/budgetForms";
 import type { AssistedSchedule } from "@/lib/domain/assistedBudget";
+import {
+  detailMonthlyCents,
+  lineAmount,
+  lineSchedule,
+  type TreeCategory,
+  type TreeInput,
+} from "@/lib/domain/budgetTree";
 import type { IsoDate } from "@/lib/domain/dates";
 import { clampPage, type ListQuery } from "@/lib/domain/listQuery";
 import { isExclusionViolation } from "@/lib/data/errors";
@@ -172,6 +179,7 @@ export async function getBudget(db: Database, userId: string, id: string): Promi
     name: c.name,
     kind: c.kind,
     needsWantsSavings: c.needsWantsSavings,
+    monthlyAmount: c.monthlyAmount,
     items: items
       .filter((i) => i.item.categoryId === c.id)
       .map(({ item, payorName, payorDomain, providerName, providerDomain }): ItemView => {
@@ -193,6 +201,7 @@ export async function getBudget(db: Database, userId: string, id: string): Promi
           payorId: item.payorId,
           providerId: item.providerId,
           counterparty: name ? { name, domain: payorDomain ?? providerDomain ?? null } : null,
+          isCategoryLine: item.isCategoryLine,
           buckets: buckets
             .filter((b) => b.itemId === item.id)
             .map((b) => ({
@@ -342,6 +351,70 @@ async function regenerate(tx: Tx, itemId: string, schedule: ScheduleRow): Promis
   return dropped;
 }
 
+// ── The category's monthly line (D-148) ──────────────────────────────────────────────────────────────
+
+// Keeps a category's own line in step with its typed amount and its details: the line holds what the details
+// leave (0 when they use it all). With no typed amount the category is just its details, so the line goes.
+// Returns how many transactions became unallocated.
+export async function syncCategoryLine(tx: Tx, categoryId: string): Promise<number> {
+  const [row] = await tx
+    .select({ category, startDate: budget.startDate, endDate: budget.endDate })
+    .from(category)
+    .innerJoin(budget, eq(budget.id, category.budgetId))
+    .where(eq(category.id, categoryId));
+  if (!row) return 0;
+  const items = await tx.select().from(budgetItem).where(eq(budgetItem.categoryId, categoryId));
+  const line = items.find((i) => i.isCategoryLine);
+  if (row.category.monthlyAmount === null) {
+    if (!line) return 0;
+    const dropped = await unallocate(tx, await bucketIdsWhere(tx, eq(budgetItem.id, line.id)));
+    await tx.delete(budgetItem).where(eq(budgetItem.id, line.id));
+    return dropped;
+  }
+  const details = items.filter((i) => !i.isCategoryLine);
+  const amount = lineAmount(
+    row.category.monthlyAmount,
+    detailMonthlyCents(details, row.startDate, row.endDate),
+  );
+  const schedule = lineSchedule(row.startDate, row.endDate, amount);
+  if (line) {
+    const same =
+      Number(line.amount) === Number(amount) &&
+      line.startDate === row.startDate &&
+      line.endDate === row.endDate &&
+      line.dayOfMonth === schedule.dayOfMonth &&
+      line.frequency === "monthly";
+    if (same && line.name === row.category.name) return 0;
+    await tx
+      .update(budgetItem)
+      .set({ ...schedule, name: row.category.name })
+      .where(eq(budgetItem.id, line.id));
+    return same ? 0 : regenerate(tx, line.id, schedule);
+  }
+  const [created] = await tx
+    .insert(budgetItem)
+    .values({ categoryId, name: row.category.name, ...schedule, isCategoryLine: true })
+    .returning({ id: budgetItem.id });
+  return regenerate(tx, created!.id, schedule);
+}
+
+async function insertTreeCategory(tx: Tx, budgetId: string, entry: TreeCategory): Promise<string> {
+  const [c] = await tx
+    .insert(category)
+    // clock_timestamp, not now(): categories made in one transaction keep the order they were added in.
+    .values({
+      budgetId,
+      name: entry.name,
+      kind: entry.kind,
+      monthlyAmount: entry.monthly,
+      createdAt: sql`clock_timestamp()`,
+    })
+    .returning({ id: category.id });
+  if (!c) throw new Error("[data/insertTreeCategory] insert returned no row");
+  await syncCategoryLine(tx, c.id);
+  return c.id;
+}
+
 // ── Budgets ──────────────────────────────────────────────────────────────────────────────────────────
 
 export type SaveBudgetResult =
@@ -419,6 +492,9 @@ export async function createBudget(
   input: BudgetInput,
   assisted: AssistedItemInput[] = [],
   draft?: AutomaticDraftInput,
+  // D-149: the categories a tree budget starts with ("From my history" or the starter set).
+  tree: TreeCategory[] = [],
+  mode?: "manual" | "assisted",
 ): Promise<SaveBudgetResult> {
   // A Draft never overlaps (the EXCLUDE constraint ignores drafts); the check runs at Approve.
   const guard = draft
@@ -434,7 +510,7 @@ export async function createBudget(
           baseCurrency: input.baseCurrency,
           startDate: input.startDate,
           endDate: input.endDate,
-          mode: draft ? "automatic" : assisted.length ? "assisted" : "manual",
+          mode: draft ? "automatic" : (mode ?? (assisted.length ? "assisted" : "manual")),
           status: draft ? "draft" : "active",
         })
         .returning({ id: budget.id });
@@ -483,6 +559,7 @@ export async function createBudget(
           .returning({ id: budgetItem.id });
         await regenerate(tx, item!.id, schedule);
       }
+      for (const entry of tree) await insertTreeCategory(tx, row.id, entry);
       if (draft) {
         const categories: Record<string, string> = {};
         for (const [key, id] of categoryIds) {
@@ -577,6 +654,14 @@ export async function updateBudget(
           .set({ startDate: range.start, endDate: range.end })
           .where(eq(budgetItem.id, item.id));
         unallocated += await regenerate(tx, item.id, { ...item, startDate: range.start, endDate: range.end });
+      }
+      // D-148: the months changed, so each category's line is worked out again.
+      if (datesChanged) {
+        const tree = await tx
+          .select({ id: category.id })
+          .from(category)
+          .where(and(eq(category.budgetId, id), sql`${category.monthlyAmount} is not null`));
+        for (const c of tree) unallocated += await syncCategoryLine(tx, c.id);
       }
       return { kind: "saved" as const, id, unallocated };
     }),
@@ -755,13 +840,20 @@ export async function saveItem(
         target.category.kind === "income" ? "Choose one of your payors" : "Choose one of your providers",
     };
   }
+  let previousCategory: string | null = null;
   if (itemId) {
     const [existing] = await db
-      .select({ id: budgetItem.id })
+      .select({
+        id: budgetItem.id,
+        categoryId: budgetItem.categoryId,
+        isCategoryLine: budgetItem.isCategoryLine,
+      })
       .from(budgetItem)
       .innerJoin(category, eq(category.id, budgetItem.categoryId))
       .where(and(eq(budgetItem.id, itemId), eq(category.budgetId, budgetId)));
-    if (!existing) return { kind: "not_found" };
+    // D-148: the category's own line follows its amount; it isn't edited as a detail.
+    if (!existing || existing.isCategoryLine) return { kind: "not_found" };
+    previousCategory = existing.categoryId;
   }
   const values = { name: input.name, categoryId: input.categoryId, ...scheduleOf(input), ...links };
   return db.transaction(async (tx) => {
@@ -773,7 +865,11 @@ export async function saveItem(
       if (!row) throw new Error("[data/saveItem] insert returned no row");
       id = row.id;
     }
-    const unallocated = await regenerate(tx, id, scheduleOf(input));
+    let unallocated = await regenerate(tx, id, scheduleOf(input));
+    // D-148: details are part of the category's amount, so its line takes what they leave.
+    unallocated += await syncCategoryLine(tx, input.categoryId);
+    if (previousCategory && previousCategory !== input.categoryId)
+      unallocated += await syncCategoryLine(tx, previousCategory);
     // AC-18.3 / D-113: the budget's items changed, so its suggestions may be stale.
     await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.budgetId, budgetId));
     return { kind: "ok" as const, value: id, unallocated };
@@ -791,15 +887,54 @@ export async function deleteItem(
   if (!owner) return { kind: "not_found" };
   if (owner === "closed") return { kind: "closed" };
   const [existing] = await db
-    .select({ id: budgetItem.id })
+    .select({
+      id: budgetItem.id,
+      categoryId: budgetItem.categoryId,
+      isCategoryLine: budgetItem.isCategoryLine,
+    })
     .from(budgetItem)
     .innerJoin(category, eq(category.id, budgetItem.categoryId))
     .where(and(eq(budgetItem.id, itemId), eq(category.budgetId, budgetId)));
-  if (!existing) return { kind: "not_found" };
+  if (!existing || existing.isCategoryLine) return { kind: "not_found" };
   return db.transaction(async (tx) => {
-    const unallocated = await unallocate(tx, await bucketIdsWhere(tx, eq(budgetItem.id, itemId)));
+    let unallocated = await unallocate(tx, await bucketIdsWhere(tx, eq(budgetItem.id, itemId)));
     await tx.delete(budgetItem).where(eq(budgetItem.id, itemId));
+    unallocated += await syncCategoryLine(tx, existing.categoryId);
     await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.budgetId, budgetId));
     return { kind: "ok" as const, value: undefined, unallocated };
+  });
+}
+
+// ── The tree (S-11 "Plan", D-148) ────────────────────────────────────────────────────────────────────
+
+// Saves the monthly amount of each category and adds new ones; each category's line follows. Returns how
+// many transactions became unallocated (a line that went).
+export async function saveTree(
+  db: Database,
+  userId: string,
+  budgetId: string,
+  input: TreeInput,
+  today: IsoDate,
+): Promise<EditResult<number>> {
+  const owner = await editableBudget(db, userId, budgetId, today);
+  if (!owner) return { kind: "not_found" };
+  if (owner === "closed") return { kind: "closed" };
+  const own = await db
+    .select({ id: category.id, monthlyAmount: category.monthlyAmount })
+    .from(category)
+    .where(eq(category.budgetId, budgetId));
+  const current = new Map(own.map((c) => [c.id, c.monthlyAmount]));
+  return db.transaction(async (tx) => {
+    let unallocated = 0;
+    for (const { categoryId, monthly } of input.amounts) {
+      if (!current.has(categoryId)) continue;
+      const before = current.get(categoryId) ?? null;
+      if ((before === null ? null : Number(before)) === (monthly === null ? null : Number(monthly))) continue;
+      await tx.update(category).set({ monthlyAmount: monthly }).where(eq(category.id, categoryId));
+      unallocated += await syncCategoryLine(tx, categoryId);
+    }
+    for (const entry of input.added) await insertTreeCategory(tx, budgetId, entry);
+    await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.budgetId, budgetId));
+    return { kind: "ok" as const, value: unallocated, unallocated };
   });
 }

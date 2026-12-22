@@ -92,6 +92,13 @@
       "when": 1797890892787,
       "tag": "0012_first_login_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797902186177,
+      "tag": "0013_budget_tree",
+      "breakpoints": true
     }
   ]
 }

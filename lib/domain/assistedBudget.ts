@@ -155,55 +155,7 @@ export function scheduleFor(
   }
 }
 
-// ── Reading the kept lines back (AC-14.2) ───────────────────────────────────────────────────────────
-
-export type KeptLine = {
-  line: AssistedLine;
-  frequency: AssistedFrequency;
-  amount: string;
-  schedule: AssistedSchedule;
-};
-
-// AC-14.3
-export const NO_HISTORY = "Import or record transactions first";
-
 export const ASSISTED_MESSAGES = {
-  noLines: "Keep at least one suggested line, or choose Manual",
-  amount: (name: string) => `Enter an amount above 0 for ${name}`,
   currency: (currency: string) =>
-    `The suggested amounts are in ${currency}. Keep ${currency} as the base currency, or choose Manual`,
+    `The amounts from your history are in ${currency}. Keep ${currency} as the base currency, or start empty`,
 } as const;
-
-// The ticked lines, with what the user changed, checked against the suggestion recomputed on the server
-// (a line id the server didn't suggest is ignored).
-export function readAssistedLines(
-  form: { get(key: string): unknown; getAll(key: string): unknown[] },
-  draft: AssistedDraft,
-  budget: { startDate: IsoDate; endDate: IsoDate; baseCurrency: string },
-): { ok: true; lines: KeptLine[] } | { ok: false; error: string } {
-  if (budget.baseCurrency !== draft.currency)
-    return { ok: false, error: ASSISTED_MESSAGES.currency(draft.currency) };
-  const byId = new Map([...draft.recurring, ...draft.onceOnly].map((l) => [l.id, l]));
-  const kept: KeptLine[] = [];
-  for (const id of new Set(form.getAll("line").map(String))) {
-    const line = byId.get(id);
-    if (!line) continue;
-    const rawFrequency = String(form.get(`line-frequency-${id}`) ?? line.frequency);
-    const frequency = (assistedFrequencies as string[]).includes(rawFrequency)
-      ? (rawFrequency as AssistedFrequency)
-      : line.frequency;
-    const amount = String(form.get(`line-amount-${id}`) ?? line.amount)
-      .trim()
-      .replace(",", ".");
-    if (!/^\d{1,13}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0)
-      return { ok: false, error: ASSISTED_MESSAGES.amount(line.entity.name) };
-    kept.push({
-      line,
-      frequency,
-      amount: Number(amount).toFixed(2),
-      schedule: scheduleFor(frequency, line.lastDate, budget),
-    });
-  }
-  if (kept.length === 0) return { ok: false, error: ASSISTED_MESSAGES.noLines };
-  return { ok: true, lines: kept };
-}

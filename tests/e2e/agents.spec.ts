@@ -26,7 +26,8 @@ async function localToday(userId: string): Promise<string> {
   return new Intl.DateTimeFormat("en-CA", { timeZone: row?.timezone ?? "UTC" }).format(new Date());
 }
 
-// Three months of salary and rent with a payor and a provider: the history Automatic builds from.
+// Three weeks of salary and rent with a payor and a provider: too little for "From my history" to fill the
+// plan itself (D-149), so the Budget Builder drafts it.
 async function seedHistory(userId: string): Promise<void> {
   const [acct] = await query<{ id: string }>(
     `insert into account (user_id, name, institution, type, currency, balance) values ($1, 'Checking', 'Chase', 'checking', 'USD', 5000) returning id`,
@@ -40,7 +41,7 @@ async function seedHistory(userId: string): Promise<void> {
     `insert into provider (user_id, name, category, currency) values ($1, 'Landlord', 'housing', 'USD') returning id`,
     [userId],
   );
-  for (const days of [20, 50, 80]) {
+  for (const days of [4, 11, 18]) {
     await query(
       `insert into transaction (user_id, type, account_id, date, amount, currency, account_amount, status, payor_id)
        values ($1, 'income', $2, $3, 3000, 'USD', 3000, 'confirmed', $4)`,
@@ -56,7 +57,7 @@ async function seedHistory(userId: string): Promise<void> {
 
 async function startAutomatic(page: Page, name: string): Promise<void> {
   await page.goto("/budgets/new");
-  await page.getByRole("radio", { name: /Automatic/ }).check();
+  await page.getByRole("radio", { name: /From my history/ }).check();
   await page.getByLabel("Budget name *").fill(name);
   await page.getByLabel("Start date *").fill(`${nextYear}-01-01`);
   await page.getByLabel("End date *").fill(`${nextYear}-12-31`);
@@ -65,18 +66,20 @@ async function startAutomatic(page: Page, name: string): Promise<void> {
 }
 
 test.describe("P8 agents", () => {
-  test("AC-15.3 Automatic without history offers the other two ways", async ({ page }) => {
+  test("AC-15.3 From my history without history: the Budget Builder fails and offers Start empty", async ({
+    page,
+  }) => {
     await onboardedUser(page, "auto-fail");
     await startAutomatic(page, "Auto fail");
     await expect(
       page
         .getByRole("alert")
-        .filter({ hasText: "We couldn't build a budget automatically. Try Assisted or Manual" }),
+        .filter({ hasText: "We couldn't build a budget automatically. Start empty instead" }),
     ).toBeVisible({ timeout: SAVE });
     await expect(page).toHaveURL(/\/budgets\/new$/);
   });
 
-  test("AC-13.1 AC-15.1 AC-15.2 Automatic drafts a budget with reasons; Approve makes it active", async ({
+  test("D-149 AC-15.1 AC-15.2 with little history the Budget Builder drafts a budget with reasons; Approve makes it active", async ({
     page,
   }) => {
     test.slow();

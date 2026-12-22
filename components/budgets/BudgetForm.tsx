@@ -10,9 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EntityFormState } from "@/lib/forms/formData";
 import { cn } from "@/lib/utils";
-import type { AssistedDraft } from "@/lib/domain/assistedBudget";
-import { AssistedLines } from "./AssistedLines";
-import { ModePicker } from "./ModePicker";
+import { ModePicker, type HistoryLevel } from "./ModePicker";
 import { AutomaticBuilder } from "./AutomaticBuilder";
 import { AUTOMATIC_FAILED_MESSAGE } from "@/lib/domain/agentViews";
 
@@ -21,10 +19,8 @@ type BudgetFormProps = {
   defaults: Record<string, string>;
   currencies: SelectOption[];
   id?: string;
-  withModes?: boolean;
-  // S-10 Assisted: the suggestion from the user's history, or null when there is none (AC-14.3).
-  assisted?: AssistedDraft | null;
-  locale?: string;
+  // S-10 (D-149): how much history "From my history" has to work with, and over how many months.
+  start?: { history: HistoryLevel; months: number };
   submitLabel: string;
   cancelHref: string;
 };
@@ -66,25 +62,24 @@ function Field({ name, label, required, hint, errors, children, className }: Fie
   );
 }
 
-// S-10 (with the three ways, AC-13.1) and S-11 "Details and goal": name, period, base currency and the
+// S-10 (with the two ways to start, D-149) and S-11 "Details and goal": name, period, base currency and the
 // goal (AC-13.2 – AC-13.6). A rejected save keeps what the user typed.
 export function BudgetForm({
   action,
   defaults,
   currencies,
   id,
-  withModes,
-  assisted,
-  locale = "en-US",
+  start,
   submitLabel,
   cancelHref,
 }: BudgetFormProps): ReactNode {
   const [state, formAction, pending] = useActionState(action, {});
-  const [mode, setMode] = useState("manual");
+  const [way, setWay] = useState<"history" | "empty">(start?.history === "enough" ? "history" : "empty");
   const values = { ...defaults, ...state.values };
   const errors = (state.errors ?? {}) as Record<string, string[] | undefined>;
   const v = (key: string) => values[key] ?? "";
-  const automatic = mode === "automatic";
+  // With little history, "From my history" runs the Budget Builder, which proposes the goal itself.
+  const automatic = Boolean(start) && way === "history" && start?.history !== "enough";
 
   return (
     <form
@@ -102,7 +97,9 @@ export function BudgetForm({
         tone="error"
       />
       <FormMessage message={state.message} tone="success" />
-      {withModes ? <ModePicker hasHistory={Boolean(assisted)} onChange={setMode} /> : null}
+      {start ? (
+        <ModePicker history={start.history} months={start.months} defaultValue={way} onChange={setWay} />
+      ) : null}
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-3 text-sm font-semibold">Details</legend>
         <Field name="name" label="Budget name" required errors={errors.name} className="sm:col-span-2">
@@ -189,7 +186,6 @@ export function BudgetForm({
           )}
         </Field>
       </fieldset>
-      {mode === "assisted" && assisted ? <AssistedLines draft={assisted} locale={locale} /> : null}
       {automatic ? (
         <AutomaticBuilder pending={pending} error={state.error} />
       ) : (

@@ -1,6 +1,7 @@
 // F-18 allocation rule (D-012, AC-18.1, AC-18.2) and manual allocation (D-095). Pure: the data layer loads
 // the budget covering the transaction's date (D-097) and applies the outcome.
 import { bucketFor } from "./buckets";
+import { sameCategoryName } from "./budgetTree";
 import type { IsoDate } from "./dates";
 import type { TransactionType } from "./transactions";
 
@@ -10,6 +11,9 @@ export type CandidateItem = {
   kind: "income" | "expense";
   payorId: string | null;
   providerId: string | null;
+  // PL-02: the item's category, and whether it is the category's own monthly line (D-148).
+  categoryName?: string;
+  isCategoryLine?: boolean;
   buckets: { id: string; periodStart: IsoDate; periodEnd: IsoDate }[];
 };
 
@@ -18,6 +22,8 @@ export type RuleInput = {
   date: IsoDate;
   payorId: string | null;
   providerId: string | null;
+  // PL-02: the payor's or provider's category label, for the category fallback.
+  counterpartyCategory?: string | null;
 };
 
 export type RuleOutcome =
@@ -35,10 +41,25 @@ export function linkedItems(tx: RuleInput, items: CandidateItem[]): CandidateIte
   return [];
 }
 
-// AC-18.1: exactly one linked item, and the date inside one of its buckets → allocate. Otherwise review.
+// PL-02: with no linked item, the monthly line of the category named like the payor's or provider's category.
+export function categoryLines(tx: RuleInput, items: CandidateItem[]): CandidateItem[] {
+  const label = tx.counterpartyCategory;
+  if (!label || tx.type === "transfer") return [];
+  return items.filter(
+    (item) =>
+      item.isCategoryLine &&
+      item.kind === tx.type &&
+      item.categoryName !== undefined &&
+      sameCategoryName(item.categoryName, label),
+  );
+}
+
+// AC-18.1: exactly one linked item, and the date inside one of its buckets → allocate. With none linked,
+// exactly one matching category line (PL-02) does the same. Otherwise review.
 export function applyRule(tx: RuleInput, budgetItems: CandidateItem[] | null): RuleOutcome {
   if (tx.type === "transfer" || budgetItems === null) return { kind: "none" };
-  const linked = linkedItems(tx, budgetItems);
+  let linked = linkedItems(tx, budgetItems);
+  if (linked.length === 0) linked = categoryLines(tx, budgetItems);
   if (linked.length === 0) return { kind: "review", reason: "no_item" };
   if (linked.length > 1) return { kind: "review", reason: "many_items" };
   const [item] = linked as [CandidateItem];

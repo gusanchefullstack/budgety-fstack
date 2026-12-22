@@ -33,6 +33,8 @@ export type ItemView = {
   payorId: string | null;
   providerId: string | null;
   counterparty: { name: string; domain: string | null } | null;
+  // D-148: the category's own monthly line (the rest of its amount), not a detail.
+  isCategoryLine: boolean;
   buckets: BucketView[];
 };
 
@@ -41,6 +43,8 @@ export type CategoryView = {
   name: string;
   kind: CategoryKind;
   needsWantsSavings: NeedsWantsSavings | null;
+  // D-148: the monthly amount typed for the category (details included), or null when it is just its details.
+  monthlyAmount: string | null;
   items: ItemView[];
 };
 

@@ -36,6 +36,7 @@ const monthly = (expected: string, reals: string[]): BucketView[] =>
 const item = (id: string, buckets: BucketView[]): ItemView => ({
   id,
   categoryId: `c-${id}`,
+  isCategoryLine: false,
   name: `${id} item`,
   frequency: "monthly",
   amount: buckets[0]!.expectedAmount,
@@ -58,7 +59,14 @@ const category = (
   kind: "income" | "expense",
   buckets: BucketView[],
   nws: CategoryView["needsWantsSavings"] = null,
-): CategoryView => ({ id, name: id, kind, needsWantsSavings: nws, items: [item(id, buckets)] });
+): CategoryView => ({
+  id,
+  name: id,
+  kind,
+  needsWantsSavings: nws,
+  monthlyAmount: null,
+  items: [item(id, buckets)],
+});
 
 const budgetOf = (categories: CategoryView[]): BudgetDetail => ({
   id: "budget-1",

@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-22):** 28 of 28 features complete · 160 of 160 acceptance criteria verified by tests · 624 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-22):** 28 of 28 features complete · 165 of 165 acceptance criteria verified by tests · 641 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 
@@ -50,7 +50,7 @@ Keeping a budget like that by hand is tedious, so AI does the repetitive part: r
 
 **Plan**
 
-- Budgets of up to a year with a savings goal, categories and recurring items, created by hand, pre-filled from your history, or drafted by AI for you to approve.
+- Budgets of up to a year with a savings goal and a monthly amount per category, started from your history (drafted by AI for you to approve when there is little of it) or empty, with optional details such as rent on the 1st.
 - Several currencies, converted at the historic rate of each transaction's date.
 
 **Record**
@@ -83,7 +83,7 @@ It also has Google and email sign-in, light and dark themes, a mobile layout, a 
 2. **Import a statement**, the first setup step. Code reads CSV and XLSX files, and the AI only says what each column means. For PDFs, the AI reads the pages.
 3. **Review.** Possible duplicates are left out, and you can correct accounts, payors and providers before you confirm.
 4. **Check your accounts, payors and providers**, the next setup steps, and add any the statement didn't show.
-5. **Create a budget** for the period you choose, with a savings goal. Each item becomes a series of expected payments, for example rent on the first of every month.
+5. **Create a budget** for the period you choose, with a savings goal, from your history or empty. Put a monthly amount in each category; details such as rent on the first of every month are optional and part of that amount.
 6. **Allocate.** Transactions that clearly match an expected payment are assigned to it. The rest wait in "Needs review" with a suggestion to approve or change.
 7. **Follow the result** on the dashboard, in the reports and in the weekly analysis.
 
@@ -192,7 +192,7 @@ flowchart LR
 
 <!-- /fstack:diagram -->
 
-The [architecture document](docs/architecture/architecture-design-draft-0.8.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
+The [architecture document](docs/architecture/architecture-design-draft-0.9.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
 
 <a id="deployment"></a>
 
@@ -376,7 +376,7 @@ This is a personal project, but issues and pull requests are welcome.
 | `pnpm test:e2e`         | Full journeys on desktop and mobile, with accessibility checks (Playwright, axe)  |
 | `pnpm test:smoke`       | A short check of a deployed site: `PLAYWRIGHT_BASE_URL=https://… pnpm test:smoke` |
 
-Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.6.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
+Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.7.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
 
 <a id="roadmap"></a>
 
@@ -392,9 +392,9 @@ Tests never call Claude or any other vendor. Each acceptance criterion in the [s
 - [x] Card payments and moves between accounts imported once, as transfers
 - [x] Automatic clean-up of old AI logs and results
 - [x] First-login setup: statements, accounts, payors, providers, then the budget
-- [ ] Tree-style budgets: a monthly amount per category, started from your history
+- [x] Tree-style budgets: a monthly amount per category, started from your history
 
-The [architecture document](docs/architecture/architecture-design-draft-0.8.md#111-planned-not-in-place) has the full list of gaps.
+The [architecture document](docs/architecture/architecture-design-draft-0.9.md#111-planned-not-in-place) has the full list of gaps.
 
 <a id="what-i-learned"></a>
 

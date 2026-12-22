@@ -50,7 +50,7 @@ test.describe("P6 statement import", () => {
     await expect(page).toHaveURL(/\/import$/);
   });
 
-  test("AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; AC-14.1 AC-14.2 then suggests a budget", async ({
+  test("AC-19.1 AC-19.2 AC-19.7 a CSV is reviewed and imported; D-149 its history then fills a budget", async ({
     page,
   }) => {
     const user = await onboardedUser(page, "imp-csv");
@@ -84,27 +84,25 @@ test.describe("P6 statement import", () => {
     expect(acct).toMatchObject({ name: "Main checking" });
     expect(Number(acct!.balance)).toBeCloseTo(6000 - 80 - 82 - 45.1);
 
-    // AC-14.1: the history now drives the Assisted suggestion.
+    // D-149: the history now fills the plan. Two months, two monthly payees: enough to do it without the AI.
     await page.goto("/budgets/new");
-    await page.getByRole("radio", { name: /Assisted/ }).check();
-    await expect(page.getByText(/Suggested from your last (month|\d+ months), in USD/)).toBeVisible();
-    await expect(page.getByRole("checkbox", { name: /Acme Payroll/ })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: /Corner Market/ })).not.toBeChecked();
+    await expect(page.getByRole("radio", { name: /From my history/ })).toBeChecked();
+    await expect(page.getByText(/from your last 2 months of transactions/)).toBeVisible();
     await expectNoAxeViolations(page);
-    // AC-14.2: edit a line, then create.
-    await page.getByLabel("Expected amount for City Power").fill("90");
     await page.getByLabel("Savings target").fill("500");
     await page.getByRole("button", { name: "Create budget" }).click();
-    await expect(page).toHaveURL(/\/budgets\/[0-9a-f-]{36}$/);
-    const items = await query<{ name: string; amount: string; frequency: string }>(
-      `select i.name, i.amount, i.frequency from budget_item i join category c on c.id = i.category_id
-       join budget b on b.id = c.budget_id where b.user_id = $1 order by i.name`,
+    await expect(page).toHaveURL(/\/budgets\/[0-9a-f-]{36}/);
+    // One monthly amount per category, the median of each payee; the one-off market isn't a monthly habit.
+    const plan = await query<{ kind: string; monthly_amount: string }>(
+      `select c.kind, c.monthly_amount from category c join budget b on b.id = c.budget_id
+       where b.user_id = $1 order by c.kind`,
       [userId],
     );
-    expect(items.map((i) => [i.name, Number(i.amount), i.frequency])).toEqual([
-      ["Acme Payroll", 3000, "monthly"],
-      ["City Power", 90, "monthly"],
+    expect(plan.map((c) => [c.kind, Number(c.monthly_amount)])).toEqual([
+      ["income", 3000],
+      ["expense", 81],
     ]);
+    await expect(page.getByTestId("tree-total-income")).toHaveText("$3,000.00 a month");
   });
 
   test("AC-19.3 a re-imported statement shows duplicates excluded; discard leaves nothing", async ({
