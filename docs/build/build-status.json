@@ -1,9 +1,9 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "sources": {
-    "specs": "specs-draft-0.5",
-    "architecture": "architecture-design-draft-0.7",
+    "specs": "specs-draft-0.6",
+    "architecture": "architecture-design-draft-0.8",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -283,11 +283,12 @@
       "criteria": [
         {
           "id": "AC-05.1",
-          "text": "Onboarding steps, in order: Contact info (S-05) → Assistant (S-06) → Provider suggestions (S-07) → Dashboard. Assistant and Provider suggestions each have a \"Skip\" button.",
+          "text": "First-login setup, in order: Contact info (S-05) → Import (S-27) → Accounts (S-28) → Payors (S-29) → Providers (S-30) → Budget (S-31) → Dashboard, with a progress bar showing the…",
           "status": "pass",
           "tests": [
-            "e2e onboarding.spec › full S-05→S-07 flow",
-            "› Skip on S-06 and S-07"
+            "e2e onboarding › contact, import, accounts, payors, providers, then the budget",
+            "e2e onboarding › skipping the import … finishing without a budget",
+            "e2e smoke"
           ]
         },
         {
@@ -319,12 +320,13 @@
         },
         {
           "id": "AC-05.5",
-          "text": "A user who closes the browser after S-05 and logs in again lands on S-06 (progress is saved).",
+          "text": "A user who closes the browser after S-05 and logs in again lands on the Import step (S-27): progress is saved, only moves forward, and a later step opened by URL sends the user ba…",
           "status": "pass",
           "tests": [
-            "unit contact.test › onboardingRedirect",
-            "integration p2.test › step only moves forward",
-            "e2e › log in again lands on S-06"
+            "unit contact › onboardingRedirect (retired step too)",
+            "integration p2 › setup step only moves forward",
+            "e2e onboarding › logging in again lands on the import step",
+            "e2e onboarding › D-147 retired assistant step"
           ]
         },
         {
@@ -334,6 +336,49 @@
           "tests": [
             "unit contact.test › phone per country",
             "e2e › invalid phone rejected"
+          ]
+        },
+        {
+          "id": "AC-05.7",
+          "text": "S-28 lists the user's accounts (imported ones included) with institution, type and balance, and adds an account without leaving the step. With none yet, the add form starts open.",
+          "status": "pass",
+          "tests": [
+            "e2e onboarding › full setup (imported account listed)",
+            "e2e onboarding › account added by hand, form open when empty"
+          ]
+        },
+        {
+          "id": "AC-05.8",
+          "text": "S-29 lists the user's payors and adds a payor without leaving the step.",
+          "status": "pass",
+          "tests": [
+            "e2e onboarding › full setup (imported payor listed, one added in place)"
+          ]
+        },
+        {
+          "id": "AC-05.9",
+          "text": "S-30 lists the user's providers (favorites starred), adds a provider without leaving the step, and links to the nearby suggestions (S-07).",
+          "status": "pass",
+          "tests": [
+            "e2e onboarding › full setup (providers listed, link to nearby suggestions)"
+          ]
+        },
+        {
+          "id": "AC-05.10",
+          "text": "S-27 uploads a statement (PDF, CSV or XLSX) or connects a bank, through the usual review (F-19, F-20); the review's back link and its done page lead back to S-27, which lists what…",
+          "status": "pass",
+          "tests": [
+            "e2e onboarding › full setup (CSV imported, review back to setup, Imported list, no Skip after)",
+            "e2e onboarding › Skip, I'll add them by hand"
+          ]
+        },
+        {
+          "id": "AC-05.11",
+          "text": "S-31 offers \"Create my budget\" (S-10, whose back link leads to S-31) and \"Finish without a budget\". Creating a budget from S-31 finishes setup; either way the user lands outside s…",
+          "status": "pass",
+          "tests": [
+            "e2e onboarding › full setup (Create my budget finishes setup)",
+            "e2e onboarding › Finish without a budget"
           ]
         }
       ]
@@ -350,9 +395,7 @@
           "text": "The assistant asks about family, hobbies and routines, in that order, and the user can answer by typing.",
           "status": "pass",
           "tests": [
-            "unit assistant.test › order, follow-up limits, ≤ 12 turns",
-            "e2e full flow (fake agent)",
-            "manual: real Haiku on dev"
+            "e2e onboarding › Profile assistant asks, summarizes and saves"
           ]
         },
         {
@@ -360,8 +403,7 @@
           "text": "At the end, a summary of the extracted insights (family members, hobbies, routines) is shown for the user to confirm or edit before saving.",
           "status": "pass",
           "tests": [
-            "e2e full flow › summary edited before saving",
-            "unit › linesToList"
+            "e2e onboarding › Profile assistant asks, summarizes and saves"
           ]
         },
         {
@@ -369,8 +411,7 @@
           "text": "The confirmed insights appear in Edit profile (S-25) under \"About me\".",
           "status": "pass",
           "tests": [
-            "integration p2.test › insight stored and replaced",
-            "e2e › About me on S-25"
+            "e2e onboarding › Profile assistant asks, summarizes and saves"
           ]
         },
         {
@@ -388,7 +429,7 @@
           "text": "If the assistant fails, the user sees \"The assistant is unavailable, you can skip and try later from your profile\", and the error is written to `agent_logs`.",
           "status": "pass",
           "tests": [
-            "e2e › fallback message + agent_logs error row"
+            "e2e onboarding › assistant failure from Profile"
           ]
         }
       ]
@@ -405,8 +446,7 @@
           "text": "S-07 lists suggestions grouped by category, at most 10 per category, each with name, address and icon (initials if no logo is found).",
           "status": "pass",
           "tests": [
-            "unit providers.test › ≤ 10 per category, initials",
-            "e2e full flow"
+            "e2e onboarding › Providers near you from Providers"
           ]
         },
         {
@@ -414,16 +454,15 @@
           "text": "Selecting suggestions and pressing \"Save favorites\" creates one Provider per selection, with `favorite = true`, its category and its address.",
           "status": "pass",
           "tests": [
-            "integration p2.test › one favorite per selection",
-            "e2e full flow (DB check)"
+            "e2e onboarding › Providers near you from Providers"
           ]
         },
         {
           "id": "AC-07.3",
-          "text": "With no home or job address, S-07 shows \"Add an address to get nearby suggestions\" and a link to S-05.",
+          "text": "With no home or job address, S-07 shows \"Add an address to get nearby suggestions\" and a link to Edit profile (S-25).",
           "status": "pass",
           "tests": [
-            "e2e › no address message + link to S-05"
+            "e2e onboarding › no address links to the profile"
           ]
         },
         {
@@ -441,9 +480,7 @@
           "text": "Selecting a suggestion that matches an existing provider (same name and address) doesn't create a duplicate. It marks the existing one as favorite.",
           "status": "pass",
           "tests": [
-            "unit providers.test › same name + address",
-            "integration p2.test",
-            "e2e › no duplicate"
+            "e2e onboarding › existing provider marked favorite"
           ]
         }
       ]
@@ -1731,11 +1768,11 @@
   ],
   "tests": {
     "last_run": "2026-12-20",
-    "where": "CI on PR #26",
+    "where": "CI on PR #27",
     "suites": [
       {
         "kind": "unit",
-        "passed": 308,
+        "passed": 309,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
@@ -1749,7 +1786,7 @@
       },
       {
         "kind": "integration",
-        "passed": 130,
+        "passed": 131,
         "failed": 0,
         "skipped": 0,
         "coverage": null
@@ -2138,6 +2175,31 @@
       "id": "D-146",
       "text": "AI records cleaned daily: logs and batches 90 days, results 12 months, latest kept",
       "status": "Decided"
+    },
+    {
+      "id": "D-147",
+      "text": "First-login setup: contact, import, accounts, payors, providers, budget",
+      "status": "Decided"
+    },
+    {
+      "id": "D-148",
+      "text": "Tree budget: one monthly amount per category, detail optional (planned)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-149",
+      "text": "Budgets start from history or empty (planned)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-150",
+      "text": "Older imported transactions kept as history, used for suggestions (planned)",
+      "status": "Decided"
+    },
+    {
+      "id": "D-151",
+      "text": "Setup step details (Back/Continue, Skip on import only, inline add forms)",
+      "status": "Assumed"
     }
   ],
   "deployments": [
@@ -2251,6 +2313,13 @@
       "env": "ENV-prod",
       "version": "4ff077c",
       "result": "smoke passed; transfer detection on import (PR #26)",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-21",
+      "env": "ENV-prod",
+      "version": "6ab1990",
+      "result": "smoke passed; daily AI record clean-up (PR #27)",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2434,6 +2503,10 @@
     {
       "date": "2026-12-20 23:10",
       "text": "PR #26 live (transfer detection); D-145 confirmed; AI record clean-up built on branch ai-log-cleanup (D-146)"
+    },
+    {
+      "date": "2026-12-21 10:00",
+      "text": "PR #27 live (AI record clean-up); first-login setup built on branch first-login-setup (D-147, AC-05.7 – AC-05.11); tree-style budget planned (D-148 – D-150)"
     }
   ]
 }

@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/lib/data/db";
 import { getImportReview } from "@/lib/data/imports";
 import { isUuid } from "@/lib/domain/ids";
+import { isOnboarding } from "@/lib/domain/onboarding";
 
 export const metadata = { title: "Review import · Budgety" };
 
@@ -24,13 +25,22 @@ export default async function ImportReviewPage({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<ReactNode> {
-  const { user } = await requireAppUser();
+  const { user, profile } = await requireAppUser();
+  // D-147: during first-login setup the import is a setup step, so its links lead back there.
+  const inSetup = isOnboarding(profile.onboardingStep);
+  const importHref = inSetup ? "/onboarding/import" : "/import";
   const [{ id }, locale] = await Promise.all([params, requestLocale()]);
   if (!isUuid(id)) notFound();
   const review = await getImportReview(getDb(), user.id, id);
   if (!review) notFound();
 
-  const header = <EntityPageHeader backHref="/import" backLabel="Import" title={review.fileName} />;
+  const header = (
+    <EntityPageHeader
+      backHref={importHref}
+      backLabel={inSetup ? "Setup" : "Import"}
+      title={review.fileName}
+    />
+  );
 
   if (review.status === "extracting")
     return (
@@ -56,7 +66,7 @@ export default async function ImportReviewPage({
           <p className="max-w-md text-sm text-muted-foreground">
             Nothing was imported. Try a CSV or XLSX export from your bank, or another PDF.
           </p>
-          <Link href="/import" className={buttonVariants({ variant: "default" })}>
+          <Link href={importHref} className={buttonVariants({ variant: "default" })}>
             Upload another file
           </Link>
         </section>
@@ -87,14 +97,26 @@ export default async function ImportReviewPage({
               {review.skipped} {review.skipped === 1 ? "was" : "were"} already in the account and skipped.
             </p>
           ) : null}
-          <p className="max-w-md text-sm text-muted-foreground">
-            Those that match a budget item were allocated. The rest wait in Needs review.
-          </p>
+          {inSetup ? (
+            <p className="max-w-md text-sm text-muted-foreground">
+              The accounts, payors and providers it found are waiting in the next setup steps.
+            </p>
+          ) : (
+            <p className="max-w-md text-sm text-muted-foreground">
+              Those that match a budget item were allocated. The rest wait in Needs review.
+            </p>
+          )}
           <div className="flex flex-wrap justify-center gap-2">
-            <Link href="/transactions?tab=review" className={buttonVariants({ variant: "default" })}>
-              Go to Needs review
-            </Link>
-            <Link href="/import" className={buttonVariants({ variant: "outline" })}>
+            {inSetup ? (
+              <Link href="/onboarding/import" className={buttonVariants({ variant: "default" })}>
+                Back to setup
+              </Link>
+            ) : (
+              <Link href="/transactions?tab=review" className={buttonVariants({ variant: "default" })}>
+                Go to Needs review
+              </Link>
+            )}
+            <Link href={importHref} className={buttonVariants({ variant: "outline" })}>
               Import another
             </Link>
           </div>

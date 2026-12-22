@@ -30,6 +30,8 @@ type EntityListLayoutProps = {
   clearHref: string;
   // Lists that can't be imported (budgets) show only the add link.
   importable?: boolean;
+  // Another way to start shown in the empty state (D-147: Providers' nearby suggestions).
+  emptyAction?: ReactNode;
   // Another header action, before Import.
   headerAction?: ReactNode;
   // Shown between the header and the toolbar (the S-12 tabs).
@@ -76,6 +78,7 @@ export function EntityListLayout(props: EntityListLayoutProps): ReactNode {
           description={empty.description}
           addHref={addHref}
           addLabel={importable ? undefined : addLabel}
+          extra={props.emptyAction}
         />
       ) : (
         <>

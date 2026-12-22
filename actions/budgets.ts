@@ -2,6 +2,7 @@
 
 // F-13 actions: thin wrappers around the pure form rules (lib/domain/budgetForms) and the user-scoped
 // data layer (lib/data/budgets). "Today" is the user's own date, from their profile timezone.
+import { finishSetupWithBudget } from "@/lib/data/profile";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAppUser } from "@/lib/auth/session";
@@ -79,6 +80,7 @@ export async function saveBudgetAction(
     const built = await buildAutomaticBudget(db, userId, parsed.data, today);
     if (!built.ok) return { error: built.error, values };
     refresh(built.id);
+    await finishSetupWithBudget(db, userId);
     redirect(`/budgets/${built.id}`);
   }
 
@@ -118,6 +120,8 @@ export async function saveBudgetAction(
     case "saved":
       refresh(result.id);
       if (!id) {
+        // D-147: a budget created at the last setup step finishes setup.
+        await finishSetupWithBudget(db, userId);
         captureServerEvent(userId, "budget_created", { mode: assisted ? "assisted" : "manual" });
         redirect(`/budgets/${result.id}`);
       }

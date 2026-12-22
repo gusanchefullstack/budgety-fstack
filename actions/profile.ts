@@ -99,10 +99,10 @@ export async function saveContactAction(_prev: ContactState, formData: FormData)
   });
 
   if (flow === "onboarding") {
-    await advanceOnboarding(db, userId, "contact", "assistant");
+    await advanceOnboarding(db, userId, "import");
     captureServerEvent(userId, "onboarding_step_completed", { step: "contact" });
     // Someone who came back to fix their contact info continues from their saved step.
-    redirect(landingPath((await getProfile(db, userId))?.onboardingStep ?? "assistant", null));
+    redirect(landingPath((await getProfile(db, userId))?.onboardingStep ?? "import", null));
   }
   revalidatePath("/", "layout");
   return { success: true, message: "Profile saved", values };

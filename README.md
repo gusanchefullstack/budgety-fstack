@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-20):** 28 of 28 features complete · 155 of 155 acceptance criteria verified by tests · 611 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-21):** 28 of 28 features complete · 160 of 160 acceptance criteria verified by tests · 613 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 
@@ -79,12 +79,13 @@ It also has Google and email sign-in, light and dark themes, a mobile layout, a 
 
 ## How it works
 
-1. **Sign up** and tell Budgety where you live, so it can set your timezone and suggest nearby providers.
-2. **Create a budget** for the period you choose, with a savings goal. Each item becomes a series of expected payments, for example rent on the first of every month.
-3. **Import a statement.** Code reads CSV and XLSX files, and the AI only says what each column means. For PDFs, the AI reads the pages.
-4. **Review.** Possible duplicates are left out, and you can correct accounts, payors and providers before you confirm.
-5. **Allocate.** Transactions that clearly match an expected payment are assigned to it. The rest wait in "Needs review" with a suggestion to approve or change.
-6. **Follow the result** on the dashboard, in the reports and in the weekly analysis.
+1. **Sign up** and tell Budgety where you live, so it can set your timezone.
+2. **Import a statement**, the first setup step. Code reads CSV and XLSX files, and the AI only says what each column means. For PDFs, the AI reads the pages.
+3. **Review.** Possible duplicates are left out, and you can correct accounts, payors and providers before you confirm.
+4. **Check your accounts, payors and providers**, the next setup steps, and add any the statement didn't show.
+5. **Create a budget** for the period you choose, with a savings goal. Each item becomes a series of expected payments, for example rent on the first of every month.
+6. **Allocate.** Transactions that clearly match an expected payment are assigned to it. The rest wait in "Needs review" with a suggestion to approve or change.
+7. **Follow the result** on the dashboard, in the reports and in the weekly analysis.
 
 <a id="screenshots"></a>
 
@@ -191,7 +192,7 @@ flowchart LR
 
 <!-- /fstack:diagram -->
 
-The [architecture document](docs/architecture/architecture-design-draft-0.7.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
+The [architecture document](docs/architecture/architecture-design-draft-0.8.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
 
 <a id="deployment"></a>
 
@@ -275,7 +276,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open http://localhost:3000, choose **Get started** and sign up with an email address. After the short onboarding you arrive at an empty dashboard, where you can create a budget or import a statement. There are sample statements in [`spikes/r03/fixtures`](spikes/r03/fixtures).
+Open http://localhost:3000, choose **Get started** and sign up with an email address. Setup then walks you through importing a statement, your accounts, payors and providers, and a first budget; every step after your contact info can be skipped. There are sample statements in [`spikes/r03/fixtures`](spikes/r03/fixtures).
 
 To use a real service, remove `INTEGRATIONS_MODE` and add its keys from the table below.
 
@@ -375,7 +376,7 @@ This is a personal project, but issues and pull requests are welcome.
 | `pnpm test:e2e`         | Full journeys on desktop and mobile, with accessibility checks (Playwright, axe)  |
 | `pnpm test:smoke`       | A short check of a deployed site: `PLAYWRIGHT_BASE_URL=https://… pnpm test:smoke` |
 
-Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.5.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
+Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.6.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
 
 <a id="roadmap"></a>
 
@@ -390,8 +391,10 @@ Tests never call Claude or any other vendor. Each acceptance criterion in the [s
 - [x] Website and logo suggestions for payors and providers
 - [x] Card payments and moves between accounts imported once, as transfers
 - [x] Automatic clean-up of old AI logs and results
+- [x] First-login setup: statements, accounts, payors, providers, then the budget
+- [ ] Tree-style budgets: a monthly amount per category, started from your history
 
-The [architecture document](docs/architecture/architecture-design-draft-0.7.md#111-planned-not-in-place) has the full list of gaps.
+The [architecture document](docs/architecture/architecture-design-draft-0.8.md#111-planned-not-in-place) has the full list of gaps.
 
 <a id="what-i-learned"></a>
 

@@ -6,7 +6,7 @@ import { isForeignKeyViolation } from "@/lib/data/errors";
 import { ensureProfile, hasPasswordAccount } from "@/lib/data/profile";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { isPasswordExpired } from "@/lib/domain/passwordAge";
-import { onboardingRedirect, type OnboardingStep } from "@/lib/domain/onboarding";
+import { onboardingRedirect, type SetupStep } from "@/lib/domain/onboarding";
 import type { Profile } from "@/db/schema";
 
 export type SessionUser = { id: string; email: string; name: string; image: string | null };
@@ -48,7 +48,7 @@ export async function requireAppUser(): Promise<AppUser> {
   return appUser;
 }
 
-export async function requireOnboardingPage(page: Exclude<OnboardingStep, "done">): Promise<AppUser> {
+export async function requireOnboardingPage(page: SetupStep): Promise<AppUser> {
   const appUser = await requireAppUser();
   const target = onboardingRedirect(appUser.profile.onboardingStep, page);
   if (target) redirect(target);

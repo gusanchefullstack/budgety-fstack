@@ -1,57 +1,57 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { skipProvidersAction } from "@/actions/providers";
-import { StepIndicator } from "@/components/onboarding/StepIndicator";
-import { SuggestionList } from "@/components/providers/SuggestionList";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { saveProviderAction } from "@/actions/providerRows";
+import { EntityForm } from "@/components/entities/EntityForm";
+import { providerFields } from "@/components/entities/fieldSpecs";
+import { SetupAdd } from "@/components/onboarding/SetupAdd";
+import { SetupList } from "@/components/onboarding/SetupList";
+import { SetupStep } from "@/components/onboarding/SetupStep";
 import { requireOnboardingPage } from "@/lib/auth/session";
 import { getDb } from "@/lib/data/db";
-import { suggestionsFor } from "@/lib/data/suggestions";
-import { groupSuggestions } from "@/lib/domain/providers";
+import { listProviders } from "@/lib/data/providers";
+import { CATEGORY_LABELS } from "@/lib/domain/providers";
 
-export const metadata = { title: "Providers · Budgety" };
+export const metadata = { title: "Providers · Setup · Budgety" };
 
-// S-07 (AC-05.1, AC-07.1 – AC-07.5): nearby suggestions from Google Places, cached for 30 days.
-export default async function OnboardingProvidersPage(): Promise<ReactNode> {
-  const { profile } = await requireOnboardingPage("providers");
-  const suggestions = await suggestionsFor(getDb(), profile);
+// D-147 / AC-05.9: setup step 5, whom the user pays. Nearby suggestions (S-07) are one link away.
+export default async function SetupProvidersPage(): Promise<ReactNode> {
+  const { user } = await requireOnboardingPage("providers");
+  const providers = await listProviders(getDb(), user.id);
   return (
-    <>
-      <StepIndicator current="providers" />
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Providers near you</h1>
-        <p className="text-sm text-muted-foreground">
-          Pick the ones you use. They become your favorite providers, ready for budgets and offers.
-        </p>
-      </div>
-      {suggestions && suggestions.length > 0 ? (
-        <SuggestionList groups={groupSuggestions(suggestions)} />
-      ) : suggestions ? (
-        <div className="flex flex-col gap-4 rounded-lg border border-dashed border-border p-6 text-center">
-          <p data-testid="no-suggestions-message">
-            No suggestions found nearby right now. You can add providers later from Providers.
-          </p>
-          <form action={skipProvidersAction} className="flex justify-center">
-            <Button type="submit" size="lg">
-              Continue
-            </Button>
-          </form>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4 rounded-lg border border-dashed border-border p-6 text-center">
-          <p data-testid="no-address-message">Add an address to get nearby suggestions</p>
-          <div className="flex flex-col justify-center gap-2 sm:flex-row">
-            <Link href="/onboarding/contact" className={buttonVariants({ variant: "default", size: "lg" })}>
-              Add an address
-            </Link>
-            <form action={skipProvidersAction}>
-              <Button type="submit" variant="outline" size="lg" className="w-full">
-                Skip
-              </Button>
-            </form>
-          </div>
-        </div>
-      )}
-    </>
+    <SetupStep
+      step="providers"
+      title="Whom you pay"
+      description={
+        <>
+          Landlord, utilities, stores, subscriptions. You can also{" "}
+          <Link href="/providers/nearby" className="font-medium text-foreground underline underline-offset-2">
+            pick from providers near you
+          </Link>
+          .
+        </>
+      }
+    >
+      <SetupList
+        label="Providers"
+        empty="No providers yet. Add the ones you pay every month, like your landlord or phone company."
+        rows={providers.map((p) => ({
+          id: p.id,
+          name: p.name,
+          domain: p.domain,
+          favorite: p.favorite,
+          detail: CATEGORY_LABELS[p.category],
+        }))}
+      />
+      <SetupAdd label="Add a provider" open={providers.length === 0}>
+        <EntityForm
+          action={saveProviderAction}
+          fields={providerFields()}
+          defaults={{}}
+          submitLabel="Add provider"
+          cancelHref="/onboarding/providers"
+          returnTo="/onboarding/providers"
+        />
+      </SetupAdd>
+    </SetupStep>
   );
 }

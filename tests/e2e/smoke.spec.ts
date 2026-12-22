@@ -18,10 +18,15 @@ test.describe("Smoke", () => {
     await page.getByLabel("Last name *").fill("Test");
     await page.getByLabel("Timezone *").selectOption("America/New_York");
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page).toHaveURL(/\/onboarding\/assistant$/);
-    await page.getByRole("button", { name: "Skip" }).click();
-    await expect(page).toHaveURL(/\/onboarding\/providers$/);
-    await page.getByRole("button", { name: "Skip" }).click();
+    // D-147: the setup steps after Contact info, each passed without adding anything.
+    await expect(page).toHaveURL(/\/onboarding\/import$/);
+    await page.getByRole("button", { name: "Skip, I'll add them by hand" }).click();
+    for (const step of ["accounts", "payors", "providers"]) {
+      await expect(page).toHaveURL(new RegExp(`/onboarding/${step}$`));
+      await page.getByRole("button", { name: "Continue" }).click();
+    }
+    await expect(page).toHaveURL(/\/onboarding\/budget$/);
+    await page.getByRole("button", { name: "Finish without a budget" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     for (const path of ["/budgets", "/transactions", "/import", "/reports"]) {

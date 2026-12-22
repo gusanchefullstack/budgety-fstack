@@ -78,7 +78,7 @@ export const NYC: TestAddress = {
 
 export async function setProfileStep(
   email: string,
-  step: "contact" | "assistant" | "providers" | "done",
+  step: "contact" | "assistant" | "import" | "accounts" | "payors" | "providers" | "budget" | "done",
   home: TestAddress | null = null,
 ): Promise<string> {
   const id = await userIdByEmail(email);

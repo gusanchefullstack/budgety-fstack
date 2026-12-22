@@ -47,12 +47,23 @@ export default async function ProvidersPage({
       addHref="/providers/new"
       addLabel="Add provider"
       totalOwned={totalOwned}
+      emptyAction={
+        <Link href="/providers/nearby" className={buttonVariants({ variant: "outline" })}>
+          Suggest nearby
+        </Link>
+      }
       headerAction={
-        missing > 0 ? (
-          <Link href="/providers/complete-details" className={buttonVariants({ variant: "outline" })}>
-            Complete details
+        <>
+          {/* S-07 (D-147): nearby suggestions moved here from first-login setup. */}
+          <Link href="/providers/nearby" className={buttonVariants({ variant: "outline" })}>
+            Suggest nearby
           </Link>
-        ) : null
+          {missing > 0 ? (
+            <Link href="/providers/complete-details" className={buttonVariants({ variant: "outline" })}>
+              Complete details
+            </Link>
+          ) : null}
+        </>
       }
       empty={{
         icon: StoreIcon,
