@@ -1,5 +1,5 @@
 # Budgety — Build log
-> Built from: specs-draft-0.6 · architecture-design-draft-0.8 · no Figma design (D-048)
+> Built from: specs-draft-0.7 · architecture-design-draft-0.9 · no Figma design (D-048)
 
 ## Plan
 | Phase | Goal | Tasks | Mocked | Real | Exit criteria (how verified) | Status |
@@ -202,6 +202,7 @@ Taken from `build-status.json`, which the progress page is rendered from. Partia
 - **Specs 0.3 (branch `specs-0.3`):** the spec now describes the app as built; its 17 new criteria were already covered by tests. The Pending tab is removed (D-140). Not verified yet: the dashboard's 2-second target with 1,000 transactions (spec § 8).
 - **Transfer detection (PR #26, live):** the import review pairs a card payment with its other half already saved in another account and joins them into one transfer, suggests a transfer when the text reads like one, and marks rows a recorded transfer already covers (D-144, D-145). No migration. Rows imported before this stay as they were; the user can edit one into a transfer.
 - **AI record clean-up (PR #27, live, D-146):** the daily dispatcher's last step deletes AI logs and finished weekly batches after 90 days and analysis results after 12 months, keeping each budget's latest result per agent. Deletes run in chunks of 5,000, at most 20 a day. Tests: unit `retention` (cut-offs), integration p8 `D-146` (old logs and results go, the latest result and a waiting batch stay).
+- **Tree-style budget (PR #30, migration 0013 applied to production before the merge, D-148 – D-150, D-152):** each category holds one monthly amount, typed in the new "Monthly plan" on the budget page, with live totals, what is left and the savings goal. Details (items) are part of their category: the category's own line (`is_category_line`) plans what they leave. A new budget starts "From my history" (categories and monthly medians; the Budget Builder when there are fewer than 2 months or nothing regular) or "Start empty" (the usual categories, no amounts), replacing Manual, Assisted and Automatic. Allocation falls back to the category line of the payor's or provider's category, and creating, approving or saving a plan places the saved transactions of the period without moving balances. Migration 0013 is additive. Tests: unit `budgetTree.test.ts`, integration `budgetTree.test.ts`, e2e "PL-02 PL-03 the monthly plan" plus the updated budgets, imports and agents specs.
 - **First-login setup (PR #28, live, D-147, D-151):** a new user goes Contact info → Import → Accounts → Payors → Providers → Budget, with a six-step progress bar. The import step reuses the statement upload, bank connection and review, which lead back to setup; the next three steps list what the import created and add more in place; the budget step opens the new-budget form or finishes. The Profile Assistant stays in Edit profile; nearby suggestions moved to Providers ("Suggest nearby", also on its empty state). Migration 0012 adds four `onboarding_step` values. Tests: unit `contact` (step order and the retired step), integration p2 (forward-only steps), e2e `onboarding` (full setup with an import; skip and finish without a budget; resume; retired step; assistant and nearby suggestions at their new places), `smoke` updated.
 - **Known gaps:** listed in the architecture draft 0.4, § 11.1.
 
@@ -478,6 +479,8 @@ Fake mode (CI): CSV/XLSX are parsed in code as in production and the column mapp
 | 2026-12-20 | Architecture | 0.6 → 0.7 | AI record retention in the dispatcher (D-146) |
 | 2026-12-21 | Specs | 0.5 → 0.6 | First-login setup (D-147, D-151); tree-style budget planned (D-148 – D-150) |
 | 2026-12-21 | Architecture | 0.7 → 0.8 | Setup step values in `onboarding_step` (migration 0012) |
+| 2026-12-22 | Specs | 0.6 → 0.7 | Tree-style budget built (D-148 – D-150, D-152): two ways to start, monthly plan, category fallback, saved transactions placed |
+| 2026-12-22 | Architecture | 0.8 → 0.9 | `monthly_amount`, `is_category_line` (migration 0013), placement flow |
 
 ## How to run
 - Requirements: Node 24, pnpm 12, Vercel CLI (for `vercel env pull`).

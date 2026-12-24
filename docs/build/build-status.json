@@ -2,8 +2,8 @@
   "project": "Budgety",
   "updated": "2026-12-22",
   "sources": {
-    "specs": "specs-draft-0.6",
-    "architecture": "architecture-design-draft-0.8",
+    "specs": "specs-draft-0.7",
+    "architecture": "architecture-design-draft-0.9",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -786,17 +786,18 @@
     },
     {
       "id": "F-13",
-      "name": "Budgets: CRUD, Manual creation, goal, categories, items, bucket generation",
+      "name": "Budgets: CRUD, two ways to start, monthly plan, goal, categories, details, bucket generation",
       "phase": "P4",
       "status": "done",
       "note": "",
       "criteria": [
         {
           "id": "AC-13.1",
-          "text": "The new-budget wizard (S-10) offers three ways: Manual, Assisted (enabled only if there are imported or recorded transactions) and Automatic (D-002).",
+          "text": "The new-budget page (S-10) offers two ways to start: \"From my history\" (F-14, or F-15 with little history) and \"Start empty\" (D-149, replacing the three ways of D-002). \"From my history\" is chosen when there is enough history, otherwise \"Start empty\".",
           "status": "pass",
           "tests": [
-            "e2e budgets.spec › AC-13.1 – AC-13.8 (Manual checked, Assisted/Automatic disabled)"
+            "e2e budgets.spec › AC-13.1 – AC-13.8 AC-13.22 (Start empty checked, From my history offered)",
+            "e2e imports.spec › D-149 its history then fills a budget (From my history checked)"
           ]
         },
         {
@@ -809,7 +810,7 @@
         },
         {
           "id": "AC-13.3",
-          "text": "When creating a budget, or when moving the start date of an existing budget, a start date before today is rejected with \"Start date can't be in the past\". Editing other fields of…",
+          "text": "When creating a budget, or when moving the start date of an existing budget, a start date before today is rejected with \"Start date can't be in the past\". Editing other fields of a budget that has already started is allowed.",
           "status": "pass",
           "tests": [
             "unit › AC-13.3 · e2e › past start error"
@@ -817,7 +818,7 @@
         },
         {
           "id": "AC-13.4",
-          "text": "A budget lasts at most one year, both days included: starting 2027-01-15, the latest end date is 2028-01-14. A later end date is rejected with \"A budget can't be longer than one y…",
+          "text": "A budget lasts at most one year, both days included: starting 2027-01-15, the latest end date is 2028-01-14. A later end date is rejected with \"A budget can't be longer than one year\" (D-087).",
           "status": "pass",
           "tests": [
             "unit › AC-13.4 (D-087, Feb 29) · integration p4 › DB CHECK · e2e › too-long error"
@@ -841,7 +842,7 @@
         },
         {
           "id": "AC-13.7",
-          "text": "An item with no category can't be saved (\"Choose a category\").",
+          "text": "A detail (item) with no category can't be saved (\"Choose a category\").",
           "status": "pass",
           "tests": [
             "e2e › Choose a category"
@@ -849,7 +850,7 @@
         },
         {
           "id": "AC-13.8",
-          "text": "Monthly bucket generation, budget 2027-01-15 → 2027-12-31, item $2,000 due on day 1: 12 buckets (Jan 15–31, then Feb … Dec). Jan 15–31 expects $0, each other bucket expects $2,000…",
+          "text": "Monthly bucket generation, budget 2027-01-15 → 2027-12-31, item $2,000 due on day 1: 12 buckets (Jan 15–31, then Feb … Dec). Jan 15–31 expects $0, each other bucket expects $2,000, total $22,000 (D-009).",
           "status": "pass",
           "tests": [
             "unit › AC-13.8 · integration p4 › 12 stored buckets, $22,000 · e2e › 12 columns + table · checked in running app"
@@ -857,7 +858,7 @@
         },
         {
           "id": "AC-13.9",
-          "text": "Weekly bucket generation, budget 2027-01-01 (Fri) → 2027-01-31 (Sun), item due Monday: 5 buckets (Jan 1–3, 4–10, 11–17, 18–24, 25–31). The first expects 0, the others the full amo…",
+          "text": "Weekly bucket generation, budget 2027-01-01 (Fri) → 2027-01-31 (Sun), item due Monday: 5 buckets (Jan 1–3, 4–10, 11–17, 18–24, 25–31). The first expects 0, the others the full amount.",
           "status": "pass",
           "tests": [
             "unit › AC-13.9 · checked in running app (5 buckets)"
@@ -873,7 +874,7 @@
         },
         {
           "id": "AC-13.11",
-          "text": "A biweekly or custom (every N days/weeks/months) item gets one bucket per occurrence, from that occurrence until the day before the next. Occurrences are counted from the item's \"…",
+          "text": "A biweekly or custom (every N days/weeks/months) item gets one bucket per occurrence, from that occurrence until the day before the next. Occurrences are counted from the item's \"First due on\" date (D-088). If the item's range starts before its first occurrence, those leading days form a separate bucket expecting 0 (same as the partial buckets of monthly and weekly items). A yearly or one-time item gets one bucket for the item's date range.",
           "status": "pass",
           "tests": [
             "unit › AC-13.11 ×5 (biweekly, anchor, custom, yearly/one-time)"
@@ -921,7 +922,7 @@
         },
         {
           "id": "AC-13.17",
-          "text": "When the budget dates change, items that covered the whole old budget follow the new dates, and the others are cut to fit them. A change that would leave an item with no days is r…",
+          "text": "When the budget dates change, items that covered the whole old budget follow the new dates, and the others are cut to fit them. A change that would leave an item with no days is refused with \"<item> falls outside the new dates\" (D-090).",
           "status": "pass",
           "tests": [
             "unit buckets › D-090",
@@ -930,7 +931,7 @@
         },
         {
           "id": "AC-13.18",
-          "text": "An item's buckets show as a bar timeline: expected and real per bucket, with today marked. Selecting a bucket shows its numbers and links to its transactions. \"Show table\" switche…",
+          "text": "An item's buckets show as a bar timeline: expected and real per bucket, with today marked. Selecting a bucket shows its numbers and links to its transactions. \"Show table\" switches to a table with the same values. An item with a single bucket shows one progress bar (D-091, D-092).",
           "status": "pass",
           "tests": [
             "e2e budgets.spec › 12 columns + table",
@@ -944,47 +945,86 @@
           "tests": [
             "integration p5 › D-098"
           ]
+        },
+        {
+          "id": "AC-13.20",
+          "text": "S-11 \"Monthly plan\" lists the income and expense categories, each with one monthly amount, and adds a new category per group. As the user types, it shows the monthly income, expenses and what is left, and whether that is enough for the savings goal spread over the budget's months. \"Save plan\" stores it (D-148).",
+          "status": "pass",
+          "tests": [
+            "unit budgetTree › AC-13.20 the plan form",
+            "integration budgetTree › AC-13.20 AC-13.21 the category's monthly line",
+            "e2e budgets.spec › AC-13.20 AC-13.21 AC-18.7 the monthly plan (desktop, mobile, axe)"
+          ]
+        },
+        {
+          "id": "AC-13.21",
+          "text": "Details are part of their category's amount: the category's own monthly line plans what the details leave, never below 0 (Utilities $200 with a $90 power bill leaves $110 for everything else). An amount below the details shows \"Its details already plan <amount> a month.\" A category with no amount is just its details, as in budgets made before the plan. The line follows the plan and isn't edited or deleted as a detail (D-148, D-152).",
+          "status": "pass",
+          "tests": [
+            "unit budgetTree › AC-13.21 AC-13.23 the category's monthly line",
+            "integration budgetTree › details take their part of the amount; the line can't be deleted",
+            "e2e budgets.spec › Utilities $200 with a $90 detail leaves $110"
+          ]
+        },
+        {
+          "id": "AC-13.22",
+          "text": "\"Start empty\" creates the usual categories with no amount: Employer; Housing, Utilities, Supermarkets and groceries, Transport, Healthcare, Telecom, Hobbies and leisure. A category named like a provider category starts with its 50/30/20 class (needs, or wants for Hobbies and leisure); other names are unclassified (D-152).",
+          "status": "pass",
+          "tests": [
+            "unit budgetTree › D-152 a plan category's 50/30/20 class",
+            "integration budgetTree › AC-13.22 Start empty keeps the usual categories in their order",
+            "e2e budgets.spec › AC-13.22 the usual categories with no amounts"
+          ]
+        },
+        {
+          "id": "AC-13.23",
+          "text": "A category's monthly line is due on the last day of each month, so a budget starting mid-month plans its first month; when the budget dates change, the line follows them (D-152).",
+          "status": "pass",
+          "tests": [
+            "unit budgetTree › AC-13.21 AC-13.23 due every month, mid-month start",
+            "integration budgetTree › spreads a shorter budget over its months"
+          ]
         }
       ]
     },
     {
       "id": "F-14",
-      "name": "Assisted budget creation (pre-filled from history)",
+      "name": "Budgets from my history (monthly amounts per category)",
       "phase": "P6",
       "status": "done",
       "note": "Done; CI green on PR #6",
       "criteria": [
         {
           "id": "AC-14.1",
-          "text": "Choosing Assisted pre-fills categories and items from the last up to 12 months of transactions: one category per payor/provider category, and one item per payor/provider seen at l…",
+          "text": "\"From my history\" fills the monthly plan from the last up to 12 months of transactions: one category per payor/provider category, with a monthly amount from the payors and providers paid regularly (the median payment, times 52/12 weekly, 26/12 biweekly, 1/12 yearly). Payments seen once are left out (D-149, replacing D-103's one item per payor/provider).",
           "status": "pass",
           "tests": [
-            "unit: AC-14.1 Assisted suggestion (frequency, median, one-offs)",
-            "integration: AC-14.1 AC-14.2 suggests from confirmed history and creates the kept lines",
-            "e2e: … then suggests a budget"
+            "unit budgetTree › AC-14.1 AC-14.3 rolls recurring payments up per category",
+            "unit assistedBudget › AC-14.1 frequency and median",
+            "e2e imports.spec › D-149 its history then fills a budget"
           ]
         },
         {
           "id": "AC-14.2",
-          "text": "Every pre-filled line can be edited or removed before saving. Nothing is saved until the user presses \"Create budget\".",
+          "text": "The amounts are changed in the monthly plan after the budget is created (AC-13.20).",
           "status": "pass",
           "tests": [
-            "unit: AC-14.2 the kept lines",
-            "e2e: AC-14.1 AC-14.2 edit a line, then create"
+            "e2e budgets.spec › AC-13.20 the monthly plan (amounts changed after creation)"
           ]
         },
         {
           "id": "AC-14.3",
-          "text": "With no transaction history, the Assisted option is disabled, with the tooltip \"Import or record transactions first\".",
+          "text": "With little history (less than 2 months, or nothing paid regularly), \"From my history\" asks the Budget Builder instead (F-15) (D-149, D-152).",
           "status": "pass",
           "tests": [
-            "integration: AC-14.3 there is no suggestion without history",
-            "e2e: AC-13.1 / AC-14.3 Assisted disabled with the note"
+            "unit budgetTree › AC-14.1 AC-14.3 needs two months and something that repeats",
+            "integration p6 › AC-14.3 there is no suggestion without history",
+            "e2e agents.spec › with little history the Budget Builder drafts a budget"
           ]
         },
         {
           "id": "AC-14.4",
-          "text": "Amounts are suggested in the currency most of the history is in. The form defaults to it, and refuses another base currency while suggested lines are kept (D-106).",
+          "text": "Amounts come in the currency most of the history is in. The form defaults to it and refuses another base currency with \"The amounts from your history are in <currency>. Keep <currency> as the base currency, or start empty\" (D-106).",
           "status": "pass",
           "tests": [
             "unit assistedBudget › refuses another base currency"
@@ -994,17 +1034,17 @@
     },
     {
       "id": "F-15",
-      "name": "Automatic budget creation (Budget Builder agent AG-01)",
+      "name": "Budget Builder (AG-01) when there is little history",
       "phase": "P8",
       "status": "done",
       "note": "CI green on PR #8",
       "criteria": [
         {
           "id": "AC-15.1",
-          "text": "Choosing Automatic runs AG-01. While it runs, a progress state is shown. It returns a full draft (goal, categories, items, frequencies, amounts, linked payors/providers) with a on…",
+          "text": "\"From my history\" with little history runs AG-01 (D-149). While it runs, a progress state is shown. It returns a full draft (goal, categories, items, frequencies, amounts, linked payors/providers) with a one-line rationale per category.",
           "status": "pass",
           "tests": [
-            "e2e › Automatic drafts a budget with reasons",
+            "e2e agents.spec › D-149 AC-15.1 AC-15.2 with little history the Budget Builder drafts a budget",
             "integration p8 › AC-15.1 Draft with rationales",
             "unit › AC-15.1 Budget Builder output is checked by code"
           ]
@@ -1020,16 +1060,16 @@
         },
         {
           "id": "AC-15.3",
-          "text": "If AG-01 fails or times out, the user sees \"We couldn't build a budget automatically. Try Assisted or Manual\", and the error is written to `agent_logs`.",
+          "text": "If AG-01 fails or times out, the user sees \"We couldn't build a budget automatically. Start empty instead\", and the error is written to `agent_logs`.",
           "status": "pass",
           "tests": [
-            "e2e › Automatic without history",
+            "e2e agents.spec › AC-15.3 From my history without history offers Start empty",
             "integration p8 › AC-15.3 failed run saves nothing, writes agent_logs"
           ]
         },
         {
           "id": "AC-15.4",
-          "text": "The draft is saved as a budget with status Draft, so the user can come back to it. It takes no allocations, and reports and the dashboard ignore it. The overlap check runs at appr…",
+          "text": "The draft is saved as a budget with status Draft, so the user can come back to it. It takes no allocations, and reports and the dashboard ignore it. The overlap check runs at approval. \"Discard\" deletes it (D-116).",
           "status": "pass",
           "tests": [
             "integration p8 › AC-15.1 / AC-15.2 saved as a Draft, no allocations, Approve checks overlap",
@@ -1182,17 +1222,18 @@
       "criteria": [
         {
           "id": "AC-18.1",
-          "text": "Rule (D-012): when a Confirmed Income/Expense's payor/provider is linked to exactly one item of the budget covering its date (Active or Closed, never a Draft), and its date falls…",
+          "text": "Rule (D-012): when a Confirmed Income/Expense's payor/provider is linked to exactly one item of the budget covering its date (Active or Closed, never a Draft), and its date falls in one of that item's buckets, it is allocated automatically, with status `Allocated`. A late entry therefore still reaches the bucket of a budget that has ended (D-097).",
           "status": "pass",
           "tests": [
             "unit › AC-18.1",
+            "unit budgetTree › AC-18.1 the category fallback",
             "integration p5 › AC-18.1",
             "e2e › Saved and allocated to Rent"
           ]
         },
         {
           "id": "AC-18.2",
-          "text": "Otherwise (no linked item, more than one candidate, or no bucket), the transaction goes to Transactions → \"Needs review\" (D-030). The dashboard shows the count.",
+          "text": "Otherwise (no linked item or matching category line, more than one candidate, or no bucket), the transaction goes to Transactions → \"Needs review\" (D-030). The dashboard shows the count.",
           "status": "pass",
           "tests": [
             "unit › AC-18.2",
@@ -1202,7 +1243,7 @@
         },
         {
           "id": "AC-18.3",
-          "text": "(P8) For each Needs-review transaction, AG-02 suggests an item + bucket with a short reason. \"Approve\" allocates it; \"Change\" lets the user pick another item/bucket; \"Skip\" leaves…",
+          "text": "(P8) For each Needs-review transaction, AG-02 suggests an item + bucket with a short reason. \"Approve\" allocates it; \"Change\" lets the user pick another item/bucket; \"Skip\" leaves it unallocated.",
           "status": "pass",
           "tests": [
             "e2e › AC-18.3 a suggestion allocates only on Approve",
@@ -1231,11 +1272,20 @@
         },
         {
           "id": "AC-18.6",
-          "text": "The user can allocate a Needs-review transaction by hand, with or without a suggestion: they pick an item of the budget covering its date, and the bucket follows from the date (D-…",
+          "text": "The user can allocate a Needs-review transaction by hand, with or without a suggestion: they pick an item of the budget covering its date, and the bucket follows from the date (D-095).",
           "status": "pass",
           "tests": [
             "e2e transactions.spec › AC-18.2 D-095 allocated by hand",
             "integration p5 › D-095"
+          ]
+        },
+        {
+          "id": "AC-18.7",
+          "text": "When a budget becomes active (created, or a Draft approved) and when its plan is saved, its Confirmed income and expenses dated in its period go through the rule above. Balances don't move again, and the user sees \"<N> saved transactions were placed in this budget.\" Older transactions stay as account history and only feed \"From my history\" (PL-03, D-150).",
+          "status": "pass",
+          "tests": [
+            "integration budgetTree › AC-18.7 saved transactions go into a new budget",
+            "e2e budgets.spec › 1 saved transaction was placed; balance unchanged"
           ]
         }
       ]
@@ -1767,12 +1817,12 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-20",
-    "where": "CI on PR #28",
+    "last_run": "2026-12-22",
+    "where": "local on branch tree-budget",
     "suites": [
       {
         "kind": "unit",
-        "passed": 312,
+        "passed": 323,
         "failed": 0,
         "skipped": 0,
         "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
@@ -1786,14 +1836,14 @@
       },
       {
         "kind": "integration",
-        "passed": 131,
+        "passed": 136,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 178,
+        "passed": 180,
         "failed": 0,
         "skipped": 6,
         "coverage": null
@@ -1964,7 +2014,7 @@
     {
       "id": "D-103",
       "text": "Assisted budgets: categories from entity category; once-only payments listed apart",
-      "status": "Decided"
+      "status": "Superseded by D-149"
     },
     {
       "id": "D-104",
@@ -2199,6 +2249,11 @@
     {
       "id": "D-151",
       "text": "Setup step details (Back/Continue, Skip on import only, inline add forms)",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-152",
+      "text": "Tree-style budget details (category line item, due day 31, history threshold, starter categories, placement on create/approve/save)",
       "status": "Assumed"
     }
   ],
@@ -2518,6 +2573,14 @@
     {
       "date": "2026-12-22 01:00",
       "text": "PR #28 live: first-login setup; migration 0012 applied to production before the merge; smoke passed"
+    },
+    {
+      "date": "2026-12-22 06:00",
+      "text": "Tree-style budget built on branch tree-budget (D-148 – D-150, D-152): monthly plan, two ways to start, category fallback, saved transactions placed; specs 0.7, architecture 0.9; migration 0013 waiting for approval"
+    },
+    {
+      "date": "2026-12-22 07:00",
+      "text": "PR #30 opened (tree-style budget); migration 0013 applied to production before the merge"
     }
   ]
 }

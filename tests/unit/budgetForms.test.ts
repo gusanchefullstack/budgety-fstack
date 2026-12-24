@@ -186,6 +186,7 @@ describe("F-13 item form", () => {
 const item = (extra: Partial<ItemView>): ItemView => ({
   id: "i",
   categoryId: CATEGORY,
+  isCategoryLine: false,
   name: "Item",
   frequency: "monthly",
   amount: "100",
@@ -262,6 +263,7 @@ describe("F-13 budget display helpers", () => {
         name: "Salary",
         kind: "income",
         needsWantsSavings: null,
+        monthlyAmount: null,
         items: [item({ buckets: [bucket("3000"), bucket("3000")] })],
       },
       {
@@ -269,6 +271,7 @@ describe("F-13 budget display helpers", () => {
         name: "Rent",
         kind: "expense",
         needsWantsSavings: "needs",
+        monthlyAmount: null,
         items: [item({ buckets: [bucket("2000.5")] })],
       },
     ];

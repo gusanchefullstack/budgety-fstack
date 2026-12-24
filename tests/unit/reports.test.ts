@@ -48,10 +48,12 @@ const category = (
   name: id,
   kind,
   needsWantsSavings: nws,
+  monthlyAmount: null,
   items: [
     {
       id: `${id}-item`,
       categoryId: id,
+      isCategoryLine: false,
       name: `${id} item`,
       frequency: "monthly",
       amount: buckets[0]?.expectedAmount ?? "0",

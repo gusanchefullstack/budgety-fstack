@@ -6,7 +6,7 @@ import type { IsoDate } from "./dates";
 
 export const DAILY_REFRESH_LIMIT = 5;
 export const REFRESH_LIMIT_MESSAGE = `Daily refresh limit reached (${DAILY_REFRESH_LIMIT})`;
-export const AUTOMATIC_FAILED_MESSAGE = "We couldn't build a budget automatically. Try Assisted or Manual";
+export const AUTOMATIC_FAILED_MESSAGE = "We couldn't build a budget automatically. Start empty instead";
 
 export type AgentKind = "analyzer" | "forecast" | "advisor";
 

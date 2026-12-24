@@ -32,6 +32,8 @@ import { refreshReal, type Db, type Tx } from "@/lib/data/budgets";
 import { rateFor } from "@/lib/data/fx";
 import { orderFor, textSearch, type Page } from "@/lib/data/listing";
 import { applyRule, manualTarget, type CandidateItem, type RuleOutcome } from "@/lib/domain/allocation";
+import { PAYOR_CATEGORY_LABELS } from "@/lib/domain/entities";
+import { CATEGORY_LABELS } from "@/lib/domain/providers";
 import type { IsoDate } from "@/lib/domain/dates";
 import { convert } from "@/lib/domain/fx";
 import { transferSides } from "@/lib/domain/transfers";
@@ -276,7 +278,13 @@ export async function budgetCovering(db: Db, userId: string, date: IsoDate): Pro
       ),
     )
     .limit(1);
-  if (!b) return null;
+  return b ? withItems(db, b) : null;
+}
+
+async function withItems(
+  db: Db,
+  b: { id: string; name: string; baseCurrency: string },
+): Promise<CoveringBudget> {
   const items = await db
     .select({
       id: budgetItem.id,
@@ -284,6 +292,8 @@ export async function budgetCovering(db: Db, userId: string, date: IsoDate): Pro
       kind: category.kind,
       payorId: budgetItem.payorId,
       providerId: budgetItem.providerId,
+      categoryName: category.name,
+      isCategoryLine: budgetItem.isCategoryLine,
     })
     .from(budgetItem)
     .innerJoin(category, eq(category.id, budgetItem.categoryId))
@@ -426,6 +436,25 @@ async function priced(
   return { ...target, fxRate: rate.rate, baseAmount: convert(tx.amount, rate.rate, baseCurrency) };
 }
 
+// PL-02: the label of the payor's (income) or provider's (expense) category, for the category fallback.
+export async function counterpartyCategory(
+  db: Db,
+  tx: { type: Row["type"]; payorId: string | null; providerId: string | null },
+): Promise<string | null> {
+  if (tx.type === "income" && tx.payorId) {
+    const [p] = await db.select({ category: payor.category }).from(payor).where(eq(payor.id, tx.payorId));
+    return p ? PAYOR_CATEGORY_LABELS[p.category] : null;
+  }
+  if (tx.type === "expense" && tx.providerId) {
+    const [p] = await db
+      .select({ category: provider.category })
+      .from(provider)
+      .where(eq(provider.id, tx.providerId));
+    return p ? CATEGORY_LABELS[p.category] : null;
+  }
+  return null;
+}
+
 // AC-18.1: run the rule for a confirmed income/expense; returns where it goes, priced.
 async function ruleFor(
   db: Database,
@@ -440,7 +469,8 @@ async function ruleFor(
   },
 ): Promise<{ outcome: RuleOutcome; placement: Placement | null }> {
   const covering = tx.type === "transfer" ? null : await budgetCovering(db, userId, tx.date);
-  const outcome = applyRule(tx, covering?.items ?? null);
+  const label = covering ? await counterpartyCategory(db, tx) : null;
+  const outcome = applyRule({ ...tx, counterpartyCategory: label }, covering?.items ?? null);
   if (outcome.kind !== "allocate" || !covering) return { outcome, placement: null };
   const placement = await priced(db, tx, covering.baseCurrency, outcome);
   return { outcome, placement };
@@ -825,4 +855,76 @@ export async function joinAsTransfer(
   await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.transactionId, current.id));
   await applyDeltas(tx, [...invertDeltas(deltasOf(current)), ...deltasOf({ ...current, ...values })]);
   return true;
+}
+
+// ── Placing saved transactions in a new budget (PL-03, D-150) ───────────────────────────────────────
+
+// When a budget becomes active, the saved Confirmed income and expenses dated in its period go through the
+// rule, like new ones. Only the allocation is set: these rows are already Confirmed, so their balances moved
+// when they were saved and must not move again. Reversed pairs stay out (rule 12). Returns how many it placed.
+export async function placeSavedTransactions(
+  db: Database,
+  userId: string,
+  budgetId: string,
+): Promise<number> {
+  const [b] = await db
+    .select({
+      id: budget.id,
+      name: budget.name,
+      baseCurrency: budget.baseCurrency,
+      startDate: budget.startDate,
+      endDate: budget.endDate,
+    })
+    .from(budget)
+    .where(and(eq(budget.id, budgetId), eq(budget.userId, userId), ne(budget.status, "draft")));
+  if (!b) return 0;
+  const covering = await withItems(db, b);
+  if (covering.items.length === 0) return 0;
+  const reversal = aliasedTable(transaction, "reversal");
+  const rows = await db
+    .select()
+    .from(transaction)
+    .where(
+      and(
+        eq(transaction.userId, userId),
+        eq(transaction.status, "confirmed"),
+        inArray(transaction.type, ["income", "expense"]),
+        isNull(transaction.bucketId),
+        isNull(transaction.reversalOfId),
+        gte(transaction.date, b.startDate),
+        lte(transaction.date, b.endDate),
+        not(
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(reversal)
+              .where(eq(reversal.reversalOfId, transaction.id)),
+          ),
+        ),
+      ),
+    )
+    .orderBy(transaction.date, transaction.id);
+  const labels = new Map<string, string | null>();
+  let placed = 0;
+  for (const row of rows) {
+    const key = `${row.type}:${row.payorId ?? ""}:${row.providerId ?? ""}`;
+    if (!labels.has(key)) labels.set(key, await counterpartyCategory(db, row));
+    const outcome = applyRule({ ...row, counterpartyCategory: labels.get(key) ?? null }, covering.items);
+    if (outcome.kind !== "allocate") continue;
+    const placement = await priced(db, row, b.baseCurrency, outcome);
+    if (!placement) continue;
+    const done = await db.transaction(async (tx) => {
+      const current = await lockedRow(tx, userId, row.id);
+      if (!current || changed(row, current)) return false;
+      await tx
+        .update(transaction)
+        .set(allocationSet(placement, "confirmed"))
+        .where(eq(transaction.id, row.id));
+      await tx.delete(allocationSuggestion).where(eq(allocationSuggestion.transactionId, row.id));
+      await refreshReal(tx, [placement.bucketId]);
+      return true;
+    });
+    if (done) placed += 1;
+  }
+  return placed;
 }

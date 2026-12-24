@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -90,9 +91,13 @@ export const category = pgTable(
     name: text("name").notNull(),
     kind: categoryKindEnum("kind").notNull(),
     needsWantsSavings: needsWantsSavingsEnum("needs_wants_savings"),
+    // D-148: the monthly amount the user typed for the category, details included (null: not set, the
+    // category is just its details, as in budgets made before the tree).
+    monthlyAmount: numeric("monthly_amount", { precision: 20, scale: 4 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check("category_monthly_amount_non_negative", sql`coalesce(${table.monthlyAmount}, 0) >= 0`),
     check(
       "category_class_expense_only",
       sql`${table.kind} = 'expense' or ${table.needsWantsSavings} is null`,
@@ -122,13 +127,22 @@ export const budgetItem = pgTable(
     endDate: date("end_date").notNull(),
     payorId: uuid("payor_id").references(() => payor.id, { onDelete: "set null" }),
     providerId: uuid("provider_id").references(() => provider.id, { onDelete: "set null" }),
+    // D-148: the category's own monthly line, the part of its amount not covered by its details. It may be
+    // 0 (details use it all) and stays, so transactions of the category still have somewhere to go.
+    isCategoryLine: boolean("is_category_line").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check("budget_item_amount_positive", sql`${table.amount} > 0`),
+    check(
+      "budget_item_amount_positive",
+      sql`${table.amount} > 0 or (${table.isCategoryLine} and ${table.amount} = 0)`,
+    ),
     check("budget_item_dates_order", sql`${table.endDate} >= ${table.startDate}`),
     check("budget_item_one_counterparty", sql`${table.payorId} is null or ${table.providerId} is null`),
     index("budget_item_category_idx").on(table.categoryId),
+    uniqueIndex("budget_item_one_category_line_uq")
+      .on(table.categoryId)
+      .where(sql`${table.isCategoryLine}`),
   ],
 );
 

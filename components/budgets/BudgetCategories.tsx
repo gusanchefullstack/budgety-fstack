@@ -8,7 +8,6 @@ import { needsWantsSavingsLabels, type CategoryKind } from "@/lib/domain/budgets
 import { sumAmounts } from "@/lib/domain/buckets";
 import { formatDate, type IsoDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/domain/entities";
-import { AddCategoryForm } from "./AddCategoryForm";
 import { BucketTimeline } from "./BucketTimeline";
 import { DeleteCategoryButton } from "./DeleteCategoryButton";
 
@@ -24,11 +23,15 @@ type BudgetCategoriesProps = {
 };
 
 const titles: Record<CategoryKind, { heading: string; noun: string; empty: string }> = {
-  income: { heading: "Incomes", noun: "income", empty: "No income categories yet. Add one, like Salary." },
+  income: {
+    heading: "Incomes",
+    noun: "income",
+    empty: "No income categories yet. Add one in the monthly plan.",
+  },
   expense: {
     heading: "Expenses",
     noun: "expense",
-    empty: "No expense categories yet. Add one, like Housing.",
+    empty: "No expense categories yet. Add one in the monthly plan.",
   },
 };
 
@@ -91,30 +94,37 @@ export function BudgetCategories({
                 <Link
                   href={`/budgets/${budget.id}/items/new?category=${category.id}`}
                   className={buttonVariants({ variant: "ghost", size: "sm" })}
-                  aria-label={`Add item to ${category.name}`}
+                  aria-label={`Add detail to ${category.name}`}
                 >
                   <PlusIcon aria-hidden />
-                  Item
+                  Detail
                 </Link>
                 <DeleteCategoryButton budgetId={budget.id} id={category.id} name={category.name} />
               </span>
             ) : null}
           </header>
           {category.items.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">No items yet.</p>
+            <p className="px-4 py-3 text-sm text-muted-foreground">No details yet.</p>
           ) : (
             <ul className="flex flex-col divide-y" aria-label={`${category.name} items`}>
               {category.items.map((item) => {
+                // D-148: the category's own line holds what its details leave; it follows the plan above.
+                const line = item.isCategoryLine;
+                const label = line
+                  ? category.items.length > 1
+                    ? `Everything else in ${category.name}`
+                    : category.name
+                  : item.name;
                 const narrower = item.startDate !== budget.startDate || item.endDate !== budget.endDate;
                 return (
                   <li key={item.id} className="flex flex-col gap-2 px-4 py-3" data-testid="budget-item">
                     <div className="flex items-start gap-3">
                       <BrandIcon
-                        name={item.counterparty?.name ?? item.name}
+                        name={item.counterparty?.name ?? label}
                         domain={item.counterparty?.domain ?? null}
                       />
                       <div className="flex min-w-0 flex-1 flex-col">
-                        {editable ? (
+                        {editable && !line ? (
                           <Link
                             href={`/budgets/${budget.id}/items/${item.id}`}
                             className="truncate font-medium underline-offset-4 hover:underline"
@@ -122,10 +132,10 @@ export function BudgetCategories({
                             {item.name}
                           </Link>
                         ) : (
-                          <span className="truncate font-medium">{item.name}</span>
+                          <span className="truncate font-medium">{label}</span>
                         )}
                         <span className="text-sm text-muted-foreground">
-                          {describeSchedule(item, locale)}
+                          {line ? "Monthly, from the plan" : describeSchedule(item, locale)}
                           {item.counterparty ? ` · ${item.counterparty.name}` : ""}
                           {narrower
                             ? ` · ${formatDate(item.startDate, locale)} – ${formatDate(item.endDate, locale)}`
@@ -150,7 +160,7 @@ export function BudgetCategories({
                           currency={budget.baseCurrency}
                           locale={locale}
                           today={today}
-                          caption={`Buckets for ${item.name}`}
+                          caption={`Buckets for ${label}`}
                         />
                       </div>
                     </details>
@@ -161,7 +171,6 @@ export function BudgetCategories({
           )}
         </article>
       ))}
-      {editable ? <AddCategoryForm budgetId={budget.id} kind={kind} noun={title.noun} /> : null}
     </section>
   );
 }

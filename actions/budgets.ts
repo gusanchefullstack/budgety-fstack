@@ -9,29 +9,23 @@ import { requireAppUser } from "@/lib/auth/session";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { assistedDraft } from "@/lib/data/assisted";
 import { getDb } from "@/lib/data/db";
-import { NO_HISTORY, readAssistedLines } from "@/lib/domain/assistedBudget";
+import { ASSISTED_MESSAGES } from "@/lib/domain/assistedBudget";
+import { enoughHistory, historyTree, parseTreeForm, STARTER_CATEGORIES } from "@/lib/domain/budgetTree";
+import { placeSavedTransactions } from "@/lib/data/transactions";
 import { buildAutomaticBudget } from "@/lib/agents/buildBudget";
 import {
-  addCategory,
   approveDraft,
   createBudget,
-  type AssistedItemInput,
   deleteBudget,
   deleteCategory,
   deleteItem,
   getBudget,
   saveItem,
+  saveTree,
   updateBudget,
   type SaveBudgetResult,
 } from "@/lib/data/budgets";
-import {
-  budgetFields,
-  categoryFields,
-  itemFields,
-  parseBudgetForm,
-  parseCategoryForm,
-  parseItemForm,
-} from "@/lib/domain/budgetForms";
+import { budgetFields, itemFields, parseBudgetForm, parseItemForm } from "@/lib/domain/budgetForms";
 import { BUDGET_MESSAGES } from "@/lib/domain/budgets";
 import { todayIn } from "@/lib/domain/dates";
 import { isUuid } from "@/lib/domain/ids";
@@ -62,18 +56,24 @@ export async function saveBudgetAction(
 ): Promise<EntityFormState<string>> {
   const { userId, today } = await session();
   const values = formFields(formData, budgetFields);
-  // F-15: the Budget Builder proposes the goal, so Automatic doesn't ask for one.
-  const automatic = !formData.get("id") && formData.get("mode") === "automatic";
-  if (automatic && !values.savingsTarget) values.savingsTarget = "0";
   const rawId = formData.get("id");
   const editing = typeof rawId === "string" && rawId !== "";
   const id = idOf(formData, "id");
   if (editing && !id) return { error: NOT_FOUND, values };
   const db = getDb();
+  // D-149: two ways to start. "From my history" fills the tree from the user's transactions, or, with
+  // little history, asks the Budget Builder (F-15), which proposes the goal itself.
+  const start = editing ? null : formData.get("start") === "history" ? "history" : "empty";
+  const history = start === "history" ? await assistedDraft(db, userId, today) : null;
+  const automatic = start === "history" && !enoughHistory(history);
+  if (automatic && !values.savingsTarget) values.savingsTarget = "0";
   const existing = id ? await getBudget(db, userId, id) : null;
   if (id && !existing) return { error: NOT_FOUND, values };
   const parsed = parseBudgetForm(values, today, existing?.startDate);
   if (!parsed.ok) return { errors: parsed.errors, values };
+  // The amounts from history are in the currency most of it uses.
+  if (history && !automatic && parsed.data.baseCurrency !== history.currency)
+    return { errors: { baseCurrency: [ASSISTED_MESSAGES.currency(history.currency)] }, values };
 
   // AC-15.1: Automatic runs AG-01 and opens its Draft in the editor; AC-15.3 on failure.
   if (automatic) {
@@ -84,28 +84,17 @@ export async function saveBudgetAction(
     redirect(`/budgets/${built.id}`);
   }
 
-  // F-14: an Assisted budget is created with the suggested lines the user kept (AC-14.2).
-  const assisted = !id && formData.get("mode") === "assisted";
-  let lines: AssistedItemInput[] = [];
-  if (assisted) {
-    const draft = await assistedDraft(db, userId, today);
-    if (!draft) return { error: NO_HISTORY, values };
-    const kept = readAssistedLines(formData, draft, parsed.data);
-    if (!kept.ok) return { error: kept.error, values };
-    lines = kept.lines.map(({ line, amount, schedule }) => ({
-      kind: line.kind,
-      category: line.category,
-      name: line.entity.name,
-      payorId: line.entity.kind === "payor" ? line.entity.id : null,
-      providerId: line.entity.kind === "provider" ? line.entity.id : null,
-      amount,
-      schedule,
-    }));
-  }
-
   const result: SaveBudgetResult = id
     ? await updateBudget(db, userId, id, parsed.data, today)
-    : await createBudget(db, userId, parsed.data, lines);
+    : await createBudget(
+        db,
+        userId,
+        parsed.data,
+        [],
+        undefined,
+        history && !automatic ? historyTree(history) : STARTER_CATEGORIES,
+        history && !automatic ? "assisted" : "manual",
+      );
   switch (result.kind) {
     case "overlap":
       return { errors: { startDate: [BUDGET_MESSAGES.overlaps(result.name)] }, values };
@@ -122,8 +111,10 @@ export async function saveBudgetAction(
       if (!id) {
         // D-147: a budget created at the last setup step finishes setup.
         await finishSetupWithBudget(db, userId);
-        captureServerEvent(userId, "budget_created", { mode: assisted ? "assisted" : "manual" });
-        redirect(`/budgets/${result.id}`);
+        captureServerEvent(userId, "budget_created", { mode: history ? "assisted" : "manual" });
+        // D-150: saved transactions dated in the period go into the new budget.
+        const placed = await placeSavedTransactions(db, userId, result.id);
+        redirect(`/budgets/${result.id}${placed > 0 ? `?placed=${placed}` : ""}`);
       }
       return {
         message:
@@ -133,23 +124,6 @@ export async function saveBudgetAction(
         values,
       };
   }
-}
-
-export async function addCategoryAction(
-  _state: EntityFormState<string>,
-  formData: FormData,
-): Promise<EntityFormState<string>> {
-  const { userId, today } = await session();
-  const values = formFields(formData, categoryFields);
-  const budgetId = idOf(formData, "budgetId");
-  if (!budgetId) return { error: NOT_FOUND, values };
-  const parsed = parseCategoryForm(values);
-  if (!parsed.ok) return { errors: parsed.errors, values };
-  const result = await addCategory(getDb(), userId, budgetId, parsed.data, today);
-  if (result.kind === "not_found") return { error: NOT_FOUND, values };
-  if (result.kind === "closed") return { error: CLOSED, values };
-  refresh(budgetId);
-  return {};
 }
 
 // Deleting a category: its items and buckets go; their transactions are unallocated (notice via URL).
@@ -221,7 +195,42 @@ export async function approveDraftAction(_state: DeleteState, formData: FormData
   if (result.kind === "not_found") return { error: NOT_FOUND };
   if (result.kind === "overlap") return { error: BUDGET_MESSAGES.overlaps(result.name) };
   captureServerEvent(userId, "budget_created", { mode: "automatic" });
+  // D-150: an approved draft takes in the saved transactions of its period too.
+  const placed = await placeSavedTransactions(getDb(), userId, id);
   refresh(id);
   revalidatePath("/dashboard");
-  redirect(`/budgets/${id}`);
+  redirect(`/budgets/${id}${placed > 0 ? `?placed=${placed}` : ""}`);
+}
+
+// D-148: S-11 "Plan" saves each category's monthly amount and any new category; then the saved
+// transactions of the period are offered to the new lines (D-150).
+export type TreeState = { errors?: Record<string, string[]>; error?: string; message?: string };
+
+export async function saveTreeAction(_state: TreeState, formData: FormData): Promise<TreeState> {
+  const { userId, today } = await session();
+  const budgetId = idOf(formData, "budgetId");
+  if (!budgetId) return { error: NOT_FOUND };
+  const db = getDb();
+  const budget = await getBudget(db, userId, budgetId);
+  if (!budget) return { error: NOT_FOUND };
+  const raw: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) if (typeof value === "string") raw[key] = value;
+  const parsed = parseTreeForm(
+    raw,
+    budget.categories.map((c) => c.id),
+    budget.baseCurrency,
+  );
+  if (!parsed.ok) return { errors: parsed.errors };
+  const result = await saveTree(db, userId, budgetId, parsed.data, today);
+  if (result.kind === "not_found") return { error: NOT_FOUND };
+  if (result.kind === "closed") return { error: CLOSED };
+  if (result.kind === "invalid") return { errors: { [result.field]: [result.message] } };
+  const placed = budget.status === "draft" ? 0 : await placeSavedTransactions(db, userId, budgetId);
+  refresh(budgetId);
+  const notes = [
+    "Plan saved.",
+    placed > 0 ? BUDGET_MESSAGES.placed(placed) : null,
+    result.unallocated > 0 ? BUDGET_MESSAGES.unallocated(result.unallocated) : null,
+  ];
+  return { message: notes.filter(Boolean).join(" ") };
 }

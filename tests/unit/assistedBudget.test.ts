@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  ASSISTED_MESSAGES,
   inferAssisted,
   inferFrequency,
   monthsOfHistory,
-  readAssistedLines,
   scheduleFor,
   type HistoryRow,
 } from "@/lib/domain/assistedBudget";
@@ -68,63 +66,5 @@ describe("AC-14.1 Assisted suggestion", () => {
     expect(scheduleFor("yearly", "2026-03-20", budget)).toMatchObject({ month: 3, dayOfMonth: 20 });
     expect(scheduleFor("biweekly", "2026-12-25", budget).expectedDate).toBe("2027-01-08");
     expect(scheduleFor("one_time", "2026-06-20", budget).expectedDate).toBe("2027-06-20");
-  });
-});
-
-describe("AC-14.2 the kept lines", () => {
-  const draft = inferAssisted(
-    [
-      row("2026-11-01", "1000", "Landlord"),
-      row("2026-12-01", "1000", "Landlord"),
-      row("2026-06-20", "640", "IKEA"),
-    ],
-    TODAY,
-    "USD",
-  );
-  const budget = { startDate: "2027-01-01", endDate: "2027-12-31", baseCurrency: "USD" };
-  const landlord = draft.recurring[0]!.id;
-  const form = (entries: [string, string][]) => ({
-    get: (k: string) => entries.find(([key]) => key === k)?.[1] ?? null,
-    getAll: (k: string) => entries.filter(([key]) => key === k).map(([, v]) => v),
-  });
-
-  it("reads edits to how often and how much, and ignores lines the server didn't suggest", () => {
-    const result = readAssistedLines(
-      form([
-        ["line", landlord],
-        ["line", "forged"],
-        [`line-frequency-${landlord}`, "yearly"],
-        [`line-amount-${landlord}`, "1200,5"],
-      ]),
-      draft,
-      budget,
-    );
-    expect(result.ok && result.lines.map((l) => [l.line.entity.name, l.frequency, l.amount])).toEqual([
-      ["Landlord", "yearly", "1200.50"],
-    ]);
-  });
-
-  it("refuses no lines, a bad amount, or another base currency", () => {
-    expect(readAssistedLines(form([]), draft, budget)).toEqual({
-      ok: false,
-      error: ASSISTED_MESSAGES.noLines,
-    });
-    expect(
-      readAssistedLines(
-        form([
-          ["line", landlord],
-          [`line-amount-${landlord}`, "0"],
-        ]),
-        draft,
-        budget,
-      ),
-    ).toEqual({
-      ok: false,
-      error: ASSISTED_MESSAGES.amount("Landlord"),
-    });
-    expect(readAssistedLines(form([["line", landlord]]), draft, { ...budget, baseCurrency: "EUR" })).toEqual({
-      ok: false,
-      error: ASSISTED_MESSAGES.currency("USD"),
-    });
   });
 });
