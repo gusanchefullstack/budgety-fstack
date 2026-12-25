@@ -1427,6 +1427,25 @@
             "unit transfers › AC-19.14 covered by a recorded transfer",
             "integration transfers › AC-19.12 re-imports add nothing; AC-19.13 the checking statement later is already recorded"
           ]
+        },
+        {
+          "id": "AC-19.15",
+          "text": "Several files can be chosen or dropped at once. Each is checked, uploaded and read on its own, and gets its own review; one that is refused or can't be read is named and doesn't…",
+          "status": "pass",
+          "tests": [
+            "unit statements › matchAccount: a card is never a bank account at the same bank",
+            "integration p6 › AC-19.15 statements read together share the account, payors and providers; a review left open creates no second ones",
+            "e2e imports.spec › AC-19.15 several files upload together"
+          ]
+        },
+        {
+          "id": "AC-19.16",
+          "text": "Statements of one account can be confirmed in any order. When one is older than the statement that opened the account, its rows are saved as history without moving the balance,…",
+          "status": "pass",
+          "tests": [
+            "integration p6 › AC-19.16 statements confirmed in any order leave the same balance",
+            "integration p6 › AC-19.16 an older CSV still counts in an account that opened without a known balance"
+          ]
         }
       ]
     },

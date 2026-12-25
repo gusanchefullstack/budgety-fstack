@@ -31,7 +31,7 @@ const BACK: Record<string, { href: string; label: string }> = {
   transactions: { href: "/transactions", label: "Transactions" },
 };
 
-// S-20 (F-19, F-20): upload a statement or connect a Plaid Sandbox bank; unfinished imports can be picked up
+// S-20 (F-19, F-20): upload statements or connect a Plaid Sandbox bank; unfinished imports can be picked up
 // again (D-102). Each linked account's transactions arrive as one of those imports.
 export default async function ImportPage({
   searchParams,
@@ -51,7 +51,7 @@ export default async function ImportPage({
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <EntityPageHeader backHref={back.href} backLabel={back.label} title="Import" />
       <p className="-mt-3 text-sm text-muted-foreground">
-        Connect a bank or upload a statement. You review everything before it is added.
+        Connect a bank or upload your statements. You review everything before it is added.
       </p>
       <ImportStepper current="Upload" />
       <StatementUpload
@@ -74,7 +74,7 @@ export default async function ImportPage({
       ) : null}
       <UnfinishedImports imports={unfinished} locale={locale} />
       <p className="text-xs text-muted-foreground">
-        Your file is deleted as soon as it has been read; only the rows you import are kept.{" "}
+        Your files are deleted as soon as they have been read; only the rows you import are kept.{" "}
         <Link href="/settings" className="underline underline-offset-2">
           Privacy settings
         </Link>

@@ -322,6 +322,12 @@ describe("account matching", () => {
     );
     expect(matchAccount({ institution: "Chase", last4: "9999", currency: "USD" }, accounts)).toBeNull();
     expect(matchAccount({ institution: "Chase", last4: null, currency: "GBP" }, accounts)).toBeNull();
+    // A card's statement doesn't go into the bank account at the same bank, or the other way round.
+    const checking = { id: "z", name: "Main", institution: "Zed Bank", currency: "USD", type: "checking" };
+    const zed = { institution: "Zed Bank", last4: "2222", currency: "USD" };
+    expect(matchAccount({ ...zed, kind: "credit_card" }, [checking])).toBeNull();
+    expect(matchAccount({ ...zed, kind: "checking" }, [checking])?.id).toBe("z");
+    expect(matchAccount({ ...zed, kind: "other" }, [checking])?.id).toBe("z");
   });
 
   it("suggests a name for a new account", () => {

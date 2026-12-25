@@ -6,9 +6,16 @@ import type { Database } from "@/lib/data/db";
 import type { Tx } from "@/lib/data/budgets";
 import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
 import type { ImportJob } from "@/db/schema";
-import { confirmTransactions, joinAsTransfer, transferHalves, transfersOn } from "@/lib/data/transactions";
+import {
+  confirmTransactions,
+  joinAsTransfer,
+  shiftBalance,
+  statementStart,
+  transferHalves,
+  transfersOn,
+} from "@/lib/data/transactions";
 import { NO_DETAILS, placeAddress, type BrandDetails } from "@/lib/domain/brandDetails";
-import { normalizeMerchant } from "@/lib/domain/receipts";
+import { matchProvider, normalizeMerchant } from "@/lib/domain/receipts";
 import { addDays, type IsoDate } from "@/lib/domain/dates";
 import { payorCategories, type AccountType, type PayorCategory } from "@/lib/domain/entities";
 import type {
@@ -19,7 +26,7 @@ import type {
   ImportTransaction,
 } from "@/lib/domain/imports";
 import { providerCategories, type ProviderCategory } from "@/lib/domain/providers";
-import { dedupeKey, existingKeys, withOccurrences, type Staged } from "@/lib/domain/statements";
+import { dedupeKey, existingKeys, matchAccount, withOccurrences, type Staged } from "@/lib/domain/statements";
 import {
   looksLikeTransfer,
   pairUp,
@@ -207,13 +214,112 @@ export async function existingKeysFor(
   );
 }
 
+// The user's account a statement belongs to, with the keys it already holds between the statement's dates.
+// `fileKeys` are the statement's own dedupe keys (withOccurrences).
+export async function findImportAccount(
+  db: Database,
+  userId: string,
+  detected: { institution: string | null; last4: string | null; currency: string; kind: AccountType },
+  dates: IsoDate[],
+  fileKeys: string[],
+): Promise<{ match: { id: string; name: string } | null; keys: Set<string> }> {
+  const sorted = [...dates].sort();
+  const from = sorted[0];
+  const to = sorted[sorted.length - 1];
+  if (!from || !to) return { match: null, keys: new Set() };
+  const accounts = await db
+    .select()
+    .from(account)
+    .where(and(eq(account.userId, userId), isNull(account.archivedAt)));
+  const match = matchAccount(detected, accounts);
+  if (match) return { match, keys: await existingKeysFor(db, match.id, from, to) };
+  // Nothing on the file says which account it is (most CSVs): the account that already holds the most
+  // of these rows is the one, so a statement imported twice shows its duplicates (AC-19.3).
+  let found: { match: { id: string; name: string } | null; keys: Set<string> } = {
+    match: null,
+    keys: new Set(),
+  };
+  let best = 0;
+  for (const candidate of accounts.filter((a) => a.currency === detected.currency)) {
+    const have = await existingKeysFor(db, candidate.id, from, to);
+    const overlap = fileKeys.filter((k) => have.has(k)).length;
+    if (overlap > best) {
+      best = overlap;
+      found = { match: candidate, keys: have };
+    }
+  }
+  return found;
+}
+
+// D-153: several statements can wait for review at once, each staged before the others were confirmed. The
+// account and the duplicates are looked up again when a review is opened, so what an earlier one created counts.
+// A linked bank account keeps the match made by its Plaid id.
+async function currentAccount(
+  db: Database,
+  userId: string,
+  source: ImportJob["source"],
+  staged: StagedAccount,
+  txs: TxPayload[],
+): Promise<{ matchId: string | null; keys: Set<string> }> {
+  const dates = txs.map((t) => t.date).sort();
+  if (staged.matchId || source === "plaid") {
+    const keys =
+      staged.matchId && dates.length
+        ? await existingKeysFor(db, staged.matchId, dates[0]!, dates[dates.length - 1]!)
+        : new Set<string>();
+    return { matchId: staged.matchId, keys };
+  }
+  const { match, keys } = await findImportAccount(
+    db,
+    userId,
+    staged,
+    dates,
+    txs.map((t) => t.dedupeKey),
+  );
+  return { matchId: match?.id ?? null, keys };
+}
+
+type Named = { id: string; name: string };
+
+// The user's payors and providers now, to match the staged ones again (D-153).
+async function currentEntities(
+  db: Database | Tx,
+  userId: string,
+): Promise<Record<"payor" | "provider", Named[]>> {
+  const payors = await db
+    .select({ id: payor.id, name: payor.name })
+    .from(payor)
+    .where(and(eq(payor.userId, userId), isNull(payor.archivedAt)));
+  const providers = await db
+    .select({ id: provider.id, name: provider.name })
+    .from(provider)
+    .where(and(eq(provider.userId, userId), isNull(provider.archivedAt)));
+  return { payor: payors, provider: providers };
+}
+
+const FAILED_SHOWN_MS = 24 * 60 * 60 * 1000;
+
+// Imports still being read or waiting for review, plus the statements of the last day that couldn't be read:
+// when several were uploaded together, a failed one must not just disappear (AC-19.7).
 export async function listUnfinishedImports(db: Database, userId: string): Promise<ImportSummary[]> {
   const jobs = await db
     .select()
     .from(importJob)
-    .where(and(eq(importJob.userId, userId), inArray(importJob.status, ["extracting", "review"])))
+    .where(
+      and(
+        eq(importJob.userId, userId),
+        or(
+          inArray(importJob.status, ["extracting", "review"]),
+          and(
+            eq(importJob.status, "failed"),
+            eq(importJob.source, "statement"),
+            gte(importJob.createdAt, new Date(Date.now() - FAILED_SHOWN_MS)),
+          ),
+        ),
+      ),
+    )
     .orderBy(desc(importJob.createdAt))
-    .limit(20);
+    .limit(50);
   return jobs.map(summaryOf);
 }
 
@@ -280,8 +386,20 @@ export async function getImportReview(
     .from(importRow)
     .where(eq(importRow.importJobId, id))
     .orderBy(asc(importRow.kind), asc(importRow.position));
-  const staged = rows.find((r) => r.kind === "account")?.payload as StagedAccount | undefined;
-  if (!staged) return base;
+  const stored = rows.find((r) => r.kind === "account")?.payload as StagedAccount | undefined;
+  if (!stored) return base;
+  const txRows = rows.filter((r) => r.kind === "transaction");
+  const [{ matchId, keys }, known] = await Promise.all([
+    currentAccount(
+      db,
+      userId,
+      job.source,
+      stored,
+      txRows.map((r) => r.payload as TxPayload),
+    ),
+    currentEntities(db, userId),
+  ]);
+  const staged = { ...stored, matchId };
   const options = await db
     .select({ id: account.id, name: account.name })
     .from(account)
@@ -292,33 +410,33 @@ export async function getImportReview(
   const idByKey = new Map(entityRows.map((r) => [(r.payload as EntityPayload).key, r.id]));
   const entities: ImportEntity[] = entityRows.map((r) => {
     const p = r.payload as EntityPayload;
+    const kind = r.kind as "payor" | "provider";
+    const now = p.matchId ? null : matchProvider(p.name, known[kind]);
     return {
       id: r.id,
-      kind: r.kind as "payor" | "provider",
+      kind,
       name: p.name,
       category: p.category as PayorCategory | ProviderCategory,
-      match: p.matchId ? { id: p.matchId, name: p.matchName ?? p.name } : null,
+      match: p.matchId ? { id: p.matchId, name: p.matchName ?? p.name } : now,
       transactionCount: p.count,
       details: p.details ?? null,
     };
   });
-  const transactions: ImportTransaction[] = rows
-    .filter((r) => r.kind === "transaction")
-    .map((r) => {
-      const p = r.payload as TxPayload;
-      return {
-        id: r.id,
-        date: p.date,
-        description: p.description,
-        amount: dec(p.cents),
-        direction: p.cents > 0 ? "in" : "out",
-        entityId: p.entityKey ? (idByKey.get(p.entityKey) ?? null) : null,
-        duplicate: r.duplicate,
-        transfer: null,
-        recorded: false,
-        blocked: null,
-      };
-    });
+  const transactions: ImportTransaction[] = txRows.map((r) => {
+    const p = r.payload as TxPayload;
+    return {
+      id: r.id,
+      date: p.date,
+      description: p.description,
+      amount: dec(p.cents),
+      direction: p.cents > 0 ? "in" : "out",
+      entityId: p.entityKey ? (idByKey.get(p.entityKey) ?? null) : null,
+      duplicate: r.duplicate || keys.has(p.dedupeKey),
+      transfer: null,
+      recorded: false,
+      blocked: null,
+    };
+  });
   await offerTransfers(db, userId, transactions, rows, staged);
   const transferAccounts = await db
     .select({ id: account.id, name: account.name })
@@ -522,7 +640,9 @@ export async function confirmImport(
         .where(and(eq(account.id, accountId), isNull(account.plaidAccountId)));
     }
 
-    // Entity key → payor/provider id: matched ones (still the user's and not archived) or newly created.
+    // Entity key → payor/provider id: matched ones (still the user's and not archived) or newly created. One
+    // that another import created since this was staged is used, not created again (D-153).
+    const known = await currentEntities(tx, userId);
     const linkByKey = new Map<string, { payorId: string | null; providerId: string | null }>();
     for (const row of entityRows.values()) {
       const p = row.payload as EntityPayload;
@@ -538,11 +658,16 @@ export async function confirmImport(
       } else {
         const choice = createById.get(row.id);
         const name = choice?.name.trim().slice(0, 100);
-        if (choice && name) {
+        const target = name ? normalizeMerchant(name) : "";
+        const same = name
+          ? known[kind].find((e) => target !== "" && normalizeMerchant(e.name) === target)
+          : matchProvider(p.name, known[kind]);
+        if (same) entityId = same.id;
+        else if (choice && name) {
           // Renamed to someone else: the suggested country and city were for the old name.
-          const same = normalizeMerchant(name) === normalizeMerchant(p.name);
-          const details = (same && p.details) || NO_DETAILS;
-          const detailsCheckedAt = same && p.detailsChecked ? new Date() : null;
+          const kept = normalizeMerchant(name) === normalizeMerchant(p.name);
+          const details = (kept && p.details) || NO_DETAILS;
+          const detailsCheckedAt = kept && p.detailsChecked ? new Date() : null;
           const domain = choice.domain === undefined ? details.domain : choice.domain;
           if (kind === "payor") {
             const [c] = await tx
@@ -583,6 +708,13 @@ export async function confirmImport(
     }
 
     const keys = withOccurrences(keep.map((r) => dedupeKey(r.date, r.cents, r.description)));
+    // D-154: a statement older than the one that opened the account. Its rows are already in the opening
+    // balance, so what they move is taken back. A row on the start day itself is older too: the opening
+    // statement would have had it.
+    const start = target && source === "statement" ? await statementStart(tx, accountId) : null;
+    const older = start !== null && keep.some((r) => r.date < start);
+    const inOpening = (date: IsoDate) => older && date <= start;
+    let alreadyIn = 0;
     // D-144: a row joined with its saved half isn't added; the join moves this account's balance.
     let joined = 0;
     const toInsert: { row: (typeof keep)[number]; key: string }[] = [];
@@ -596,9 +728,10 @@ export async function confirmImport(
           currency: staged.currency,
           cents: r.cents,
         }))
-      )
+      ) {
         joined += 1;
-      else toInsert.push({ row: r, key: keys[i]! });
+        if (inOpening(r.date)) alreadyIn += r.cents;
+      } else toInsert.push({ row: r, key: keys[i]! });
     }
     let asTransfer = 0;
     const values = toInsert.map(({ row: r, key }) => {
@@ -653,9 +786,20 @@ export async function confirmImport(
         .values(chunk)
         // Either unique index: the same row in the account, or a Plaid transaction already imported.
         .onConflictDoNothing()
-        .returning({ id: transaction.id });
+        .returning({
+          id: transaction.id,
+          date: transaction.date,
+          type: transaction.type,
+          accountId: transaction.accountId,
+          amount: transaction.accountAmount,
+        });
       ids.push(...out.map((o) => o.id));
+      for (const o of out) {
+        const into = o.type === "income" || (o.type === "transfer" && o.accountId !== accountId);
+        if (inOpening(o.date)) alreadyIn += Math.round(Number(o.amount) * 100) * (into ? 1 : -1);
+      }
     }
+    await shiftBalance(tx, accountId, -alreadyIn);
     await tx.delete(importRow).where(eq(importRow.importJobId, id));
     await tx
       .update(importJob)
