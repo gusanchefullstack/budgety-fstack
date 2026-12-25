@@ -7,7 +7,13 @@ import { account, payor, provider } from "@/db/schema";
 import { AGENT_NAME, documentExtractor, type AgentUsage } from "@/lib/agents/documentExtractor";
 import { captureServerEvent } from "@/lib/analytics/server";
 import type { Database } from "@/lib/data/db";
-import { clearImportFile, existingKeysFor, failImport, getImportJob, saveStaging } from "@/lib/data/imports";
+import {
+  clearImportFile,
+  failImport,
+  findImportAccount,
+  getImportJob,
+  saveStaging,
+} from "@/lib/data/imports";
 import { addToAppCounter, getAppCounter, writeAgentLog } from "@/lib/data/usage";
 import { AI_PAUSED_MESSAGE, aiSpendKey, costUsd, isOverCap, monthlyCapUsd } from "@/lib/domain/aiBudget";
 import { findBrandDetails } from "@/lib/agents/brandDetails";
@@ -19,7 +25,6 @@ import {
   cleanStatement,
   decodeText,
   dedupeKey,
-  matchAccount,
   mergeChunks,
   newEntityItems,
   pageChunks,
@@ -279,11 +284,15 @@ export async function runImport(
       last4: extracted.account?.last4 ?? null,
       currency: currency ?? (await defaultCurrency(db, userId)),
     };
-    const [accounts, payors, providers] = await Promise.all([
-      db
-        .select()
-        .from(account)
-        .where(and(eq(account.userId, userId), isNull(account.archivedAt))),
+    const kindOfAccount = extracted.account?.kind ?? "other";
+    const [{ match, keys }, payors, providers] = await Promise.all([
+      findImportAccount(
+        db,
+        userId,
+        { ...detected, kind: kindOfAccount },
+        extracted.rows.map((r) => r.date),
+        withOccurrences(extracted.rows.map((r) => dedupeKey(r.date, r.cents, r.description))),
+      ),
       db
         .select({ id: payor.id, name: payor.name })
         .from(payor)
@@ -293,33 +302,13 @@ export async function runImport(
         .from(provider)
         .where(and(eq(provider.userId, userId), isNull(provider.archivedAt))),
     ]);
-    const dates = extracted.rows.map((r) => r.date).sort();
-    const from = dates[0]!;
-    const to = dates[dates.length - 1]!;
-    let match = matchAccount(detected, accounts);
-    let keys = match ? await existingKeysFor(db, match.id, from, to) : new Set<string>();
-    // Nothing on the file says which account it is (most CSVs): the account that already holds the most
-    // of these rows is the one, so a statement imported twice shows its duplicates (AC-19.3).
-    if (!match) {
-      const fileKeys = withOccurrences(extracted.rows.map((r) => dedupeKey(r.date, r.cents, r.description)));
-      let best = 0;
-      for (const candidate of accounts.filter((a) => a.currency === detected.currency)) {
-        const have = await existingKeysFor(db, candidate.id, from, to);
-        const overlap = fileKeys.filter((k) => have.has(k)).length;
-        if (overlap > best) {
-          best = overlap;
-          match = candidate;
-          keys = have;
-        }
-      }
-    }
     const result = stage(extracted, { uploadDate, payors, providers, existingKeys: keys });
     const country = await addDetails(db, userId, runId, result, match ? null : detected.institution);
     await saveStaging(db, jobId, {
       account: {
         ...detected,
         country,
-        kind: extracted.account?.kind ?? "other",
+        kind: kindOfAccount,
         suggestedName: suggestedAccountName(detected, job.fileName),
         matchId: match?.id ?? null,
         openingCents: extracted.openingCents,

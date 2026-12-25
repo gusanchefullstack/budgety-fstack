@@ -209,6 +209,98 @@ describe("P6 statement import", () => {
     expect(await db.select().from(transaction).where(eq(transaction.userId, owner))).toHaveLength(3);
   });
 
+  // Two statements of one account, read before either is confirmed; they overlap on 12-02.
+  async function stagedPair(owner: string): Promise<[string, string]> {
+    const row = (date: string, amount: string, name: string) => ({
+      date,
+      amount,
+      description: name.toUpperCase(),
+      counterparty: name,
+      category: null,
+    });
+    const statement = (openingBalance: string | null, transactions: object[]) =>
+      pdfWith({
+        account: { institution: "Northwind Bank", last4: "4821", currency: "USD", kind: "checking" },
+        openingBalance,
+        closingBalance: null,
+        transactions,
+      });
+    const a = await upload(
+      owner,
+      "a.pdf",
+      statement("100.00", [
+        row("2026-12-01", "500.00", "Acme Payroll"),
+        row("2026-12-02", "-20.00", "City Power"),
+      ]),
+    );
+    const b = await upload(
+      owner,
+      "b.pdf",
+      statement("580.00", [
+        row("2026-12-02", "-20.00", "City Power"),
+        row("2026-12-09", "-30.00", "City Power"),
+        row("2026-12-10", "500.00", "Acme Payroll"),
+      ]),
+    );
+    await Promise.all([runImport(db, owner, a, TODAY), runImport(db, owner, b, TODAY)]);
+    return [a, b];
+  }
+  // What the review form sends when nothing is changed.
+  const defaults = (review: NonNullable<Awaited<ReturnType<typeof imports.getImportReview>>>) => ({
+    account: review.account!.match
+      ? { kind: "existing" as const, id: review.account!.match.id }
+      : { kind: "new" as const, name: review.account!.suggestedName },
+    transactionIds: review.transactions.filter((t) => !t.duplicate).map((t) => t.id),
+    create: review.entities
+      .filter((e) => !e.match)
+      .map((e) => ({ id: e.id, name: e.name, category: "other" })),
+  });
+
+  it("AC-19.15 statements read together share the account, payors and providers of the one confirmed first", async () => {
+    const owner = await user();
+    const [a, b] = await stagedPair(owner);
+    const stale = (await imports.getImportReview(db, owner, b))!;
+    expect(stale.account?.match).toBeNull();
+    await imports.confirmImport(db, owner, a, defaults((await imports.getImportReview(db, owner, a))!));
+
+    const review = (await imports.getImportReview(db, owner, b))!;
+    const [acct] = await db.select().from(account).where(eq(account.userId, owner));
+    expect(review.account?.match?.id).toBe(acct!.id);
+    expect(review.transactions.map((t) => t.duplicate)).toEqual([true, false, false]);
+    expect(review.entities.every((e) => e.match)).toBe(true);
+    expect(await imports.confirmImport(db, owner, b, defaults(review))).toEqual({
+      kind: "ok",
+      imported: 2,
+      skipped: 0,
+    });
+
+    const accounts = await db.select().from(account).where(eq(account.userId, owner));
+    expect(accounts.map((x) => Number(x.balance))).toEqual([1050]);
+    expect(await db.select().from(payor).where(eq(payor.userId, owner))).toHaveLength(1);
+    expect(await db.select().from(provider).where(eq(provider.userId, owner))).toHaveLength(1);
+    const rows = await db.select().from(transaction).where(eq(transaction.userId, owner));
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.payorId || r.providerId)).toBe(true);
+  });
+
+  it("AC-19.15 a review left open while another was confirmed creates no second payor, provider or row", async () => {
+    const owner = await user();
+    const [a, b] = await stagedPair(owner);
+    const stale = (await imports.getImportReview(db, owner, b))!;
+    await imports.confirmImport(db, owner, a, defaults((await imports.getImportReview(db, owner, a))!));
+    const [acct] = await db.select().from(account).where(eq(account.userId, owner));
+    const result = await imports.confirmImport(db, owner, b, {
+      ...defaults(stale),
+      account: { kind: "existing", id: acct!.id },
+    });
+    expect(result).toEqual({ kind: "ok", imported: 2, skipped: 1 });
+    expect(await db.select().from(payor).where(eq(payor.userId, owner))).toHaveLength(1);
+    expect(await db.select().from(provider).where(eq(provider.userId, owner))).toHaveLength(1);
+    const rows = await db.select().from(transaction).where(eq(transaction.userId, owner));
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.payorId || r.providerId)).toBe(true);
+  });
+
   it("AC-19.7 a file that can't be read fails without creating anything", async () => {
     const owner = await user();
     const id = await upload(owner, "bad.pdf", new TextEncoder().encode("%PDF-1.4 [simulate-failure]"));
@@ -216,6 +308,8 @@ describe("P6 statement import", () => {
     const review = await imports.getImportReview(db, owner, id);
     expect(review?.status).toBe("failed");
     expect(review?.error).toBe("We couldn't read this file");
+    // It stays in the list for a day, so it doesn't vanish from several uploaded together.
+    expect((await imports.listUnfinishedImports(db, owner)).map((i) => i.status)).toEqual(["failed"]);
     expect(await db.select().from(transaction).where(eq(transaction.userId, owner))).toHaveLength(0);
 
     const notPdf = await upload(owner, "fake.pdf", "just text");

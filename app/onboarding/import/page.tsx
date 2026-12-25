@@ -41,7 +41,7 @@ export default async function SetupImportPage(): Promise<ReactNode> {
     <SetupStep
       step="import"
       title="Start from your statements"
-      description="Upload a bank or card statement (PDF, CSV or XLSX). Budgety reads the account, who paid you, whom you paid and the transactions, and you review everything before it is added. Import as many as you like, or skip and add things by hand."
+      description="Upload your bank and card statements (PDF, CSV or XLSX), several at once if you like. Budgety reads the accounts, who paid you, whom you paid and the transactions, and you review everything before it is added. Or skip and add things by hand."
       continueLabel={imported ? "Continue" : "Skip, I'll add them by hand"}
       skips={!imported}
     >
@@ -83,7 +83,7 @@ export default async function SetupImportPage(): Promise<ReactNode> {
       ) : null}
       <UnfinishedImports imports={unfinished} locale={locale} />
       <p className="text-xs text-muted-foreground">
-        Your file is deleted as soon as it has been read; only the rows you import are kept.{" "}
+        Your files are deleted as soon as they have been read; only the rows you import are kept.{" "}
         <Link href="/settings" className="underline underline-offset-2">
           Privacy settings
         </Link>

@@ -209,6 +209,61 @@ test.describe("P6 statement import", () => {
     expect(Number(acct!.balance)).toBeCloseTo(2500 - 80.25 - 12.4);
   });
 
+  test("AC-19.15 several files upload together: each gets its review, and a bad one doesn't stop the rest", async ({
+    page,
+  }) => {
+    const user = await onboardedUser(page, "imp-many");
+    const userId = await userIdByEmail(user.email);
+    const csv = (rows: string[]) => Buffer.from(["Date,Description,Amount", ...rows].join("\n"));
+    const payroll = `${day(20)},ACME PAYROLL,3000.00`;
+    await page.goto("/import");
+    await expect(page.locator("section[data-ready]")).toBeVisible();
+    await page.getByLabel("Statement file").setInputFiles([
+      { name: "first.csv", mimeType: "text/csv", buffer: csv([payroll, `${day(12)},CITY POWER,-80.00`]) },
+      { name: "second.csv", mimeType: "text/csv", buffer: csv([payroll, `${day(3)},CITY POWER,-82.00`]) },
+      { name: "notes.docx", mimeType: "application/octet-stream", buffer: Buffer.from("x") },
+      {
+        name: "broken.pdf",
+        mimeType: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4 [simulate-failure]"),
+      },
+    ]);
+    const chosen = page.getByRole("list", { name: "Chosen files" });
+    await expect(page.getByText(/^3 of 4 files uploaded\./)).toBeVisible({ timeout: 30_000 });
+    await expect(chosen.getByRole("listitem").filter({ hasText: "notes.docx" })).toContainText(
+      "Upload a pdf, csv or xlsx up to 10 MB",
+    );
+    await expect(page).toHaveURL(/\/import$/);
+
+    // The list follows the reading without a reload.
+    const unfinished = page.getByRole("region", { name: "Unfinished imports" });
+    await expect(unfinished.getByText("Ready to review")).toHaveCount(2, { timeout: 30_000 });
+    await expect(unfinished.getByRole("link", { name: /broken\.pdf/ })).toContainText("Couldn't be read");
+    await expectNoAxeViolations(page);
+    await expectFitsWidth(page);
+
+    await unfinished.getByRole("link", { name: /first\.csv/ }).click();
+    await page.getByLabel("Account name").fill("Checking");
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "2 transactions imported" })).toBeVisible();
+
+    // The second was read before the first was confirmed, and still finds its account, payor and duplicate.
+    await page.getByRole("link", { name: "Review next" }).click();
+    await expect(page.getByRole("heading", { name: "second.csv" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Checking/ })).toBeChecked();
+    await expect(page.getByText("Duplicate", { exact: true })).toHaveCount(1);
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "1 transaction imported" })).toBeVisible();
+    const totals = await query<{ accounts: string; payors: string; providers: string; rows: string }>(
+      `select (select count(*) from account where user_id = $1) as accounts,
+              (select count(*) from payor where user_id = $1) as payors,
+              (select count(*) from provider where user_id = $1) as providers,
+              (select count(*) from transaction where user_id = $1) as rows`,
+      [userId],
+    );
+    expect(Object.values(totals[0]!).map(Number)).toEqual([1, 1, 1, 3]);
+  });
+
   test("AC-19.7 a file that can't be read shows the failure and creates nothing", async ({ page }) => {
     await onboardedUser(page, "imp-fail");
     await uploadFile(page, "broken.pdf", "%PDF-1.4 [simulate-failure]", "application/pdf");

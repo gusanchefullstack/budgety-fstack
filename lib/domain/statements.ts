@@ -619,9 +619,10 @@ export function cutoffDate(uploadDate: IsoDate): IsoDate {
 type AccountLike = { id: string; name: string; institution: string; currency: string; type: string };
 
 // An existing account matches when the currency is the same and either its name carries the last 4 digits
-// or it is the only account at that institution in that currency.
+// or it is the only account at that institution in that currency. A card is never a bank account at the same
+// bank (`kind`, when both are known): statements of both are often uploaded together.
 export function matchAccount(
-  detected: { institution: string | null; last4: string | null; currency: string },
+  detected: { institution: string | null; last4: string | null; currency: string; kind?: AccountType },
   accounts: AccountLike[],
 ): AccountLike | null {
   const same = accounts.filter((a) => a.currency === detected.currency);
@@ -636,6 +637,8 @@ export function matchAccount(
   const only = byInstitution[0]!;
   // A different card or account at the same bank isn't this one.
   if (detected.last4 && /\d{4}/.test(only.name) && !only.name.includes(detected.last4)) return null;
+  const known = detected.kind && detected.kind !== "other" && only.type !== "other";
+  if (known && (detected.kind === "credit_card") !== (only.type === "credit_card")) return null;
   return only;
 }
 

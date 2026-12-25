@@ -13,7 +13,7 @@ import { PAYOR_CATEGORY_LABELS, payorCategories } from "@/lib/domain/entities";
 import { CATEGORY_LABELS, providerCategories } from "@/lib/domain/providers";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/data/db";
-import { getImportReview } from "@/lib/data/imports";
+import { getImportReview, listUnfinishedImports } from "@/lib/data/imports";
 import { isUuid } from "@/lib/domain/ids";
 import { isOnboarding } from "@/lib/domain/onboarding";
 
@@ -74,6 +74,9 @@ export default async function ImportReviewPage({
     );
 
   if (review.status === "done") {
+    // D-153: when several were uploaded together, the next one waiting, in the order they were uploaded.
+    const waiting = (await listUnfinishedImports(getDb(), user.id)).filter((i) => i.status === "review");
+    const next = waiting.at(-1);
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         {header}
@@ -106,13 +109,29 @@ export default async function ImportReviewPage({
               Those that match a budget item were allocated. The rest wait in Needs review.
             </p>
           )}
+          {next ? (
+            <p className="text-sm">
+              {waiting.length} more {waiting.length === 1 ? "import is" : "imports are"} ready to review.
+            </p>
+          ) : null}
           <div className="flex flex-wrap justify-center gap-2">
+            {next ? (
+              <Link href={`/import/${next.id}`} className={buttonVariants({ variant: "default" })}>
+                Review next
+              </Link>
+            ) : null}
             {inSetup ? (
-              <Link href="/onboarding/import" className={buttonVariants({ variant: "default" })}>
+              <Link
+                href="/onboarding/import"
+                className={buttonVariants({ variant: next ? "outline" : "default" })}
+              >
                 Back to setup
               </Link>
             ) : (
-              <Link href="/transactions?tab=review" className={buttonVariants({ variant: "default" })}>
+              <Link
+                href="/transactions?tab=review"
+                className={buttonVariants({ variant: next ? "outline" : "default" })}
+              >
                 Go to Needs review
               </Link>
             )}

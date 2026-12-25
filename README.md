@@ -55,7 +55,7 @@ Keeping a budget like that by hand is tedious, so AI does the repetitive part: r
 
 **Record**
 
-- Import PDF, CSV and XLSX statements up to 10 MB. You review the accounts, transactions and duplicates found before anything is saved.
+- Import PDF, CSV and XLSX statements up to 10 MB each, several at once. You review the accounts, transactions and duplicates found before anything is saved.
 - Card payments and moves between your accounts are recognised when importing: the second statement joins the payment already saved into one transfer, so it isn't counted as income and expense.
 - Scan a receipt from a photo, or enter transactions by hand.
 - Connect up to five banks through Plaid. This uses Plaid's Sandbox, so only its test banks work.
