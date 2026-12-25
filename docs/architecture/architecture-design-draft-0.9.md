@@ -144,8 +144,7 @@ sequenceDiagram
   participant RI as lib/imports/runImport
   participant AG as AG-07 Extractor (eve)
   participant DB as Postgres
-  U->>UI: choose one or more files (pdf/csv/xlsx ≤ 10 MB each)
-  Note over UI,RI: per file, 3 uploads at a time; one import and one run each (D-153)
+  U->>UI: choose file (pdf/csv/xlsx ≤ 10 MB)
   UI->>RH: request upload token (rate limit)
   RH-->>UI: client token
   UI->>B: upload (progress shown, 2 min limit)

@@ -11,7 +11,7 @@ An AI-assisted budgeting app for one person's money, across countries and curren
 
 <!-- fstack:status -->
 
-**Status (2026-12-22):** 28 of 28 features complete · 165 of 165 acceptance criteria verified by tests · 642 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
+**Status (2026-12-25):** 28 of 28 features complete · 167 of 167 acceptance criteria verified by tests · 645 automated tests passing. Details: [progress page](docs/build/build-dashboard.html) (download it and open it in a browser), [build log](docs/build/build-log.md).
 
 <!-- /fstack:status -->
 
@@ -80,9 +80,9 @@ It also has Google and email sign-in, light and dark themes, a mobile layout, a 
 ## How it works
 
 1. **Sign up** and tell Budgety where you live, so it can set your timezone.
-2. **Import a statement**, the first setup step. Code reads CSV and XLSX files, and the AI only says what each column means. For PDFs, the AI reads the pages.
-3. **Review.** Possible duplicates are left out, and you can correct accounts, payors and providers before you confirm.
-4. **Check your accounts, payors and providers**, the next setup steps, and add any the statement didn't show.
+2. **Import your statements**, the first setup step, several at once if you like. Code reads CSV and XLSX files, and the AI only says what each column means. For PDFs, the AI reads the pages.
+3. **Review each one**, in any order. Possible duplicates are left out, and you can correct accounts, payors and providers before you confirm.
+4. **Check your accounts, payors and providers**, the next setup steps, and add any the statements didn't show.
 5. **Create a budget** for the period you choose, with a savings goal, from your history or empty. Put a monthly amount in each category; details such as rent on the first of every month are optional and part of that amount.
 6. **Allocate.** Transactions that clearly match an expected payment are assigned to it. The rest wait in "Needs review" with a suggestion to approve or change.
 7. **Follow the result** on the dashboard, in the reports and in the weekly analysis.
@@ -192,7 +192,7 @@ flowchart LR
 
 <!-- /fstack:diagram -->
 
-The [architecture document](docs/architecture/architecture-design-draft-0.9.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
+The [architecture document](docs/architecture/architecture-design-draft-0.10.md) has the data model, the main sequences, security, costs and risks. The reasons behind each choice are in the [decisions log](docs/decisions.md).
 
 <a id="deployment"></a>
 
@@ -318,16 +318,16 @@ Names only; [.env.example](.env.example) has the same list. "Real services" mean
 
 ## API Reference
 
-Budgety has no public API. Forms use Server Actions (`actions/`), and these routes serve the app's own pages. All of them need the session cookie, except sign-in itself and the daily job.
+Budgety has no public API. Forms use Server Actions (`actions/`), and these routes serve the app's own pages. All of them need the session cookie, except sign-in itself and the daily job: without it, the request is redirected to the login page (`307`).
 
-| Route                                             | Purpose                                                                                 | Errors                                           |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `GET /api/reports/{report}/pdf?budget=&from=&to=` | Downloads a report (`r1` to `r7`) as a PDF. The filters are optional.                   | `401` signed out, `404` unknown report or budget |
-| `POST /api/uploads/statement`                     | Signs a direct upload of a PDF, CSV or XLSX file, up to 10 MB, to the user's own folder | `401` signed out, `400` refused                  |
-| `POST /api/uploads/receipt`                       | The same for a JPG, PNG, WebP or HEIC photo, up to 10 MB                                | `401` signed out, `400` refused                  |
-| `GET /api/avatar`                                 | The signed-in user's photo                                                              | `401` signed out, `404` no photo                 |
-| `GET`, `POST /api/auth/*`                         | Sign-in, sign-up, password reset and sessions, handled by Neon Auth                     | Set by Neon Auth                                 |
-| `/api/jobs/dispatch`                              | The daily job. Vercel Schedules calls it directly; it has no public address.            | Not reachable                                    |
+| Route                                             | Purpose                                                                                 | Errors                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------ |
+| `GET /api/reports/{report}/pdf?budget=&from=&to=` | Downloads a report (`r1` to `r7`) as a PDF. The filters are optional.                   | `404` unknown report or budget |
+| `POST /api/uploads/statement`                     | Signs a direct upload of a PDF, CSV or XLSX file, up to 10 MB, to the user's own folder | `400` refused                  |
+| `POST /api/uploads/receipt`                       | The same for a JPG, PNG, WebP or HEIC photo, up to 10 MB                                | `400` refused                  |
+| `GET /api/avatar`                                 | The signed-in user's photo                                                              | `404` no photo                 |
+| `GET`, `POST /api/auth/*`                         | Sign-in, sign-up, password reset and sessions, handled by Neon Auth                     | Set by Neon Auth               |
+| `/api/jobs/dispatch`                              | The daily job. Vercel Schedules calls it directly; it has no public address.            | Not reachable                  |
 
 <a id="project-structure"></a>
 
@@ -376,7 +376,7 @@ This is a personal project, but issues and pull requests are welcome.
 | `pnpm test:e2e`         | Full journeys on desktop and mobile, with accessibility checks (Playwright, axe)  |
 | `pnpm test:smoke`       | A short check of a deployed site: `PLAYWRIGHT_BASE_URL=https://… pnpm test:smoke` |
 
-Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.7.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
+Tests never call Claude or any other vendor. Each acceptance criterion in the [spec](docs/specs/specs-draft-0.8.md) is linked to the tests that prove it in the [build log](docs/build/build-log.md#test-traceability).
 
 <a id="roadmap"></a>
 
@@ -393,8 +393,9 @@ Tests never call Claude or any other vendor. Each acceptance criterion in the [s
 - [x] Automatic clean-up of old AI logs and results
 - [x] First-login setup: statements, accounts, payors, providers, then the budget
 - [x] Tree-style budgets: a monthly amount per category, started from your history
+- [x] Several statements uploaded at once and confirmed in any order
 
-The [architecture document](docs/architecture/architecture-design-draft-0.9.md#111-planned-not-in-place) has the full list of gaps.
+The [architecture document](docs/architecture/architecture-design-draft-0.10.md#111-planned-not-in-place) has the full list of gaps.
 
 <a id="what-i-learned"></a>
 
@@ -405,6 +406,7 @@ The [architecture document](docs/architecture/architecture-design-draft-0.9.md#1
 - **Browser keys don't work on the server.** Google refuses a key restricted by website when a server uses it, and the app was hiding the real error. The fix was two keys with different restrictions, and logging Google's own message.
 - **Check platform limits before choosing an architecture.** Five agents as separate services need at least 9 functions and the app 4, above the 12 allowed on Vercel's free plan. The first deployment was refused.
 - **Put the important rules in the database.** Overlapping budgets are refused by a Postgres exclusion constraint, and allocated transactions are protected by a trigger, so two simultaneous requests can't get around them.
+- **Work done in parallel goes out of date.** Statements uploaded together are read before any of them is confirmed, so each one saw no account, payor or provider yet and would have created its own. The matches saved while reading are now only a first guess, checked again when you open and confirm the review.
 - **Fakes still make AI features testable.** Every vendor has a deterministic stand-in, so the whole suite runs without spending money on AI. The real services need their own check by hand.
 
 Useful reading: [Next.js Content Security Policy](https://nextjs.org/docs/app/guides/content-security-policy), [Postgres exclusion constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION), [Neon branching](https://neon.com/docs/introduction/branching).
