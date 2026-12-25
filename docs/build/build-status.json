@@ -1,9 +1,9 @@
 {
   "project": "Budgety",
-  "updated": "2026-12-22",
+  "updated": "2026-12-25",
   "sources": {
-    "specs": "specs-draft-0.7",
-    "architecture": "architecture-design-draft-0.9",
+    "specs": "specs-draft-0.8",
+    "architecture": "architecture-design-draft-0.10",
     "design": "no Figma design (D-048)"
   },
   "artifact": {
@@ -1295,7 +1295,7 @@
       "name": "Statement import (pdf/csv/xlsx) with review of candidate entities",
       "phase": "P6",
       "status": "done",
-      "note": "Done; CI green on PR #6",
+      "note": "Several files at once since PR #31",
       "criteria": [
         {
           "id": "AC-19.1",
@@ -1836,15 +1836,15 @@
     }
   ],
   "tests": {
-    "last_run": "2026-12-22",
-    "where": "local on branch tree-budget",
+    "last_run": "2026-12-25",
+    "where": "GitHub Actions on PR #31",
     "suites": [
       {
         "kind": "unit",
-        "passed": 323,
+        "passed": 320,
         "failed": 0,
         "skipped": 0,
-        "coverage": "lib/domain 98.4% lines (gate ≥ 80%)"
+        "coverage": "lib/domain 98.2% lines (gate ≥ 80%)"
       },
       {
         "kind": "component",
@@ -1855,14 +1855,14 @@
       },
       {
         "kind": "integration",
-        "passed": 136,
+        "passed": 140,
         "failed": 0,
         "skipped": 0,
         "coverage": null
       },
       {
         "kind": "e2e",
-        "passed": 180,
+        "passed": 182,
         "failed": 0,
         "skipped": 6,
         "coverage": null
@@ -2252,17 +2252,17 @@
     },
     {
       "id": "D-148",
-      "text": "Tree budget: one monthly amount per category, detail optional (planned)",
+      "text": "Tree budget: one monthly amount per category, detail optional",
       "status": "Decided"
     },
     {
       "id": "D-149",
-      "text": "Budgets start from history or empty (planned)",
+      "text": "Budgets start from history or empty",
       "status": "Decided"
     },
     {
       "id": "D-150",
-      "text": "Older imported transactions kept as history, used for suggestions (planned)",
+      "text": "Older imported transactions kept as history, used for suggestions",
       "status": "Decided"
     },
     {
@@ -2273,6 +2273,16 @@
     {
       "id": "D-152",
       "text": "Tree-style budget details (category line item, due day 31, history threshold, starter categories, placement on create/approve/save)",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-153",
+      "text": "Several statements at once: one review per file, matched again on opening and confirming",
+      "status": "Assumed"
+    },
+    {
+      "id": "D-154",
+      "text": "An older statement imported later does not move the balance",
       "status": "Assumed"
     }
   ],
@@ -2401,6 +2411,20 @@
       "env": "ENV-prod",
       "version": "ff5af87",
       "result": "smoke passed; first-login setup (PR #28), migration 0012",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-24",
+      "env": "ENV-prod",
+      "version": "ce506b2",
+      "result": "live; tree-style budget (PR #30), migration 0013; smoke not recorded",
+      "url": "https://budgety.gustavosanchez.dev"
+    },
+    {
+      "date": "2026-12-25",
+      "env": "ENV-prod",
+      "version": "725aa12",
+      "result": "live; several statements at once, balance fix (PR #31); smoke not run",
       "url": "https://budgety.gustavosanchez.dev"
     }
   ],
@@ -2600,6 +2624,14 @@
     {
       "date": "2026-12-22 07:00",
       "text": "PR #30 opened (tree-style budget); migration 0013 applied to production before the merge"
+    },
+    {
+      "date": "2026-12-24 16:20",
+      "text": "PR #30 live: tree-style budget"
+    },
+    {
+      "date": "2026-12-25 12:40",
+      "text": "PR #31 live: several statements at once (AC-19.15), confirmed in any order (AC-19.16); specs 0.8, architecture 0.10"
     }
   ]
 }

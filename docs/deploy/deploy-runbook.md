@@ -1,5 +1,5 @@
 # Budgety — Deploy runbook
-> Based on: architecture-design-draft-0.9 · last updated 2026-12-22 by fstack-build (no deploy change; migration 0013 is the next production step)
+> Based on: architecture-design-draft-0.10 · last updated 2026-12-25 by fstack-documentation (PRs #30 and #31 recorded; no pending migration)
 
 ## Environments
 | Env | Provider / region | URL | Branch / trigger | Resources | Approx. cost / month |
@@ -148,6 +148,9 @@ Then by hand: sign in with Google on the live site; open the map, Plaid Link and
 | 2026-12-20 | Production | `4ff077c` (PR #26), `dpl_4a7wrP52qGHar7zoKuZxFEjWDSPo` | — | Smoke passed (2 passed, 1 skipped); no runtime errors | Transfers detected when importing statements (D-144) |
 | 2026-12-21 | Production | `6ab1990` (PR #27), `dpl_EK4CKtoYHpA4rvG3fps6B4EJNk7t` | — | Smoke passed (2 passed, 1 skipped); no runtime errors | Daily clean-up of old AI records (D-146) |
 | 2026-12-22 | Production | `ff5af87` (PR #28), `dpl_7gEWkLmCsY63H32MBq1rTKReR8rg` | 0012 (applied before the merge) | Smoke passed (2 passed, 1 skipped; walks the new setup); no runtime errors | First-login setup (D-147) |
+| 2026-12-22 | Production | `32e4707` (PR #29), `dpl_2BAL6ZC5c6uWUmWv4YFRrZpJpxgM` | — | Live; smoke test not recorded | Documentation only |
+| 2026-12-24 | Production | `ce506b2` (PR #30), `dpl_7gu4ZKVCYb8dv9VsxsA74T96QKgB` | 0013 (applied before the merge) | Live; smoke test not recorded; no runtime errors | Tree-style budget (D-148 – D-150, D-152) |
+| 2026-12-25 | Production | `725aa12` (PR #31), `dpl_H87gDt2sQs8nMQ9rzSS7HPwNBn3U` | — | Live; home and login redirect checked, no runtime errors; smoke test and a real multi-file upload not run | Several statements at once, balance fix (D-153, D-154) |
 
 ## Data changes by hand
 | Date | Env | What | Why |
