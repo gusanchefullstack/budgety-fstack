@@ -301,6 +301,80 @@ describe("P6 statement import", () => {
     expect(rows.every((r) => r.payorId || r.providerId)).toBe(true);
   });
 
+  it("AC-19.16 statements confirmed in any order leave the same balance", async () => {
+    const months = [
+      {
+        opening: "100.00",
+        rows: [
+          ["2026-09-05", "50.00"],
+          ["2026-09-20", "-30.00"],
+        ],
+      }, // → 120
+      {
+        opening: "120.00",
+        rows: [
+          ["2026-10-05", "-20.00"],
+          ["2026-10-31", "10.00"],
+        ],
+      }, // → 110
+      {
+        opening: "110.00",
+        rows: [
+          ["2026-10-31", "-5.00"],
+          ["2026-11-09", "-40.00"],
+        ],
+      }, // → 65
+    ];
+    await Promise.all(
+      [
+        [0, 1, 2],
+        [2, 1, 0],
+        [1, 2, 0],
+      ].map(async (order) => {
+        const owner = await user();
+        for (const m of order) {
+          const id = await upload(
+            owner,
+            `m${m}.pdf`,
+            pdfWith({
+              account: { institution: "Northwind Bank", last4: "4821", currency: "USD", kind: "checking" },
+              openingBalance: months[m]!.opening,
+              closingBalance: null,
+              transactions: months[m]!.rows.map(([date, amount]) => ({
+                date,
+                amount,
+                description: `ROW ${date} ${amount}`,
+                counterparty: null,
+                category: null,
+              })),
+            }),
+          );
+          await runImport(db, owner, id, TODAY);
+          const review = (await imports.getImportReview(db, owner, id))!;
+          expect(await imports.confirmImport(db, owner, id, defaults(review))).toMatchObject({ imported: 2 });
+        }
+        const accounts = await db.select().from(account).where(eq(account.userId, owner));
+        expect([order, ...accounts.map((x) => Number(x.balance))]).toEqual([order, 65]);
+      }),
+    );
+  });
+
+  it("AC-19.16 an older CSV still counts in an account that opened without a known balance", async () => {
+    const owner = await user();
+    for (const row of ["12/05/2026,SHOP,-10.00", "11/05/2026,OLDER SHOP,-7.00"]) {
+      const id = await upload(owner, "bank.csv", `Date,Description,Amount\n${row}`);
+      await runImport(db, owner, id, TODAY);
+      const review = (await imports.getImportReview(db, owner, id))!;
+      const [acct] = await db.select().from(account).where(eq(account.userId, owner));
+      await imports.confirmImport(db, owner, id, {
+        ...defaults(review),
+        ...(acct ? { account: { kind: "existing" as const, id: acct.id } } : {}),
+      });
+    }
+    const accounts = await db.select().from(account).where(eq(account.userId, owner));
+    expect(accounts.map((x) => Number(x.balance))).toEqual([-17]);
+  });
+
   it("AC-19.7 a file that can't be read fails without creating anything", async () => {
     const owner = await user();
     const id = await upload(owner, "bad.pdf", new TextEncoder().encode("%PDF-1.4 [simulate-failure]"));

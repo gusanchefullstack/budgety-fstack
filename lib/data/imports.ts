@@ -6,7 +6,14 @@ import type { Database } from "@/lib/data/db";
 import type { Tx } from "@/lib/data/budgets";
 import { account, importJob, importRow, payor, provider, transaction, type ImportCounts } from "@/db/schema";
 import type { ImportJob } from "@/db/schema";
-import { confirmTransactions, joinAsTransfer, transferHalves, transfersOn } from "@/lib/data/transactions";
+import {
+  confirmTransactions,
+  joinAsTransfer,
+  shiftBalance,
+  statementStart,
+  transferHalves,
+  transfersOn,
+} from "@/lib/data/transactions";
 import { NO_DETAILS, placeAddress, type BrandDetails } from "@/lib/domain/brandDetails";
 import { matchProvider, normalizeMerchant } from "@/lib/domain/receipts";
 import { addDays, type IsoDate } from "@/lib/domain/dates";
@@ -701,6 +708,13 @@ export async function confirmImport(
     }
 
     const keys = withOccurrences(keep.map((r) => dedupeKey(r.date, r.cents, r.description)));
+    // D-154: a statement older than the one that opened the account. Its rows are already in the opening
+    // balance, so what they move is taken back. A row on the start day itself is older too: the opening
+    // statement would have had it.
+    const start = target && source === "statement" ? await statementStart(tx, accountId) : null;
+    const older = start !== null && keep.some((r) => r.date < start);
+    const inOpening = (date: IsoDate) => older && date <= start;
+    let alreadyIn = 0;
     // D-144: a row joined with its saved half isn't added; the join moves this account's balance.
     let joined = 0;
     const toInsert: { row: (typeof keep)[number]; key: string }[] = [];
@@ -714,9 +728,10 @@ export async function confirmImport(
           currency: staged.currency,
           cents: r.cents,
         }))
-      )
+      ) {
         joined += 1;
-      else toInsert.push({ row: r, key: keys[i]! });
+        if (inOpening(r.date)) alreadyIn += r.cents;
+      } else toInsert.push({ row: r, key: keys[i]! });
     }
     let asTransfer = 0;
     const values = toInsert.map(({ row: r, key }) => {
@@ -771,9 +786,20 @@ export async function confirmImport(
         .values(chunk)
         // Either unique index: the same row in the account, or a Plaid transaction already imported.
         .onConflictDoNothing()
-        .returning({ id: transaction.id });
+        .returning({
+          id: transaction.id,
+          date: transaction.date,
+          type: transaction.type,
+          accountId: transaction.accountId,
+          amount: transaction.accountAmount,
+        });
       ids.push(...out.map((o) => o.id));
+      for (const o of out) {
+        const into = o.type === "income" || (o.type === "transfer" && o.accountId !== accountId);
+        if (inOpening(o.date)) alreadyIn += Math.round(Number(o.amount) * 100) * (into ? 1 : -1);
+      }
     }
+    await shiftBalance(tx, accountId, -alreadyIn);
     await tx.delete(importRow).where(eq(importRow.importJobId, id));
     await tx
       .update(importJob)

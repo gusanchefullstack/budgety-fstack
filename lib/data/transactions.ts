@@ -820,6 +820,34 @@ export async function transfersOn(
 // D-144: the saved half becomes one transfer with the import's account; the statement row isn't added.
 // Rechecked under lock: if it was allocated, edited or reversed meanwhile, nothing happens (false) and the
 // caller imports the row as usual. Balances move by the difference, in the same DB transaction.
+// D-154: for an account opened from a statement, the date its imported rows start: what happened before is
+// already in the balance it opened with. Null for other accounts, and when it opened at 0 (its balance is just
+// what its transactions moved): a statement that doesn't say its opening balance (most CSVs) opens at 0, so nothing earlier is in it.
+export async function statementStart(tx: Tx, accountId: string): Promise<IsoDate | null> {
+  const [acct] = await tx.select().from(account).where(eq(account.id, accountId)).for("update");
+  if (!acct || acct.source !== "statement") return null;
+  const rows = await tx
+    .select()
+    .from(transaction)
+    .where(or(eq(transaction.accountId, accountId), eq(transaction.toAccountId, accountId)));
+  const moved = rows
+    .flatMap(deltasOf)
+    .filter((d) => d.accountId === accountId)
+    .reduce((sum, d) => sum + Math.round(Number(d.delta) * 100), 0);
+  if (centsOf(acct.balance) === moved) return null;
+  // Rows with a hash came from this account's own statements; a joined transfer has the other side's date.
+  const dates = rows
+    .filter((r) => r.accountId === accountId && r.source === "statement" && r.dedupeHash)
+    .map((r) => r.date)
+    .sort();
+  return dates[0] ?? null;
+}
+
+// Moves an account's balance by an amount in cents that no transaction accounts for.
+export async function shiftBalance(tx: Tx, accountId: string, cents: number): Promise<void> {
+  if (cents !== 0) await applyDeltas(tx, [{ accountId, delta: (cents / 100).toFixed(2) }]);
+}
+
 export async function joinAsTransfer(
   tx: Tx,
   userId: string,
