@@ -1,0 +1,209 @@
+WEBVTT
+
+1
+00:00:00.100 --> 00:00:04.629
+This is Budgety, an AI-assisted budget for one person's money.
+
+2
+00:00:04.629 --> 00:00:10.735
+Let's follow Maya, who is saving for a house deposit, from sign-up to her first piece of advice.
+
+3
+00:00:10.735 --> 00:00:16.715
+The idea is simple. Start from a plan, record what really happens, and see early if you're drifting.
+
+4
+00:00:16.715 --> 00:00:22.372
+AI does the tedious part, and nothing it suggests changes your records until you approve it.
+
+5
+00:00:22.372 --> 00:00:28.077
+Maya clicks Get started, and signs up with an email and a password. Google sign-in works too.
+
+6
+00:00:29.289 --> 00:00:33.178
+Setup has six short steps. First, her name and home address.
+
+7
+00:00:33.178 --> 00:00:37.747
+The address is optional. It helps Budgety suggest providers near her.
+
+8
+00:00:37.747 --> 00:00:41.827
+The time zone is required, so every date lands on the right day.
+
+9
+00:00:41.827 --> 00:00:46.954
+Step two saves her hours of typing. She uploads three months of history in one go:
+
+10
+00:00:46.954 --> 00:00:53.678
+a CSV export from her checking account, and a PDF from her credit card. Budgety reads both.
+
+11
+00:00:53.678 --> 00:00:58.207
+Then she reviews what it found. She names the account, and checks the transactions.
+
+12
+00:00:58.207 --> 00:01:03.863
+Below is everyone who paid her or got paid, with categories and websites already filled in.
+
+13
+00:01:03.863 --> 00:01:06.840
+Nothing is saved until she clicks Import.
+
+14
+00:01:06.840 --> 00:01:12.948
+Next, the card statement. Budgety notices that this payment matches money leaving her checking account,
+
+15
+00:01:12.948 --> 00:01:16.642
+so it records one transfer, instead of counting it twice.
+
+16
+00:01:16.642 --> 00:01:19.078
+One more click, and her history is in.
+
+17
+00:01:19.078 --> 00:01:25.378
+The next steps confirm what the statements already said: her accounts, her employer, and the companies she pays.
+
+18
+00:01:25.378 --> 00:01:27.557
+She can add anything that's missing.
+
+19
+00:01:27.557 --> 00:01:29.595
+The last step is the budget.
+
+20
+00:01:29.595 --> 00:01:36.364
+Maya starts from her own history. She names the budget, sets a six-month period, and adds her savings target.
+
+21
+00:01:36.364 --> 00:01:40.339
+Budgety turns her habits into a monthly amount for each category.
+
+22
+00:01:40.339 --> 00:01:44.993
+She gives herself a little more for hobbies, and the total updates as she types.
+
+23
+00:01:44.993 --> 00:01:47.328
+She saves the plan, and setup is done.
+
+24
+00:01:48.671 --> 00:01:53.075
+Three months later, Maya is back. There are four ways to record what happened.
+
+25
+00:01:53.695 --> 00:01:57.651
+The first is the one you've already seen: upload the latest statements.
+
+26
+00:02:00.974 --> 00:02:07.018
+This time, she adds them to the accounts she already has, and Budgety recognizes the companies she pays.
+
+27
+00:02:07.018 --> 00:02:13.385
+She marks the card payments as transfers, and whatever clearly matches the plan is assigned to it automatically.
+
+28
+00:02:14.577 --> 00:02:19.984
+Second, by hand. For a quick purchase, she types the amount, and picks the account and the store.
+
+29
+00:02:22.987 --> 00:02:26.041
+Budgety files it under groceries right away.
+
+30
+00:02:26.041 --> 00:02:32.063
+Third, a receipt. Maya uploads a photo, and AI reads the store, the date, and the total.
+
+31
+00:02:32.063 --> 00:02:36.680
+The bookshop is new, so she adds it with one click, checks the details, and saves.
+
+32
+00:02:38.335 --> 00:02:40.496
+Fourth, connect a bank through Plaid.
+
+33
+00:02:40.496 --> 00:02:45.327
+For now this works with Plaid's test banks only, so no real account is involved.
+
+34
+00:02:49.347 --> 00:02:53.260
+She finds her bank, signs in, and chooses to share her accounts.
+
+35
+00:02:57.836 --> 00:03:02.816
+Once it's linked, the bank's transactions wait for her review, just like a statement.
+
+36
+00:03:02.816 --> 00:03:10.737
+When Budgety isn't sure where something belongs, it waits in Needs review, with a suggestion from AI and the reason for it.
+
+37
+00:03:10.737 --> 00:03:16.139
+Maya agrees, so she approves it. She could also skip it, or choose a category herself.
+
+38
+00:03:16.139 --> 00:03:23.183
+Now, the results. The dashboard shows her progress toward the goal, and her income and expenses against the plan.
+
+39
+00:03:23.183 --> 00:03:27.182
+Further down are the details by category, and her latest activity.
+
+40
+00:03:27.694 --> 00:03:34.424
+For a closer look, there are seven reports. Budget versus actual compares every category with the plan.
+
+41
+00:03:34.424 --> 00:03:40.210
+Money flow shows where each dollar went: from her paycheck, to each category, to her savings.
+
+42
+00:03:40.210 --> 00:03:46.389
+There's also the 50/30/20 split, and any report can be exported as a PDF.
+
+43
+00:03:46.389 --> 00:03:51.558
+The Analyzer explains what the numbers mean. Maya asks for a fresh analysis.
+
+44
+00:03:51.558 --> 00:03:56.514
+In plain language, it says how the budget is going, and points out what needs attention.
+
+45
+00:03:56.514 --> 00:04:00.487
+Each category is compared with how much of the period has passed.
+
+46
+00:04:00.487 --> 00:04:06.625
+The Forecast projects where she'll be at the end of the period if she keeps this pace, category by category.
+
+47
+00:04:06.625 --> 00:04:10.560
+At this pace, Maya would finish about three hundred dollars short of her goal.
+
+48
+00:04:11.687 --> 00:04:14.555
+And the Advisor turns all of this into suggestions.
+
+49
+00:04:15.699 --> 00:04:20.122
+Each one is a concrete step, ranked by how much it could add to her savings.
+
+50
+00:04:20.122 --> 00:04:26.083
+Code does the math, AI writes the explanation, and nothing changes unless Maya decides to.
+
+51
+00:04:27.461 --> 00:04:31.030
+That's Budgety. Plan, record, understand, and adjust.
+
+52
+00:04:31.030 --> 00:04:34.538
+Try it at budgety.gustavosanchez.dev.

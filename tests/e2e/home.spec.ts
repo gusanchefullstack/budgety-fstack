@@ -27,6 +27,28 @@ test.describe("F-01 Public homepage", () => {
     await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   });
 
+  test("AC-01.1 the demo thumbnail plays the captioned video in place, without auth", async ({
+    page,
+    request,
+  }) => {
+    for (const [path, type] of [
+      ["/demo/budgety-demo.mp4", "video/mp4"],
+      ["/demo/budgety-demo.vtt", "text/vtt"],
+    ] as const) {
+      const response = await request.head(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain(type);
+    }
+    await page.goto("/");
+    await expect(page.locator("video")).toHaveCount(0);
+    await page.getByRole("button", { name: /Watch the demo/ }).click();
+    const video = page.locator("video");
+    await expect(video).toBeFocused();
+    await expect(video.locator('track[kind="captions"]')).toHaveAttribute("src", "/demo/budgety-demo.vtt");
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   test("AC-01.3 an authenticated user who opens / is redirected to /dashboard", async ({ page }) => {
     await onboardedUser(page, "home");
     await page.goto("/");
