@@ -5,6 +5,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { buttonVariants } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth/session";
 import { FormMessage } from "@/components/auth/FormMessage";
+import { DemoVideo } from "@/components/home/DemoVideo";
 import { features, howItWorksSteps } from "@/lib/mock/homepage";
 
 type HomePageProps = { searchParams: Promise<{ deleted?: string }> };
@@ -36,6 +37,9 @@ export default async function HomePage({ searchParams }: HomePageProps): Promise
           <Link href="/login" className={buttonVariants({ size: "lg", variant: "outline" })}>
             Log in
           </Link>
+        </div>
+        <div className="mx-auto mt-12 max-w-4xl">
+          <DemoVideo />
         </div>
       </section>
 

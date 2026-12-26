@@ -22,7 +22,7 @@ export const features: readonly HomepageItem[] = [
     title: "Statement import",
     description: "Upload a CSV, XLSX or PDF statement and review before anything is saved.",
   },
-  { title: "Reports", description: "Six reports on income, spending and savings, exportable to PDF." },
+  { title: "Reports", description: "Seven reports on income, spending and savings, exportable to PDF." },
   {
     title: "Private by design",
     description: "Your financial data stays in Budgety and is deleted when you leave.",

@@ -87,7 +87,7 @@ There is no admin role in the app. The owner sees product analytics in PostHog (
 ### F-01 Public homepage
 Landing page at `/` with a hero, a "How it works" section (goal → budget → track → AI insights), features, and a footer. CTAs: "Get started" (sign up) and "Log in".
 - As a visitor, I can understand what Budgety does and sign up.
-- **AC-01.1** `/` renders the hero, How it works, Features and Footer sections without authentication. The footer includes "Logos by Logo.dev" (D-062).
+- **AC-01.1** `/` renders the hero, How it works, Features and Footer sections without authentication. The footer includes "Logos by Logo.dev" (D-062). Under the hero, a thumbnail plays the captioned product demo in place; the video is only downloaded on click.
 - **AC-01.2** "Get started" opens S-02 and "Log in" opens S-03.
 - **AC-01.3** An authenticated user who opens `/` is redirected to `/dashboard`.
 

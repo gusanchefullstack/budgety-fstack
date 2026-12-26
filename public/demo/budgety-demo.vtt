@@ -1,0 +1,273 @@
+WEBVTT
+
+1
+00:00:00.700 --> 00:00:05.189
+This is Budgety, an AI-assisted budget for one person's money.
+
+2
+00:00:05.709 --> 00:00:11.815
+Let's follow Maya, who is saving for a house deposit, from sign-up to her first piece of advice.
+
+3
+00:00:11.815 --> 00:00:17.795
+The idea is simple. Start from a plan, record what really happens, and see early if you're drifting.
+
+4
+00:00:17.795 --> 00:00:23.180
+AI does the tedious part, and nothing it suggests changes your records until you approve it.
+
+5
+00:00:24.054 --> 00:00:29.759
+Maya clicks Get started, and signs up with an email and a password. Google sign-in works too.
+
+6
+00:00:30.971 --> 00:00:34.860
+Setup has six short steps. First, her name and home address.
+
+7
+00:00:34.860 --> 00:00:39.429
+The address is optional. It helps Budgety suggest providers near her.
+
+8
+00:00:39.429 --> 00:00:43.509
+The time zone is required, so every date lands on the right day.
+
+9
+00:00:43.509 --> 00:00:48.636
+Step two saves her hours of typing. She uploads three months of history in one go:
+
+10
+00:00:48.636 --> 00:00:55.360
+a CSV export from her checking account, and a PDF from her credit card. Budgety reads both.
+
+11
+00:00:55.360 --> 00:00:59.889
+Then she reviews what it found. She names the account, and checks the transactions.
+
+12
+00:00:59.889 --> 00:01:05.545
+Below is everyone who paid her or got paid, with categories and websites already filled in.
+
+13
+00:01:05.545 --> 00:01:08.522
+Nothing is saved until she clicks Import.
+
+14
+00:01:08.522 --> 00:01:14.630
+Next, the card statement. Budgety notices that this payment matches money leaving her checking account,
+
+15
+00:01:14.630 --> 00:01:18.324
+so it records one transfer, instead of counting it twice.
+
+16
+00:01:18.324 --> 00:01:20.760
+One more click, and her history is in.
+
+17
+00:01:20.760 --> 00:01:27.060
+The next steps confirm what the statements already said: her accounts, her employer, and the companies she pays.
+
+18
+00:01:27.060 --> 00:01:29.239
+She can add anything that's missing.
+
+19
+00:01:29.239 --> 00:01:31.277
+The last step is the budget.
+
+20
+00:01:31.277 --> 00:01:38.046
+Maya starts from her own history. She names the budget, sets a six-month period, and adds her savings target.
+
+21
+00:01:38.046 --> 00:01:42.021
+Budgety turns her habits into a monthly amount for each category.
+
+22
+00:01:42.021 --> 00:01:46.675
+She gives herself a little more for hobbies, and the total updates as she types.
+
+23
+00:01:46.675 --> 00:01:49.010
+She saves the plan, and setup is done.
+
+24
+00:01:50.388 --> 00:01:54.792
+Three months later, Maya is back. There are four ways to record what happened.
+
+25
+00:01:55.412 --> 00:01:59.368
+The first is the one you've already seen: upload the latest statements.
+
+26
+00:02:02.691 --> 00:02:08.735
+This time, she adds them to the accounts she already has, and Budgety recognizes the companies she pays.
+
+27
+00:02:08.735 --> 00:02:15.102
+She marks the card payments as transfers, and whatever clearly matches the plan is assigned to it automatically.
+
+28
+00:02:16.294 --> 00:02:21.701
+Second, by hand. For a quick purchase, she types the amount, and picks the account and the store.
+
+29
+00:02:24.704 --> 00:02:27.758
+Budgety files it under groceries right away.
+
+30
+00:02:27.758 --> 00:02:33.780
+Third, a receipt. Maya uploads a photo, and AI reads the store, the date, and the total.
+
+31
+00:02:33.780 --> 00:02:38.397
+The bookshop is new, so she adds it with one click, checks the details, and saves.
+
+32
+00:02:40.052 --> 00:02:45.925
+Fourth, the automatic way: connect her bank with Plaid, a service that links apps to bank accounts.
+
+33
+00:02:45.925 --> 00:02:50.794
+For now Budgety uses Plaid's test banks, so no real account is involved.
+
+34
+00:02:50.794 --> 00:02:57.841
+Plaid opens in its own window. It offers to remember her phone number for next time, but Maya continues without it.
+
+35
+00:02:57.841 --> 00:03:00.815
+Then she searches for her bank, and picks it from the list.
+
+36
+00:03:03.794 --> 00:03:08.601
+She signs in to the bank inside that window, so Budgety never sees her password.
+
+37
+00:03:08.601 --> 00:03:12.685
+Then Plaid lists the accounts Budgety is asking for, and she agrees.
+
+38
+00:03:16.005 --> 00:03:24.010
+The bank is linked. Budgety keeps the access key encrypted, and draws every account it found: checking, savings, and cards.
+
+39
+00:03:24.010 --> 00:03:28.838
+Plaid also sends up to twelve months of transactions. None of them are added yet.
+
+40
+00:03:28.838 --> 00:03:33.513
+Each account with transactions waits as its own import, ready to review.
+
+41
+00:03:33.513 --> 00:03:39.937
+The review works like a statement's. Maya checks the account and every row, and unticks what she doesn't want.
+
+42
+00:03:39.937 --> 00:03:46.346
+From then on, Refresh brings in only what's new. And Disconnect ends Budgety's access whenever she wants.
+
+43
+00:03:47.222 --> 00:03:55.143
+When Budgety isn't sure where something belongs, it waits in Needs review, with a suggestion from AI and the reason for it.
+
+44
+00:03:55.143 --> 00:04:00.545
+Maya agrees, so she approves it. She could also skip it, or choose a category herself.
+
+45
+00:04:00.545 --> 00:04:07.589
+Now, the results. The dashboard shows her progress toward the goal, and her income and expenses against the plan.
+
+46
+00:04:07.589 --> 00:04:11.588
+Further down are the details by category, and her latest activity.
+
+47
+00:04:12.100 --> 00:04:18.830
+For a closer look, there are seven reports. Budget versus actual compares every category with the plan.
+
+48
+00:04:18.830 --> 00:04:24.616
+Money flow shows where each dollar went: from her paycheck, to each category, to her savings.
+
+49
+00:04:24.616 --> 00:04:30.385
+There's also the 50/30/20 split, and any report can be exported as a PDF.
+
+50
+00:04:31.295 --> 00:04:37.254
+The next three pages come from AI agents: the Analyzer, the Forecaster, and the Advisor.
+
+51
+00:04:37.254 --> 00:04:46.071
+They all follow one rule. Code calculates every number first, and then the agent, running on Claude, explains those numbers in plain words.
+
+52
+00:04:46.071 --> 00:04:52.864
+The agents can't open her accounts or change her budget. They run every week, or whenever she presses Refresh.
+
+53
+00:04:53.485 --> 00:04:59.826
+The Analyzer looks back, and answers: how is my budget going? Maya asks for a fresh analysis.
+
+54
+00:04:59.826 --> 00:05:08.384
+At the top are the facts: money in, money out, savings so far, and spending per day against the plan. Below, the agent sums them up.
+
+55
+00:05:08.384 --> 00:05:16.771
+Then come the warnings. This one is about the Other category: eighty-six percent of its plan is spent, with less than half of the period gone.
+
+56
+00:05:16.771 --> 00:05:24.007
+Every category gets the same check. The bar is the share of the plan used, and the mark shows how much time has passed.
+
+57
+00:05:24.007 --> 00:05:29.478
+And the agent adds insights: patterns and comparisons that are easy to miss in the figures.
+
+58
+00:05:31.323 --> 00:05:35.620
+The Forecaster looks ahead, and answers: where will I be when the budget ends?
+
+59
+00:05:37.380 --> 00:05:47.733
+Overall, her savings look on track so far. But some categories are running fast. If each one keeps its own pace, Maya finishes about three hundred dollars short of her goal.
+
+60
+00:05:47.733 --> 00:05:53.454
+The orange bars show why: groceries are heading for about four hundred dollars over plan.
+
+61
+00:05:53.454 --> 00:06:00.309
+Past months count what really happened. The months ahead use her plan, adjusted by her pace in each category.
+
+62
+00:06:00.309 --> 00:06:05.687
+The agent explains the method in its own words, so she can judge the forecast for herself.
+
+63
+00:06:05.687 --> 00:06:09.472
+And the Advisor answers the last question: what can I do about it?
+
+64
+00:06:11.369 --> 00:06:20.439
+Each suggestion is a concrete step, with the amount it could add to her savings. The biggest one comes first: bringing groceries back to plan.
+
+65
+00:06:20.439 --> 00:06:25.328
+Together, they'd take her past the goal, to about fifteen thousand one hundred dollars.
+
+66
+00:06:25.328 --> 00:06:31.780
+Open in budget takes her straight to the plan. The change is hers to make: nothing moves until she decides.
+
+67
+00:06:33.157 --> 00:06:36.726
+That's Budgety. Plan, record, understand, and adjust.
+
+68
+00:06:36.726 --> 00:06:40.234
+Try it at budgety.gustavosanchez.dev.
