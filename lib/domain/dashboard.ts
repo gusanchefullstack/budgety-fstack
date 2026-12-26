@@ -22,7 +22,8 @@ export type DashboardFigures = {
   goal: { saved: string; target: string };
   minIncome: { limit: string; actual: string } | null;
   maxExpense: { limit: string; actual: string } | null;
-  // Planned = expected amounts due up to today; actual = everything allocated so far.
+  // Planned = expected amounts of the periods begun by today, as in report R1 (D-155); actual = everything
+  // allocated so far.
   income: PlanVsActual;
   expense: PlanVsActual;
   overBudget: OverBudgetItem[];
@@ -33,12 +34,10 @@ function compare(a: string, b: string): number {
   return diff === "0" ? 0 : diff.startsWith("-") ? -1 : 1;
 }
 
+// By the period's start, not the due date: a category's monthly line is due on the last day of the month
+// (D-152), so by due date anything spent before then would look over budget.
 function plannedToDate(item: ItemView, today: IsoDate): string {
-  return sumAmounts(
-    item.buckets
-      .filter((b) => b.expectedDate !== null && b.expectedDate <= today)
-      .map((b) => b.expectedAmount),
-  );
+  return sumAmounts(item.buckets.filter((b) => b.periodStart <= today).map((b) => b.expectedAmount));
 }
 
 function actual(item: ItemView): string {

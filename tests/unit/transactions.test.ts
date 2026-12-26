@@ -7,7 +7,10 @@ import {
   type RuleInput,
 } from "@/lib/domain/allocation";
 import type { BucketView, BudgetDetail, CategoryView, ItemView } from "@/lib/domain/budgetModel";
+import { generateBuckets } from "@/lib/domain/buckets";
+import { LINE_DAY } from "@/lib/domain/budgetTree";
 import { dashboardBudget, dashboardFigures, OVER_BUDGET_LIMIT } from "@/lib/domain/dashboard";
+import { budgetVsActual, reportRange } from "@/lib/domain/reports";
 import { convert, multiplyAmount, pickRate } from "@/lib/domain/fx";
 import {
   cleanReceiptFields,
@@ -360,6 +363,48 @@ describe("F-21 dashboard (AC-21.1, AC-21.2)", () => {
     expect(figures.overBudget).toEqual([
       { itemId: "Rent", name: "Rent", category: "Home", planned: "1000", actual: "1200", over: "200" },
     ]);
+  });
+
+  // D-155: a category's monthly line is due on the last day, but rent paid on the 1st isn't over budget.
+  it.each(["2026-10-02", "2026-12-23", "2026-12-31", "2027-01-01", "2027-04-10"])(
+    "AC-21.1 plans every month begun, as the Budget vs actual report does (%s)",
+    (today) => {
+      const period = { startDate: "2026-10-01", endDate: "2027-03-31" };
+      const line = (id: string, amount: string): ItemView =>
+        item(
+          id,
+          generateBuckets({ ...period, frequency: "monthly", amount, dayOfMonth: LINE_DAY }).map((b, i) => ({
+            ...b,
+            id: `${id}${i}`,
+            realAmount: b.periodStart <= today ? amount : "0",
+            realDate: null,
+          })),
+        );
+      const plan = budget(
+        [
+          category("Pay", "income", [line("Salary", "4650")]),
+          category("Housing", "expense", [line("Rent", "1450")]),
+        ],
+        period,
+      );
+      const figures = dashboardFigures(plan, today);
+      const report = budgetVsActual({ budget: plan, range: reportRange(period, today, {}) }).totals;
+      expect(figures.income).toEqual({ planned: report.income.expected, actual: report.income.real });
+      expect(figures.expense).toEqual({ planned: report.expense.expected, actual: report.expense.real });
+      expect(figures.overBudget).toEqual([]);
+    },
+  );
+
+  it("AC-21.1 still lists an item that spent more than the months begun planned", () => {
+    const rent = item("Rent", [
+      { ...bucket("r1", "2027-01-31", "1000", "1200"), periodStart: "2027-01-01" },
+      { ...bucket("r2", "2027-02-28", "1000", "0"), periodStart: "2027-02-01" },
+    ]);
+    const plan = budget([category("Home", "expense", [rent])]);
+    expect(dashboardFigures(plan, "2027-01-10").overBudget[0]).toMatchObject({
+      planned: "1000",
+      over: "200",
+    });
   });
 
   it("AC-21.2 lists at most five over-budget items, the largest first", () => {

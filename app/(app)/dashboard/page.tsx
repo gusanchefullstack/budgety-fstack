@@ -98,6 +98,8 @@ export default async function DashboardPage(): Promise<ReactNode> {
   const allocated = await allocatedTo(db, user.id, budget.id, chartRange);
   const money = (amount: string) => formatMoney(amount, budget.baseCurrency, locale);
   const num = Number;
+  const plannedLabel =
+    budget.startDate <= today && today <= budget.endDate ? "Plan through this month" : "Plan to date";
 
   return (
     <section className="flex flex-col gap-6">
@@ -126,6 +128,7 @@ export default async function DashboardPage(): Promise<ReactNode> {
           title="Income"
           actual={money(figures.income.actual)}
           planned={money(figures.income.planned)}
+          plannedLabel={plannedLabel}
           value={num(figures.income.actual)}
           max={num(figures.income.planned)}
           overPlan={false}
@@ -134,6 +137,7 @@ export default async function DashboardPage(): Promise<ReactNode> {
           title="Expenses"
           actual={money(figures.expense.actual)}
           planned={money(figures.expense.planned)}
+          plannedLabel={plannedLabel}
           value={num(figures.expense.actual)}
           max={num(figures.expense.planned)}
           overPlan={num(figures.expense.actual) > num(figures.expense.planned)}
