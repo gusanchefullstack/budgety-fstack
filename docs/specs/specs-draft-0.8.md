@@ -285,7 +285,7 @@ A shared import flow (D-018): the user uploads one or more pdf/csv/xlsx statemen
 
 ### F-21 Dashboard
 Built only from app data (D-007).
-- **AC-21.1** It shows, for the budget covering today (else the next to start, else the latest to end; never a Draft): goal progress (savings to date vs target, and the optional caps), budget vs actual for income and expense to date, the top 5 over-budget items, the Needs-review count, the latest alerts (F-28), and a recent-activity feed of the last 10 events (transactions, imports, agent results).
+- **AC-21.1** It shows, for the budget covering today (else the next to start, else the latest to end; never a Draft): goal progress (savings to date vs target, and the optional caps), budget vs actual for income and expense to date (the plan counts every period begun by today in full, as R1 does: D-155), the top 5 over-budget items, the Needs-review count, the latest alerts (F-28), and a recent-activity feed of the last 10 events (transactions, imports, agent results).
 - **AC-21.2** Amounts appear in the budget's base currency.
 - **AC-21.3** With no budget, the dashboard shows an empty state with "Create your first budget" → S-10.
 - **AC-21.4** (P7) Charts: monthly income vs expense, and expected vs real by category.
@@ -385,7 +385,7 @@ Entry points to S-20: "Import" buttons on S-14, S-16, S-18 and S-12.
 
 ### 5.4 Screen content
 - **All lists** (S-09, S-12, S-14, S-16, S-18): rows show the icon, name, key fields, currency-formatted amounts and locale dates. Search, filters, sort and pagination follow F-12. Empty state: an illustration, one sentence, and primary actions "Add manually" and "Import". Loading: skeleton rows. Error: "Something went wrong. Try again" with a retry.
-- **S-08 Dashboard:** goal progress ring/bar, income and expense vs plan to date, over-budget items, Alerts card, Needs-review count (links to S-12), recent activity (10 items). Empty state per AC-21.3.
+- **S-08 Dashboard:** goal progress ring/bar, income and expense vs the plan through this month, over-budget items, Alerts card, Needs-review count (links to S-12), recent activity (10 items). Empty state per AC-21.3.
 - **S-11 Budget editor:** header (name, dates, base currency, goal), the monthly plan (AC-13.20), then two sections (Incomes and Expenses), category → detail tree, and per item its frequency, amount, schedule, dates and linked payor/provider. Each item shows its buckets as a bar timeline, with a table on request (period, expected amount and date, real amount and date, status) (AC-13.18). Draft budgets show the agent rationales, with Approve and Discard.
 - **S-12 Transactions:** tabs All and Needs review (AG-02 suggestions inline, with Approve, Change and Skip, and manual Allocate). There is no Pending tab: imports are confirmed on S-20 (D-140). Status chip per row. Allocated rows show "Reverse" only.
 - **S-20 Import:** stepper Upload → Extracting → Review → Done. The review has three panels: Account, Transactions (with duplicates flagged), New payors/providers. With several files, the upload step shows each one's progress and result. It also lists unfinished reviews and statements of the last 24 hours that couldn't be read, refreshing while one is read; Done links to the next review waiting. Each connected bank is listed with its accounts shown as a star around Budgety, its last update, Refresh and Disconnect.

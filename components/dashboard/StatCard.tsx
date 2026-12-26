@@ -9,7 +9,7 @@ type StatCardProps = {
   value: number;
   max: number;
   overPlan: boolean;
-  plannedLabel?: string;
+  plannedLabel: string;
 };
 
 export function StatCard({
@@ -19,7 +19,7 @@ export function StatCard({
   value,
   max,
   overPlan,
-  plannedLabel = "Plan to date",
+  plannedLabel,
 }: StatCardProps): ReactNode {
   return (
     <Card>
