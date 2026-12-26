@@ -43,7 +43,7 @@ export function DemoVideo(): ReactNode {
       <span className="absolute inset-0 flex items-center justify-center">
         <span className="flex items-center gap-2 rounded-full bg-primary px-5 py-3 font-medium text-primary-foreground shadow-lg transition-transform group-hover:scale-105 motion-reduce:transition-none">
           <PlayIcon aria-hidden className="size-5 fill-current" />
-          Watch the demo · 4:35
+          Watch the demo · 6:34
         </span>
       </span>
     </button>
